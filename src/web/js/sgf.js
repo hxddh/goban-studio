@@ -60,6 +60,7 @@
  */
 import { BLACK, WHITE, EMPTY, Game, defaultKomi, rulesFromSgf, emptySignMap } from "./rules.js";
 import { t, currentLang } from "./i18n.js";
+import { checkTreeSize } from "./sgf-size.js";
 
 /** Board sizes the app (its board, its engines and its content) can play. */
 const SGF_SIZES = Object.freeze([9, 13, 19]);
@@ -405,21 +406,6 @@ function parseTree(text) {
   return roots;
 }
 
-/** The most nodes one game of a record may have (moves and variations together). */
-export const MAX_NODES = 50000;
-
-/** Nodes under `root`, counted iteratively; stops once past `limit`. */
-function countNodes(root, limit) {
-  let n = 0;
-  const todo = [root];
-  while (todo.length) {
-    const node = todo.pop();
-    if (++n > limit) return n;
-    for (const c of node.children || []) todo.push(c);
-  }
-  return n;
-}
-
 /* -------------------------------------------------------------- values */
 
 function first(data, key) {
@@ -659,17 +645,7 @@ export function loadSGF(input, { index = null } = {}) {
     error.games = roots.length;
     throw error;
   }
-  const root = roots[which];
-  // Every node becomes a position with its own board: a tree past
-  // MAX_NODES (a whole joseki dictionary, a crafted file) would take
-  // gigabytes, so it is refused, not half-read.
-  const nodes = countNodes(root, MAX_NODES);
-  if (nodes > MAX_NODES) {
-    const error = /** @type {Error & Record<string, any>} */ (new Error(`SGF has more than ${MAX_NODES} nodes`));
-    error.code = "too-large";
-    error.nodes = nodes;
-    throw error;
-  }
+  const root = checkTreeSize(roots[which]); // a tree past MAX_NODES is refused, not read into gigabytes
   const data = (root.data ||= {});
   // A move written in the root node (some programs do) is the first
   // move, not an unknown root property.

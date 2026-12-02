@@ -708,16 +708,20 @@ export default async function ({ test, assert, root }) {
   });
 
   await test("model path: without a focus, due drills and then problems at your level; a beginner's taught topics", () => {
-    const beginner = { course: COURSE, ...content, settings: { experience: "new", playerRank: 30 } };
-    const first = P.practicePath(P.newProfile(), beginner, NOW);
-    assert.deepEqual(first[0], { kind: "lesson", id: COURSE[0].lessons[0].id, unit: COURSE[0].id, role: "next" });
+    // (Capture Go won twice already: its bridge is not what this is about.)
+    const beginner = { course: COURSE, ...content, captureWins: 2, settings: { experience: "new", playerRank: 30 } };
+    // Before capturing is taught, a beginner's day is lessons only.
+    assert.ok(P.practicePath(P.newProfile(), beginner, NOW).every((i) => i.kind === "lesson"));
+    const base = ["stones-board", "stones-liberties", "stones-capture"].reduce((q, id) => P.recordLesson(q, id, { done: true }, NOW - DAY), P.newProfile());
+    const first = P.practicePath(base, beginner, NOW);
+    assert.deepEqual(first[0], { kind: "lesson", id: COURSE[0].lessons[3].id, unit: COURSE[0].id, role: "next" });
     const probs = first.filter((i) => i.kind === "problem");
     assert.equal(probs.length, 5);
     for (const it of probs) assert.equal(PROBLEMS.find((x) => x.id === it.id).topic, "capture", "a beginner starts with capturing");
     assert.ok(probs.every((i) => i.role === "new"));
-    assert.deepEqual(P.practicePath(P.newProfile(), beginner, NOW + 3600000), first, "stable for the day");
+    assert.deepEqual(P.practicePath(base, beginner, NOW + 3600000), first, "stable for the day");
     // A due drill and a due problem come first.
-    let p = P.addMistake(P.newProfile(), { gameId: "g", index: 3, theme: "cut" }, NOW - DAY);
+    let p = P.addMistake(base, { gameId: "g", index: 3, theme: "cut" }, NOW - DAY);
     p = P.recordProblem(p, probs[2].id, { solved: false }, NOW - 2 * DAY);
     const again = P.practicePath(p, beginner, NOW);
     assert.deepEqual(again[1], { kind: "mistake", id: "g-3", role: "review" });
@@ -727,7 +731,7 @@ export default async function ({ test, assert, root }) {
     assert.equal(P.taughtPool(P.newProfile(), { course: COURSE, ...content, settings: { experience: "player", playerRank: 10 } }).length, PROBLEMS.length);
     // Finishing beginner lessons opens their topics.
     const lifeLesson = COURSE.flatMap((u) => (u.level ? [] : u.lessons)).find((l) => (l.steps || []).some((s) => s.problem?.goal === "live"));
-    const taught = P.taughtPool(P.recordLesson(P.newProfile(), lifeLesson.id, { done: true }), beginner);
+    const taught = P.taughtPool(P.recordLesson(base, lifeLesson.id, { done: true }), beginner);
     assert.ok(taught.some((x) => x.topic === "life") && taught.some((x) => x.topic === "capture"));
     assert.ok(!taught.some((x) => x.topic === "kill" && !lifeLesson.steps.some((s) => s.problem?.goal === "kill")));
   });

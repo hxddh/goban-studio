@@ -3,12 +3,13 @@
  * Pure — the callers (play-ctl.js recommendedGame, the Today hero) pass in
  * what they know.
  *
- *   firstOffer({ experience, games, lessonsDone })
+ *   firstOffer({ experience, games, lessonsDone, stepsDone })
  *     What onboarding promised, until it has been taken up:
- *       "lesson"  never played → lesson one
+ *       "lesson"  never played → the first lessons (FIRST_STEPS), one by one
  *       "small"   knows the rules → the gentle 9×9 game
  *       "full"    plays → the 19×19 game
- *     null once a game was started or finished (or a lesson done), and for
+ *     null once a game was started or finished (or, for "lesson", the
+ *     first lessons are done), and for
  *     a profile that never went through onboarding.
  *
  *   suggestedSize({ beginner, finished })
@@ -55,9 +56,17 @@ export function otherSize(size) {
   return size === 9 ? 13 : size === 13 ? 19 : 9;
 }
 
-export function firstOffer({ experience = null, games = 0, lessonsDone = 0, gameStarted = false } = {}) {
+/**
+ * The first lessons a new player is led through from Today before anything
+ * else is offered: the board, liberties, capturing (course.js, unit
+ * "stones"). Problems start after the last of them (model/plan.js).
+ */
+export const FIRST_STEPS = ["stones-board", "stones-liberties", "stones-capture"];
+
+export function firstOffer({ experience = null, games = 0, lessonsDone = 0, stepsDone = null, gameStarted = false } = {}) {
   if (games > 0 || gameStarted) return null;
-  if (experience === "new") return lessonsDone > 0 ? null : "lesson";
+  // Until capturing is taught, Today's hero is the next of the first lessons.
+  if (experience === "new") return (stepsDone ?? Math.min(lessonsDone, FIRST_STEPS.length)) >= FIRST_STEPS.length ? null : "lesson";
   if (experience === "rules") return "small";
   if (experience === "player") return "full";
   return null;

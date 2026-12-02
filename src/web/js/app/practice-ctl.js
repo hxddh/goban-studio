@@ -437,12 +437,15 @@ function respond(P) {
     }
     const st = S.status(pz, P.st);
     P.busy = false;
-    if (st === "won") return finishProblem(P);
+    if (st === "won" && !playToCapture(P)) return finishProblem(P);
     if (st === "lost") return lost(P);
     P.feedback = "keep";
     updateSlice("practice");
   });
 }
+
+/** At grades 1–2 a capture is "solved" once the stones are off the board, not when it is only certain: until then, keep going. */
+const playToCapture = (P) => P.def.goal === "capture" && P.pz.userColor === P.pz.attacker && gradeOf(P.def.id) <= 2 && !S.keysCaptured(P.pz, P.st);
 
 /**
  * A wrong move: the refutation stays on the board for a moment, then the

@@ -1112,6 +1112,11 @@ export function status(pz, st) {
   return "open";
 }
 
+/** Whether a key stone has been taken off the board: the capture itself, not only its certainty. */
+export function keysCaptured(pz, st) {
+  return keyIndices(pz).some((i) => st.board[i] !== pz.keyColor);
+}
+
 /** A best line for the learner from the start, for "show answer". */
 export function solutionLine(pz, limit = 24) {
   if (pz.counting) return countSolutionLine(pz);

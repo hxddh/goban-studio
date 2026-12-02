@@ -16,7 +16,7 @@ import * as C from "./controller.js";
  * Five, so the choice is about how one plays, not a number on a slider.
  */
 export const RANK_ANCHORS = [
-  { id: "casual", rank: 20 },
+  { id: "casual", rank: 18 }, // stronger than BEGINNER_RANK (20 kyu): the full board offered stays the suggestion after the first game
   { id: "regular", rank: 12 },
   { id: "club", rank: 5 },
   { id: "dan", rank: 0 },

@@ -19,6 +19,7 @@ import { PROFILE_KEY, applyAppearance, changeProfile, setRestorer, setSetting } 
 import { unfinishedGame } from "./game-session.js";
 import { maybeComputerMove, ponder } from "./game-turn.js";
 import { newGame, recommendedGame, restoreCurrent, suggestedOpponent } from "./game-start.js";
+import { FIRST_STEPS } from "./first-run.js";
 import { allLessons, openLesson } from "./practice-ctl.js";
 import { autoCheckForUpdates, restoreUpdateState } from "./update-ctl.js";
 import { initModels } from "./models-ctl.js";
@@ -198,9 +199,13 @@ export function finishOnboarding(choice, rank = null) {
 export function startFirstRun() {
   const rec = recommendedGame();
   if (rec.first === "lesson") {
+    // The next of the first lessons (lesson one, or where the player left off).
     return withContent("course", () => {
-      const first = allLessons()[0];
-      if (first) openLesson(first.lesson.id, 0);
+      const all = allLessons();
+      const p = state.profile;
+      const nextId = FIRST_STEPS.find((id) => !p?.lessons?.[id]?.done);
+      const next = all.find((x) => x.lesson.id === nextId) || all[0];
+      if (next) openLesson(next.lesson.id, 0);
     });
   }
   return newGame({ size: rec.size, opponent: "ai", color: BLACK, opponentRank: rec.opponentRank, handicap: rec.handicap });

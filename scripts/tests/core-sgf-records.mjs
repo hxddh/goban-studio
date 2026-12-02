@@ -4,7 +4,8 @@
  */
 import GoBoard from "@sabaki/go-board";
 import { test, BLACK, Game, MESSAGES, WHITE, assert, loadSGF, positionPayload, setLang, treeLayout } from "./helpers.mjs";
-import { MAX_NODES, decodeSgfBytes, sgfCharset } from "../../src/web/js/sgf.js";
+import { decodeSgfBytes, sgfCharset } from "../../src/web/js/sgf.js";
+import { MAX_NODES } from "../../src/web/js/sgf-size.js";
 
 setLang("en");
 

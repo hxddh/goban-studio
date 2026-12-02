@@ -397,7 +397,7 @@ force; the table gives the light standard palette.
   system's language (four quiet language names in the corner change it):
   *Have you played Go before?* (three answers, under a welcome that says
   the app is offline); for a player, *How do you usually play?* — five
-  levels in words (now and then ≈ 20 kyu, regularly ≈ 12 kyu, a club
+  levels in words (now and then ≈ 18 kyu, regularly ≈ 12 kyu, a club
   player ≈ 5 kyu, around 1 dan, strong dan ≈ 4 dan), no slider; a pick
   starts the game, and the rating finds the level from the games. One
   quiet line at the foot: which rules new games use (those of the

@@ -96,8 +96,9 @@ export const PRACTICE = {
   "practice.difficulty": m("难度", "Difficulty", "난이도", "難易度"),
   "practice.record": m("记录", "Your record", "기록", "記録"),
   "practice.recordNew": m("第一次做", "First try", "처음 풉니다", "初挑戦"),
-  "practice.recordSolved": m("已解出 · 尝试 {0} 次", "Solved · {0} tries", "해결 · {0}번 시도", "正解済み · {0} 回"),
-  "practice.recordTried": m("尝试 {0} 次，还没解出", "{0} tries, not solved yet", "{0}번 시도, 아직 못 풂", "{0} 回挑戦、まだ未正解"),
+  // {0} counts the visits (each day a problem is shown), not the moves tried within one.
+  "practice.recordSolved": m("已解出 · 练过 {0} 次", "Solved · practised {0} times", "해결 · {0}번 풀어 봄", "正解済み · {0} 回取り組んだ"),
+  "practice.recordTried": m("练过 {0} 次，还没解出", "Practised {0} times, not solved yet", "{0}번 풀어 봄, 아직 못 풂", "{0} 回取り組んだ、まだ未正解"),
   "practice.endgame.solved": m("正确：这是最大的一手，比其他下法多{0}目。", "Right: this is the biggest move, {0} more than any other choice.", "정답입니다. 가장 큰 수로, 다른 어떤 수보다 {0}집 큽니다.", "正解です。一番大きい手で、ほかのどの手より{0}目大きいです。"),
   "practice.endgame.wrong": m("这样亏了目数。看对方怎么应，再来一次。", "That loses points. Watch the reply, then try again.", "그 수는 집을 손해 봅니다. 상대의 응수를 보고 다시 해 보세요.", "その手は目数を損します。応手を見て、もう一度どうぞ。"),
   "practice.endgame.valueRight": m("正确：{0}目。棋盘上是黑先的下法。", "Right: {0} points. The board shows the line with Black first.", "정답입니다. {0}집입니다. 판에는 흑이 먼저 두는 수순이 있습니다.", "正解です。{0}目です。盤上は黒が先に打つ手順です。"),
@@ -130,8 +131,8 @@ export const PRACTICE = {
     "복습: 판의 방향이나 돌 색을 바꿨습니다. 요점은 같습니다.",
     "復習：盤の向きや石の色を変えています。狙いは同じです。",
   ),
-  "practice.recordSolved.one": m("已解出 · 尝试 {0} 次", "Solved · {0} try", "해결 · {0}번 시도", "正解済み · {0} 回"),
-  "practice.recordTried.one": m("尝试 {0} 次，还没解出", "{0} try, not solved yet", "{0}번 시도, 아직 못 풂", "{0} 回挑戦、まだ未正解"),
+  "practice.recordSolved.one": m("已解出 · 练过 1 次", "Solved · practised once", "해결 · 1번 풀어 봄", "正解済み · 1 回取り組んだ"),
+  "practice.recordTried.one": m("练过 1 次，还没解出", "Practised once, not solved yet", "1번 풀어 봄, 아직 못 풂", "1 回取り組んだ、まだ未正解"),
 
   // The path: what each row is, and why it is there.
   "placement.eyebrow": m("开始之前", "Before you start", "시작하기 전에", "はじめる前に"),

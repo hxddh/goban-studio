@@ -96,6 +96,11 @@ export const SHELL = {
     "돌, 활로, 따내기. 10분쯤 뒤에는 첫 대국을 둘 수 있습니다.",
     "石、呼吸点、石の取り方。10分ほどで最初の一局が打てます。",
   ),
+  "first.continue.eyebrow": m("继续学习", "Keep going", "계속 배우기", "続けましょう"),
+  "first.continue.title": m("气和提子", "Liberties and capturing", "활로와 따내기", "呼吸点と石の取り方"),
+  "first.continue.body": m("再学 {0} 课，就能吃掉对方的棋子，开始做题。", "{0} more lessons, and you can capture stones and start on problems.", "{0}강만 더 배우면 돌을 따내고 문제를 풀 수 있습니다.", "あと {0} 課で、石を取れるようになり、問題も始められます。"),
+  "first.continue.body.one": m("再学 {0} 课，就能吃掉对方的棋子，开始做题。", "{0} more lesson, and you can capture stones and start on problems.", "{0}강만 더 배우면 돌을 따내고 문제를 풀 수 있습니다.", "あと {0} 課で、石を取れるようになり、問題も始められます。"),
+  "first.continue.start": m("继续下一课", "Next lesson", "다음 강의", "次の課へ"),
   "first.lesson.start": m("开始第一课", "Start lesson one", "1강 시작", "第1課を始める"),
 
   "settings.language": m("语言", "Language", "언어", "言語"),

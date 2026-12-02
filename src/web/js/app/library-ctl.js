@@ -3,7 +3,8 @@
  * deleting with Undo, renaming, exporting; and importing SGF — files,
  * paths, pasted text, collections — with its report.
  */
-import { MAX_NODES, countGames, decodeSgf, loadSGF } from "../sgf.js";
+import { countGames, decodeSgf, loadSGF } from "../sgf.js";
+import { MAX_NODES } from "../sgf-size.js";
 import * as Games from "../data/games.js";
 import { recordClassic } from "../model/record.js";
 import { t, tn } from "../i18n.js";
