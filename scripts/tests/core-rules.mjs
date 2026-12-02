@@ -534,3 +534,34 @@ await test("deleting and promoting variations edit the tree and the SGF", () => 
   assert.deepEqual(g.mainLine().map((n) => n.id), [g.root.id, ids[1].id, ids[2].id]);
   assert.equal(treeLayout(g).nodes.length, 4);
 });
+
+await test("rules: a node keeps its own board only at checkpoints; every other board is rebuilt the same, captures and all", async () => {
+  const { CHECKPOINT } = await import("../../src/web/js/rules.js");
+  // A long game with captures: a ladder-free pattern that takes stones now and then.
+  const game = new Game({ size: 9 });
+  let seed = 7;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  for (let i = 0; i < 4000 && game.mainLine().length < 200; i++) {
+    if (!game.play(Math.floor(rand() * 9), Math.floor(rand() * 9)).ok && i % 50 === 49) game.pass();
+  }
+  const captured = game.current.board.getCaptures(BLACK) + game.current.board.getCaptures(-BLACK);
+  assert.ok(captured > 0, "the game took stones");
+  const line = game.mainLine();
+  assert.ok(line.length > 100);
+  const kept = line.filter((node) => node._board).length;
+  assert.ok(kept <= Math.ceil(line.length / CHECKPOINT) + 1, `${kept} boards kept for ${line.length} positions`);
+  // The same positions, replayed with every board kept, compare equal point by point.
+  const again = new Game({ size: 9 });
+  for (const node of line.slice(1)) {
+    const m = node.move;
+    if (m.pass) again.pass({ color: m.color, force: true });
+    else assert.ok(again.play(m.x, m.y, { color: m.color, force: true }).ok);
+  }
+  const replay = again.mainLine();
+  for (let i = 0; i < line.length; i++) {
+    assert.deepEqual(line[i].board.signMap, replay[i].board.signMap, `position ${i}`);
+    assert.deepEqual([line[i].board.getCaptures(BLACK), line[i].board.getCaptures(-BLACK)], [replay[i].board.getCaptures(BLACK), replay[i].board.getCaptures(-BLACK)], `captures ${i}`);
+  }
+  // Walking backwards (the cache cold for older nodes) gives the same boards too.
+  for (let i = line.length - 1; i >= 0; i -= 7) assert.deepEqual(line[i].board.signMap, replay[i].board.signMap);
+});

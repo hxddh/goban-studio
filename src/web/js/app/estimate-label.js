@@ -5,13 +5,9 @@
  */
 import { t } from "../i18n.js";
 import { estimate } from "../model/level.js";
-import { rankParts } from "../model/ladder.js";
+import { rankText } from "../rank-text.js";
 
-/** A rank (kyu 30…1, 1 dan = 0, 2 dan = -1 …) as shown: "≈ 12 kyu", "≈ 4 dan". */
-export function rankText(rank) {
-  const r = rankParts(rank);
-  return t(r.unit === "kyu" ? "rank.kyu" : "rank.dan", [r.n]);
-}
+export { rankText };
 
 /** "≈ 12 kyu (±1)" for a profile now (or for an estimate already read). */
 export function estimateLabel(profileOrEstimate, now = Date.now()) {

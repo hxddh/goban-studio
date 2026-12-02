@@ -150,6 +150,13 @@ pub fn checkZip(io: std.Io, zip_path: []const u8, roots: []const []const u8, ext
         total +|= entry.uncompressed_size;
         if (count > max_zip_entries or total > max_unpacked_bytes) return error.Unpack;
         if (entry.filename_len > name_buf.len) return error.Unpack;
+        // The entry's own header: a symbolic link (unix mode S_IFLNK in the
+        // high half of the external attributes) is refused, so nothing can
+        // be written through one outside the unpack folder (ditto restores
+        // links). No release carries one.
+        reader.seekTo(entry.header_zip_offset) catch return error.Unpack;
+        const header = reader.interface.takeStruct(std.zip.CentralDirectoryFileHeader, .little) catch return error.Unpack;
+        if (isSymlink(header.external_file_attributes)) return error.Unpack;
         const name = name_buf[0..entry.filename_len];
         reader.seekTo(entry.header_zip_offset + @sizeOf(std.zip.CentralDirectoryFileHeader)) catch return error.Unpack;
         reader.interface.readSliceAll(name) catch return error.Unpack;
@@ -162,6 +169,12 @@ pub fn checkZip(io: std.Io, zip_path: []const u8, roots: []const []const u8, ext
         } else package_root = root;
     }
     if (package_root == null) return error.Unpack;
+}
+
+/// A zip entry whose unix mode (the external attributes' high 16 bits) is a symbolic link.
+pub fn isSymlink(external_attributes: u32) bool {
+    const mode = external_attributes >> 16;
+    return mode & 0o170000 == 0o120000;
 }
 
 fn isExtra(name: []const u8, extras: []const []const u8) bool {
@@ -428,6 +441,15 @@ fn testZip(allocator: std.mem.Allocator, entries: []const [2][]const u8) ![]u8 {
     return out.toOwnedSlice(allocator);
 }
 
+/// Mark the central-directory entry named `name` as a symbolic link (unix mode 0o120777).
+fn markSymlink(zip: []u8, name: []const u8) void {
+    var i: usize = 0;
+    while (std.mem.indexOfPos(u8, zip, i, "PK\x01\x02")) |at| : (i = at + 4) {
+        const len = std.mem.readInt(u16, zip[at + 28 ..][0..2], .little);
+        if (std.mem.eql(u8, zip[at + 46 ..][0..len], name)) std.mem.writeInt(u32, zip[at + 38 ..][0..4], @as(u32, 0o120777) << 16, .little);
+    }
+}
+
 /// Set every central-directory entry's declared uncompressed size.
 fn setDeclaredSizes(zip: []u8, size: u32) void {
     var i: usize = 0;
@@ -478,6 +500,17 @@ test "macOS packages get the same entry checks before ditto runs" {
     defer testing.allocator.free(fork);
     try writeTestFile(io, zip_path, fork);
     try testing.expectError(error.Unpack, checkZip(io, zip_path, &.{"GobanStudio"}, packageExtras(.windows_x64), false));
+
+    // A symbolic link anywhere in the package is refused (a later entry could be written through it).
+    const linked = try testZip(testing.allocator, &.{ .{ "GobanStudio.app/Contents/MacOS/goban-studio", "x" }, .{ "GobanStudio.app/Contents/x", "/Users" } });
+    defer testing.allocator.free(linked);
+    try writeTestFile(io, zip_path, linked);
+    try checkZip(io, zip_path, roots, extras, true);
+    markSymlink(linked, "GobanStudio.app/Contents/x");
+    try writeTestFile(io, zip_path, linked);
+    try testing.expectError(error.Unpack, checkZip(io, zip_path, roots, extras, true));
+    try testing.expect(isSymlink(@as(u32, 0o120755) << 16));
+    try testing.expect(!isSymlink(@as(u32, 0o100755) << 16) and !isSymlink(@as(u32, 0o40755) << 16) and !isSymlink(0));
 
     // Declared sizes past the limit are refused; the sum saturates.
     const big = try testZip(testing.allocator, &.{ .{ "GobanStudio.app/a", "x" }, .{ "GobanStudio.app/b", "y" } });

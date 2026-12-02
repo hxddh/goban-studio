@@ -7,6 +7,7 @@
  * The image always uses the light palette (docs/design.md §4), so a shared
  * review looks the same whatever the viewer's appearance setting was.
  */
+import { rankText } from "../rank-text.js";
 import { BLACK, coordLabel, formatPoints, rulesetById } from "../rules.js";
 import { t, tn } from "../i18n.js";
 import { resultText } from "../app/ctl-core.js";
@@ -156,7 +157,6 @@ export function wrap(g, text, max) {
  * Lay out (and, with `draw`, paint) the review at width W. Returns the
  * height used, so the first pass sizes the canvas for the second.
  */
-const rankText = (rank) => (rank > 0 ? t("rank.kyu", [rank]) : t("rank.dan", [1 - rank]));
 
 /**
  * The words for a rated game's change of strength estimate

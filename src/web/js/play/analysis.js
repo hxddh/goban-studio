@@ -18,6 +18,7 @@
  *
  * state.batch = { ids, done, total, current } while the quiet pass runs.
  */
+import { rankText } from "../rank-text.js";
 import * as Games from "../data/games.js";
 import * as Engine from "../engine.js";
 import { store } from "../data/store.js";
@@ -220,8 +221,7 @@ export function wantsAnalysis(rec) {
 /** The opponent as a job title names it. */
 function gameTitle(rec) {
   if (rec.opponent === "ai" && rec.rank != null) {
-    const r = Engine.rankParts(rec.rank);
-    return t("sched.job.game", [t(r.unit === "kyu" ? "rank.kyu" : "rank.dan", [r.n])]);
+    return t("sched.job.game", [rankText(rec.rank)]);
   }
   return t("sched.job.report");
 }

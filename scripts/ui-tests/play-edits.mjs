@@ -245,7 +245,10 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     let seen = await onBoard();
     assert(seen.black === 36 && seen.white === 27 && seen.dead === 0, JSON.stringify(seen));
     assert((await page.textContent(".score-card .score-result")) === "Black wins by 2.5", await page.textContent(".score-card .score-result"));
-    assert((await page.textContent(".score-card .score-legend")).includes("territory"), "the card says what the board shows");
+    // What the board shows is one click away, not a third paragraph on the card.
+    assert((await page.getAttribute(".score-card .score-legend", "open")) === null, "the legend starts closed");
+    await page.click(".score-card .score-legend summary");
+    assert((await page.textContent(".score-card .score-legend p")).includes("territory"), "the card says what the board shows");
     await page.click(".score-card .btn.primary");
     await page.waitForSelector(".review-layer .review-result");
     assert((await page.textContent(".review-result .result-big")).includes("Black wins by 2.5"), await page.textContent(".review-result .result-big"));

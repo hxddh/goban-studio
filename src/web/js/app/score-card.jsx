@@ -54,7 +54,11 @@ export function ScoreCard({ sc, komi, title, confirm, cancel, onConfirm, onCance
       </div>
       {!pending && s.seki?.length > 0 && <p class="fine">{t(s.method === "area" ? "score.sekiArea" : "score.sekiTerritory")}</p>}
       {!pending && <p class="score-result enter-fade">{C.resultText(s.result)}</p>}
-      <p class="fine score-legend">{t("score.legend")}</p>
+      {/* One line says what to do; what the marks on the board mean is one click away. */}
+      <details class="score-legend fine">
+        <summary>{t("score.legendShow")}</summary>
+        <p>{t("score.legend")}</p>
+      </details>
       <div class="actions">
         <Button kind="primary" onClick={onConfirm} disabled={pending}>
           {confirm || t("score.confirm")}
