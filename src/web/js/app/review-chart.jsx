@@ -91,11 +91,12 @@ export function Chart() {
           )}
         </svg>
         {hv && (
-          <div class="chart-tip" style={{ left: `${(x(hover) / W) * 100}%` }}>
+          // Under the chart (over it, it covered the result line), and kept inside its width at both ends.
+          <div class="chart-tip" style={{ left: `clamp(48px, ${(x(hover) / W) * 100}%, calc(100% - 48px))` }}>
             <Thumb thumb={hv.board.signMap.map((row) => row.map((v) => (v > 0 ? "b" : v < 0 ? "w" : ".")).join("")).join("")} size={r.game.size} />
             <span>
               {t("review.moveShort", [hover])}
-              {pts[hover] ? ` · ${pts[hover].scoreLead >= 0 ? t("common.black") : t("common.white")}+${formatPoints(Math.round(Math.abs(pts[hover].scoreLead) * 2) / 2)}` : ""}
+              {pts[hover] ? ` · ${t("play.evalText", [colorName(pts[hover].scoreLead >= 0 ? BLACK : WHITE), formatPoints(Math.round(Math.abs(pts[hover].scoreLead) * 2) / 2)])}` : ""}
             </span>
           </div>
         )}

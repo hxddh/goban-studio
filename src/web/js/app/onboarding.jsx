@@ -8,6 +8,7 @@
 import { useEffect, useRef } from "preact/hooks";
 import { rulesetById } from "../rules.js";
 import { LANG_IDS, LANG_NAMES, t } from "../i18n.js";
+import { rankText } from "../rank-text.js";
 import { state, update } from "./store.js";
 import * as C from "./controller.js";
 
@@ -24,7 +25,6 @@ export const RANK_ANCHORS = [
   { id: "strong", rank: -3 },
 ];
 
-const rankLabel = (rank) => (rank > 0 ? t("rank.kyu", [rank]) : t("rank.dan", [1 - rank]));
 
 /** The language, changed in place: a row of four quiet names in the corner. */
 function LangSwitch() {
@@ -110,7 +110,7 @@ export function Onboarding({ step = 0 }) {
                 >
                   <strong>
                     {t(`onboarding.anchor.${a.id}`)}
-                    <em class="anchor-rank">{rankLabel(a.rank)}</em>
+                    <em class="anchor-rank">{rankText(a.rank)}</em>
                   </strong>
                   <span>{t(`onboarding.anchor.${a.id}Help`)}</span>
                 </button>

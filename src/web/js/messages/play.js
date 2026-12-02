@@ -143,6 +143,7 @@ export const PLAY = {
   "score.detailAreaHandicap": m("棋子 {0} · 地 {1} · 贴 {2} · 让子补偿 {3}", "Stones {0} · territory {1} · komi {2} · handicap {3}", "돌 {0} · 집 {1} · 덤 {2} · 치석 보상 {3}", "石 {0} · 地 {1} · コミ {2} · 置き石の補正 {3}"),
   "score.sekiTerritory": m("双活中的空点不算地。", "Points inside a seki are not territory.", "빅 안의 빈 점은 집이 아닙니다.", "セキの中の空点は地になりません。"),
   "score.sekiArea": m("双活的棋子和眼位都算，公气双方都不算。", "Stones in seki and their eyes count; the shared liberties count for neither side.", "빅의 돌과 눈은 세고, 공동 공배는 어느 쪽도 세지 않습니다.", "セキの石とその眼は数え、内ダメはどちらにも数えません。"),
+  "score.legendShow": m("棋盘上的标记是什么意思？", "What do the marks on the board mean?", "판 위의 표시는 무슨 뜻인가요?", "盤上の印の意味は？"),
   "score.legend": m("棋盘上的小方块是双方的地，变淡的棋子是死子。", "On the board, small squares mark each side's territory and faded stones are dead.", "바둑판의 작은 네모는 양쪽의 집이고, 흐려진 돌은 사석입니다.", "盤上の小さな四角は双方の地、薄くなった石は死に石です。"),
 
   "recount.again": m("重新计算胜负", "Count again", "다시 계가하기", "整地をやり直す"),

@@ -698,6 +698,8 @@ button.group-row:hover { background: var(--fill); }
 .pass-ask.float-bar .actions { flex: none; }
 .unrated-note { color: var(--text-3); }
 .score-legend { color: var(--text-3); }
+.score-legend summary { cursor: pointer; width: fit-content; }
+.score-legend p { margin-top: var(--s-1); }
 .result-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
 .result-head .menu-wrap { margin: calc(var(--s-1) * -1) calc(var(--s-15) * -1) calc(var(--s-1) * -1) 0; }
 .play-level { font-variant-numeric: tabular-nums; }
@@ -725,7 +727,7 @@ button.group-row:hover { background: var(--fill); }
 .chart figcaption { display: flex; justify-content: space-between; margin-top: var(--s-15); font: var(--t-caption); color: var(--text-3); }
 .chart figcaption span { display: inline-flex; align-items: center; gap: var(--s-1); }
 .chart-tip {
-  position: absolute; top: -8px; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: var(--s-1);
+  position: absolute; top: calc(100% + 8px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--s-1);
   padding: var(--s-15); border-radius: var(--r-1); background: var(--surface); box-shadow: var(--shadow-pop); pointer-events: none;
   font: var(--t-caption); white-space: nowrap; z-index: var(--z-tip);
 }

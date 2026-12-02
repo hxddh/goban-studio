@@ -241,13 +241,94 @@ function sameBoard(a, b) {
 }
 
 function nodeHash(node) {
-  // Cached with the board it was computed from: a board replaced on the
-  // node (Game.setup, an SGF root setup) gets a fresh hash.
-  if (node._hashBoard !== node.board) {
-    Object.defineProperty(node, "_hash", { value: boardHash(node.board), writable: true, configurable: true, enumerable: false });
-    Object.defineProperty(node, "_hashBoard", { value: node.board, writable: true, configurable: true, enumerable: false });
-  }
+  // A node's board never changes once made (a new setup makes new nodes),
+  // so its hash is computed once and kept: the superko walk then never
+  // has to rebuild an ancestor's board (Node below).
+  if (node._hash === undefined) node._hash = boardHash(node.board);
   return node._hash;
+}
+
+/* --------------------------------------------------------- the nodes */
+
+/** A node keeps its own board at every CHECKPOINT-th move (and the root, and where stones were set up). */
+export const CHECKPOINT = 16;
+/** Boards rebuilt for other nodes, kept for the next look (most recently used last). */
+export const BOARD_CACHE = 4096;
+const boardCache = new Map();
+
+/**
+ * One position of the tree. A full board is about 4.6 KB on 19×19, so a
+ * node keeps its own only at a checkpoint; any other node's board is
+ * rebuilt on demand from the nearest board above it (at most CHECKPOINT
+ * moves replayed) and cached. A 300-move game holds about twenty boards
+ * instead of three hundred; a tree of 50,000 positions (sgf-size.js)
+ * stays in tens of megabytes. `board` reads the same as a stored one.
+ */
+class Node {
+  /** @type {any} */ _board;
+  /** @type {any} */ _hash;
+  /** @type {number} */ _depth;
+  constructor(fields, depth) {
+    this.id = nextNodeId++;
+    this.parent = fields.parent;
+    this.children = [];
+    this.move = fields.move;
+    this.captures = fields.captures || [fields.board.getCaptures(BLACK) || 0, fields.board.getCaptures(WHITE) || 0];
+    this.turn = fields.turn;
+    this.passes = fields.passes || 0;
+    this.phase = fields.phase || "playing";
+    this.result = fields.result || null;
+    this.comment = fields.comment || "";
+    this.marks = fields.marks || [];
+    // SGF properties this app does not interpret, kept for the round
+    // trip ({ KEY: [raw values] }), or null.
+    this.extra = fields.extra || null;
+    // Stones the record set up just before this node's move (SGF
+    // AB / AW / AE in the middle of a game; see applySetup), or null. The
+    // board includes them.
+    this.setup = fields.setup || null;
+    Object.defineProperty(this, "_depth", { value: depth, enumerable: false });
+    const keep = !fields.parent || fields.setup || depth % CHECKPOINT === 0;
+    Object.defineProperty(this, "_board", { value: keep ? fields.board : null, writable: true, enumerable: false });
+    Object.defineProperty(this, "_hash", { value: undefined, writable: true, enumerable: false });
+    if (!keep) remember(this, fields.board);
+  }
+
+  get board() {
+    if (this._board) return this._board;
+    const hit = boardCache.get(this);
+    if (hit) {
+      boardCache.delete(this);
+      boardCache.set(this, hit);
+      return hit;
+    }
+    return rebuild(this);
+  }
+}
+
+function remember(node, board) {
+  boardCache.set(node, board);
+  if (boardCache.size > BOARD_CACHE) boardCache.delete(boardCache.keys().next().value);
+}
+
+/** The board after `node`, replayed from the nearest board above it. */
+function rebuild(node) {
+  const path = [];
+  let n = node;
+  let board = null;
+  while (n) {
+    board = n._board || boardCache.get(n) || null;
+    if (board) break;
+    path.push(n);
+    n = n.parent;
+  }
+  for (let i = path.length - 1; i >= 0; i--) {
+    const m = path[i].move;
+    // A node with a setup keeps its own board, so none is replayed here.
+    board = !m || m.pass ? board.clone() : board.makeMove(m.color, [m.x, m.y], { preventSuicide: false, preventOverwrite: false, preventKo: false });
+    remember(path[i], board);
+  }
+  return board;
 }
 
 /**
@@ -541,27 +622,7 @@ export class Game {
   }
 
   _node(fields) {
-    return {
-      id: nextNodeId++,
-      parent: fields.parent,
-      children: [],
-      move: fields.move,
-      board: fields.board,
-      captures: fields.captures || [fields.board.getCaptures(BLACK) || 0, fields.board.getCaptures(WHITE) || 0],
-      turn: fields.turn,
-      passes: fields.passes || 0,
-      phase: fields.phase || "playing",
-      result: fields.result || null,
-      comment: fields.comment || "",
-      marks: fields.marks || [],
-      // SGF properties this app does not interpret, kept for the round
-      // trip ({ KEY: [raw values] }), or null.
-      extra: fields.extra || null,
-      // Stones the record set up just before this node's move (SGF
-      // AB / AW / AE in the middle of a game; see applySetup), or null. The
-      // board above already includes them.
-      setup: fields.setup || null,
-    };
+    return new Node(fields, fields.parent ? fields.parent._depth + 1 : 0);
   }
 
   _append(parent, fields) {

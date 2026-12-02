@@ -345,3 +345,19 @@ await test("shell files: the page imports as many paths at once as the shell gra
   // A drop grants that many and no more (events.zig), like the open dialog (bridge_files.zig).
   assert.match(fs.readFileSync(path.join(root, "src/events.zig"), "utf8"), /drop\.paths\[0\.\.@min\(drop\.paths\.len, files_mod\.max_open_batch\)\]/);
 });
+
+await test("shell files: the page reaches the shell only through studio.*; the SDK's window, webview, view and command built-ins are off", () => {
+  const main = fs.readFileSync(path.join(root, "src/main.zig"), "utf8");
+  assert.match(main, /\.js_window_api = false,/);
+  const files = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory() && e.name !== "content-lazy") walk(p);
+      else if (/\.(js|jsx)$/.test(e.name) && e.name !== "bundle.js") files.push(p);
+    }
+  };
+  walk(path.join(root, "src/web/js"));
+  const uses = files.filter((f) => /zero\.(window|webview|view|commands?|platform)\b|native-sdk\.(window|webview|view|command|platform)\./.test(fs.readFileSync(f, "utf8")));
+  assert.deepEqual(uses.map((f) => path.relative(root, f)), [], "nothing in the page calls them");
+});

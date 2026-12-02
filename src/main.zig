@@ -121,7 +121,11 @@ pub fn main(init: std.process.Init) !void {
         .window_title = "Goban Studio",
         .bundle_id = paths_mod.bundle_id,
         .icon_path = "assets/icon.png",
-        .js_window_api = true,
+        // Off: the page reaches the shell only through its own studio.*
+        // bridge (commands.zig). The SDK's window/webview/view/command
+        // built-ins would let a script that got into the page open windows
+        // or web views of its own.
+        .js_window_api = false,
         .bridge = app_state.bridge(),
         .menus = &.{},
         .security = .{

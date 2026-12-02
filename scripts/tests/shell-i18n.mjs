@@ -4,7 +4,7 @@
  * each language's own colon; a Korean particle follows the word before it;
  * a language whose strings are a file of their own is read before it shows.
  */
-import { test, assert, path, root } from "./helpers.mjs";
+import { test, assert, bundle, path, root } from "./helpers.mjs";
 
 const I = await import("../../src/web/js/i18n.js");
 const { t, tn, josa, setLang, DICT, FALLBACK_LANG } = I;
@@ -166,4 +166,16 @@ await test("local files: the app's own files are read when the answer is ok, or 
     assert.match(src, /local(Json|Bytes)\(/, `${f} reads through local-file.js`);
     assert.doesNotMatch(src, /r\.ok \? r\./, `${f}: no fetch of its own that refuses status 0`);
   }
+});
+
+await test("i18n: a computer ladder's kyu past 25 reads as a beginner's level where people use 25 kyu as the floor; English keeps the number", async () => {
+  const { rankText, NOVICE_KYU, setLang } = await bundle(['export { rankText, NOVICE_KYU } from "./src/web/js/rank-text.js";', 'export { setLang } from "./src/web/js/i18n.js";']);
+  setLang("en");
+  assert.equal(rankText(29), "≈ 29 kyu");
+  assert.equal(rankText(NOVICE_KYU), "≈ 25 kyu");
+  assert.equal(rankText(0), "≈ 1 dan");
+  await setLang("zh");
+  assert.equal(rankText(29), "入门（约 29 级）");
+  assert.equal(rankText(25), "约 25 级");
+  await setLang("en");
 });

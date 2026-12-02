@@ -11,7 +11,7 @@ import * as U from "../update.js";
 import * as Models from "../models.js";
 import { state } from "./store.js";
 import * as C from "./controller.js";
-import { estimateLabel } from "./estimate-label.js";
+import { estimateLabel, rankText } from "./estimate-label.js";
 import { Button, Icon, Segmented, Switch } from "./parts.jsx";
 import { Modal } from "./modal.jsx";
 import { EngineRow } from "./engine-row.jsx";
@@ -298,7 +298,7 @@ export function LevelSheet() {
   const [rank, setRank] = useState(Math.max(-8, Math.min(30, Math.round(start ?? 30))));
   // Back to where it was opened, with the focus on the button that opened it.
   const back = () => C.openSheet("settings", { pane: "you", focus: "level" });
-  const text = rank > 0 ? t("rank.kyu", [rank]) : t("rank.dan", [1 - rank]);
+  const text = rankText(rank);
   return (
     <Modal
       title={t("onboarding.rankQuestion")}
