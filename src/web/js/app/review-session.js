@@ -125,7 +125,12 @@ function settleLive(r) {
   const at = r?.live0;
   if (!at) return;
   at.end.children = at.end.children.filter((c) => at.kids.includes(c));
-  if (!r.game.isMainLine(at.end)) r.game.promoteVariation(at.end);
+  if (!r.game.isMainLine(at.end)) {
+    r.game.promoteVariation(at.end);
+    // A variation was made the main line and saved that way while the
+    // review was open: the game's own line is back, so it is saved again.
+    if (r.edits) r.edits = { ...r.edits, dirty: true };
+  }
 }
 
 /**

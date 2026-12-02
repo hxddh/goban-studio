@@ -169,8 +169,11 @@ export function explorerCandidates(e = explorerState()) {
         return { x: m.x, y: m.y, move: null, inBook: false, visits: m.visits, winrate: s > 0 ? m.winrate : 1 - m.winrate, score: m.scoreLead, loss, tag: tagOf(loss, false), source: "live" };
       });
   }
+  // An empty corner is the start of a joseki: playing elsewhere is not one of its moves.
+  if (e.mode === "corner" && !node.move) list = list.filter((c) => isLocal(e.mode, c.x, c.y));
   // Letters for the first eight distinct moves; a symmetric image of a move
-  // (the other star points on the empty board) carries its letter.
+  // (the other star points on the empty board) is kept, unlabelled, as a
+  // faint dot on the board (explorer.jsx).
   const out = [];
   const labels = new Map();
   let n = 0;
@@ -179,7 +182,7 @@ export function explorerCandidates(e = explorerState()) {
       if (n >= 8) return;
       labels.set(i, String.fromCharCode(65 + n++));
       out.push({ ...c, label: labels.get(i) });
-    } else if (labels.has(c.of)) out.push({ ...c, label: labels.get(c.of) });
+    } else if (labels.has(c.of)) out.push({ ...c, label: labels.get(c.of), image: true });
   });
   return out;
 }

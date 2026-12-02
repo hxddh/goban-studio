@@ -115,11 +115,9 @@ async function writeSnapshot(store, now = Date.now()) {
   const prefix = `${SNAPSHOT_PREFIX}${now}/`;
   const old = store.list(BACKUPS_PREFIX);
   const data = store.snapshot({ except: NOT_BACKED_UP });
-  for (const [key, value] of Object.entries(data)) {
-    const to = prefix + key;
-    if (!validKey(to)) return null;
-    store.put(to, value);
-  }
+  // Every key is checked before the first is written: a snapshot is whole or not at all.
+  if (!Object.keys(data).every((key) => validKey(prefix + key))) return null;
+  for (const [key, value] of Object.entries(data)) store.put(prefix + key, value);
   if (!(await store.flush())) {
     // Nothing half-made stays behind to be taken for the latest snapshot.
     for (const key of Object.keys(data)) store.remove(prefix + key);

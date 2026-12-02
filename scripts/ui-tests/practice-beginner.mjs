@@ -303,6 +303,8 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
     }
     await page.click(".panel .menu-wrap > button");
     await page.click(".menu [role=menuitem]:has-text('Count')");
+    // The engine has not said the game is settled: it asks first.
+    await page.click(".sheet .sheet-foot .btn:has-text('Count anyway')");
     await page.waitForSelector(".score-card .first-count");
     const note = await page.textContent(".score-card .first-count");
     assert(note.includes("both players pass") && note.includes("komi"), note);
@@ -315,6 +317,8 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
     await page.waitForFunction(() => !window.__state.game.scoring && !window.__state.game.thinking);
     await page.click(".panel .menu-wrap > button");
     await page.click(".menu [role=menuitem]:has-text('Count')");
+    // The engine has not said the game is settled: it asks first.
+    await page.click(".sheet .sheet-foot .btn:has-text('Count anyway')");
     await page.waitForSelector(".score-card");
     await page.waitForTimeout(100);
     assert((await page.locator(".score-card .first-count").count()) === 0, "the note came back");
@@ -397,7 +401,8 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
     assert(primary.length === 1 && primary[0] === "Continue", `after a win in the session: ${primary}`);
     await inspect(page, "capture Go won, in the session");
     await page.click(".result-card .btn.primary");
-    await page.waitForFunction(() => ["problem", "mistake"].includes(window.__state.practice.view) && window.__state.practice.daily?.done.includes("capture"));
+    // (Before capturing was taught the day was lessons: the next item is the next of them.)
+    await page.waitForFunction(() => ["problem", "mistake", "lesson"].includes(window.__state.practice.view) && window.__state.practice.daily?.done.includes("capture"));
     // Practice's home: the first two rows are checked, the primary goes on.
     await page.keyboard.press("Control+3");
     await page.waitForSelector(".practice-path .path-row.done");

@@ -73,9 +73,9 @@ export function NarrowFold({ label, children }) {
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ inert = false }) {
   return (
-    <nav class="sidebar" aria-label={t("nav.main")}>
+    <nav class="sidebar" aria-label={t("nav.main")} inert={inert || undefined}>
       <div class="sb-top" data-drag>
         <span class="sb-brand">
           <Mark size={18} />

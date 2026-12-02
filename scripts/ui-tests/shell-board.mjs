@@ -400,6 +400,18 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       await page.waitForSelector(".panel .move-grid li");
       const after = await inView(page, [".player .clock", ".panel .status-line", ".panel .actions .btn:nth-child(1)", ".panel .actions .btn:nth-child(2)"]);
       assert(allIn(after).length === 0, `with the move list open: ${allIn(after).join("; ")}`);
+      // The game's More menu opens where it fits: every item in the window (it opens upwards near the foot).
+      await page.click(".panel .menu-wrap > button");
+      await page.waitForSelector(".menu [role=menuitem]");
+      const menuItems = await page.evaluate(() =>
+        [...document.querySelectorAll(".menu [role=menuitem]")].filter((el) => {
+          const r = el.getBoundingClientRect();
+          const box = el.closest(".menu").getBoundingClientRect();
+          return r.bottom > innerHeight + 0.5 || r.top < -0.5 || (r.bottom > box.bottom + 0.5 && getComputedStyle(el.closest(".menu")).overflowY !== "auto");
+        }).map((el) => el.textContent.trim()),
+      );
+      assert(menuItems.length === 0, `menu items outside the window: ${menuItems.join(", ")}`);
+      await page.keyboard.press("Escape");
       // A wide window shows the list as before, with no disclosure.
       await page.setViewportSize({ width: 1200, height: 800 });
       // The open fold already holds the list: wait for the fold itself to go.
@@ -411,7 +423,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     });
   }
 
-  await check("shell board: at 1280×800 a 19×19 game's board keeps cells of 33 px or more; in the dark theme the move list's black stones are black discs with a light hairline, its white ones bright", async () => {
+  await check("shell board: at 1280×800 a 19×19 game's board keeps cells of 33 px or more; in the dark theme the move list's black stones are black discs on a ring of wood, its white ones bright", async () => {
     const page = await seededPage({}, { viewport: { width: 1280, height: 800 }, scheme: "dark" });
     await page.keyboard.press("Control+2");
     await page.click(".hero-actions .btn.primary");
@@ -434,7 +446,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       let el = document.querySelector(".move-grid");
       while (el && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(el).backgroundColor)) el = el.parentElement;
       const ground = el ? getComputedStyle(el).backgroundColor : "rgb(0, 0, 0)";
-      // The black disc's hairline: the colour of its box-shadow, blended over the panel by its alpha.
+      // The black disc's ring: the colour of its box-shadow, blended over the panel by its alpha.
       const rim = (getComputedStyle(document.querySelector(".move-grid .stone.b")).boxShadow.match(/rgba?\([^)]*\)/) || ["rgb(0, 0, 0)"])[0].match(/[\d.]+/g).map(Number);
       return { b: fill(".move-grid .stone.b"), w: fill(".move-grid .stone.w"), rim, panel: (ground.match(/[\d.]+/g) || []).slice(0, 3).map(Number) };
     });
@@ -442,9 +454,9 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     const a = c.rim[3] ?? 1;
     const lr = lum(c.rim.slice(0, 3).map((v, i) => Math.round(v * a + c.panel[i] * (1 - a))));
     // A flat black disc (not lit: a lit one reads grey), at least as dark as the panel, held off it by a light
-    // hairline that stands out from the panel (3:1, a graphic's contrast), and far from the white.
+    // ring that stands out from the panel (3:1, a graphic's contrast), and far from the white.
     assert(lb <= lp, `black ${hex(c.b)} on the panel ${hex(c.panel)}`);
-    assert((lr + 0.05) / (lp + 0.05) >= 3, `the black disc's hairline on the panel ${hex(c.panel)}: ${((lr + 0.05) / (lp + 0.05)).toFixed(2)}:1`);
+    assert((lr + 0.05) / (lp + 0.05) >= 3, `the black disc's ring on the panel ${hex(c.panel)}: ${((lr + 0.05) / (lp + 0.05)).toFixed(2)}:1`);
     assert((lw + 0.05) / (lb + 0.05) >= 7, `white ${hex(c.w)} against black ${hex(c.b)}`);
     assert(page.errors.length === 0, page.errors.join("; "));
     await page.close();

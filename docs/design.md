@@ -169,7 +169,7 @@ force; the table gives the light standard palette.
 | `--stone-fill-white` | radial-gradient(circle at 35% 30%, #FFF, #E9E6DE 75%) | radial-gradient(circle at 35% 30%, #FFF, #E9E6DE 75%) | the inline stone beside a name |
 | `--stone-edge-black` | none | inset 0 0 0 1px rgba(255,255,255,.3) | so a black stone shows on a dark ground |
 | `--stone-dot-black` | var(--stone-fill-black) | #050505 | the 8 px stone in the move list: flat black, not a grey that reads as a third colour |
-| `--stone-edge-dot-black` | none | 0 0 0 1px rgba(237,235,230,.42) | its hairline on the dark panel, so it does not sink into it |
+| `--stone-edge-dot` | 0 0 0 0 transparent | 0 0 0 1.5px var(--board) | the move list's two stones on the dark panel: a thin ring of the board's wood, so the black one is a stone, not a hole, and both are one size |
 | `--stone-edge-white` | inset 0 0 0 .75px rgba(0,0,0,.22) | inset 0 0 0 .75px rgba(0,0,0,.22) | so a white stone shows on a light ground |
 | `--tile-black` | #1B1A17 | #1B1A17 | stones on a problem's tile |
 | `--tile-white` | #FBF8F1 | #FBF8F1 | stones on a problem's tile |
@@ -294,13 +294,15 @@ force; the table gives the light standard palette.
   shortcut pressed again confirms it. Later passes are played at once: the
   status line says who passed ("You passed · …") and Undo takes it back.
   A pass that answers a pass ends the game, so it is asked the same way;
-  the count is then one step away, and *Resume play* in the count undoes
+  the count is then one step away, and *Keep playing* in the count undoes
   it. In focus mode (no panel) the question floats over the board.
 * **The count.** The board shows the count itself: a small square of each
   side's colour on every point of its territory, dead stones faded; a
   click on a group marks it dead or alive. The card beside it has both
   totals with what they are made of, the result, one line saying what the
-  board shows, *Confirm* (the primary) and *Resume play*. After a game
+  board shows, *Accept result* (the primary) and *Keep playing*. Count
+  before the game is decided (Game → Count, with no offer to count on
+  screen) asks first, and a game ended that way is not rated. After a game
   that was counted, the review's result line has a small menu with *Count
   again*: the same card over the final position, with *Confirm the new
   count* and *Cancel*; the panel's own primary is hidden meanwhile. The
@@ -397,7 +399,7 @@ force; the table gives the light standard palette.
   system's language (four quiet language names in the corner change it):
   *Have you played Go before?* (three answers, under a welcome that says
   the app is offline); for a player, *How do you usually play?* — five
-  levels in words (now and then ≈ 20 kyu, regularly ≈ 12 kyu, a club
+  levels in words (now and then ≈ 18 kyu, regularly ≈ 12 kyu, a club
   player ≈ 5 kyu, around 1 dan, strong dan ≈ 4 dan), no slider; a pick
   starts the game, and the rating finds the level from the games. One
   quiet line at the foot: which rules new games use (those of the

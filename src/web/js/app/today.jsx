@@ -36,20 +36,29 @@ function greeting(h = new Date().getHours()) {
 
 const localeOf = (lang) => (lang === "zh" ? "zh-CN" : lang);
 
-/** Games finished and problems solved in the last seven days. */
-export function weekCounts(now = Date.now(), games = Games.listGames(), problems = state.profile?.problems || {}) {
+/** Games finished, problems solved and lessons finished in the last seven days, and whether anything was practised. */
+export function weekCounts(now = Date.now(), games = Games.listGames(), problems = state.profile?.problems || {}, lessons = state.profile?.lessons || {}) {
   const since = now - 7 * DAY;
   const played = games.filter((g) => g.source !== "import" && g.result && (g.finishedAt || g.updatedAt || 0) >= since).length;
   // A solve, not an attempt: a failed retry of an old problem updates `last` but not `solvedAt`.
   const solved = Object.values(problems).filter((p) => (p.solvedAt || 0) >= since).length;
-  return { played, solved };
+  const learned = Object.values(lessons).filter((l) => l?.done && (l.at || 0) >= since).length;
+  // Any attempt counts as practice (Progress's dots say so too), solved or not.
+  const practised = Object.values(problems).some((p) => (p.last || 0) >= since);
+  return { played, solved, lessons: learned, practised };
 }
 
-/** This week in one line, without its zero parts; the quiet empty line when there is nothing at all. */
+/**
+ * This week in one line, without its zero parts. With nothing to count but
+ * attempts, it says the week had practice (never "nothing" beside dots
+ * that say otherwise); the quiet empty line only when there was none.
+ */
 export function weekText(counts) {
-  const parts = weekParts(counts).map((p) => tn(p.key === "games" ? "today.week.games" : "today.week.problems", p.n));
-  if (!parts.length) return t("today.weekNone");
-  return parts.length === 2 ? t("today.week.line", parts) : t("today.weekOne", parts);
+  const key = { games: "today.week.games", problems: "today.week.problems", lessons: "today.week.lessons" };
+  const parts = weekParts(counts).map((p) => tn(key[p.key], p.n));
+  if (!parts.length) return t(counts?.practised ? "today.weekTried" : "today.weekNone");
+  if (parts.length === 1) return t("today.weekOne", parts);
+  return t("today.week.line", [parts.slice(0, -1).join(t("today.week.sep")), parts.at(-1)]);
 }
 
 export function TodayView() {
@@ -269,32 +278,20 @@ function Progress() {
 }
 
 /**
- * This week: seven dots, one a day with today last (a day with practice or a
- * game is filled), today's goal — the day's practice — and the week in one line.
+ * This week: the week in one line, and today's goal — the day's practice.
+ * (The days practised are Progress's four weeks of dots: one picture of them.)
+ * While the placement quiz stands in for today's practice, there is no goal
+ * to count yet.
  */
 function Week() {
-  const now = Date.now();
-  const days = practiceDays(state.profile, now, 7);
-  const lang = localeOf(state.settings.lang);
   const path = C.pathNow();
   const done = path.items.filter((it) => path.done.has(it.key)).length;
+  const goal = path.items.length > 0 && !C.placementOffered();
   return (
     <section class="section today-week">
       <h2 class="section-title">{t("today.week")}</h2>
-      <ol class="week-days" aria-label={t("today.daysLabel")}>
-        {days.map((n, i) => {
-          const day = new Date(now - (days.length - 1 - i) * DAY);
-          const name = day.toLocaleDateString(lang, { weekday: "narrow" });
-          return (
-            <li class={`${n > 0 ? "on" : ""} ${i === days.length - 1 ? "today" : ""}`} title={day.toLocaleDateString(lang, { weekday: "long" })}>
-              <i aria-hidden="true" />
-              <span>{name}</span>
-            </li>
-          );
-        })}
-      </ol>
       <p class="muted">{weekText(weekCounts())}</p>
-      {path.items.length > 0 && (
+      {goal && (
         <p class="week-goal">
           {path.finished ? t("today.goalDone") : done === 0 ? tn("today.goalTodo", path.items.length) : t("today.goal", [t("practice.ofN", [done, path.items.length])])}
           {done > 0 && !path.finished && (

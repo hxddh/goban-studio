@@ -4,12 +4,14 @@
  * paths, pasted text, collections — with its report.
  */
 import { countGames, decodeSgf, loadSGF } from "../sgf.js";
+import { MAX_NODES } from "../sgf-size.js";
 import * as Games from "../data/games.js";
 import { recordClassic } from "../model/record.js";
 import { t, tn } from "../i18n.js";
 import { hasFileDialogs, hasNative, normalizePaths, openFileDialog, readFileBytes } from "../host.js";
 import { CLASSICS, loaded, withContent } from "../content.js";
 import { state, update, toast, dismissToastKey, runTask } from "./store.js";
+import { MAX_BYTES } from "../data/store.js";
 import { changeProfile, confirmAction, openSheet, setSetting } from "./ctl-core.js";
 import { persistCurrent } from "./game-session.js";
 import { exportSGF } from "./game-end.js";
@@ -186,6 +188,8 @@ export async function exportRecord(id) {
 /** A record under rules the app cannot score names those rules. */
 function importErrorText(e) {
   if (e?.code === "unsupported-size") return t("sgf.unsupportedSize", [String(e.size || "?")]);
+  if (e?.code === "too-large") return t("sgf.tooLarge", [MAX_NODES]);
+  if (e?.code === "file-too-large") return t("sgf.fileTooLarge", [Math.round(MAX_BYTES / 1048576)]);
   if (e?.code !== "unsupported-rules") return t("library.importError");
   const name = String(e.rules || "").replace(/\s+/g, " ").trim().slice(0, 40) || "?";
   return t("rules.unsupported", [name]);
@@ -196,12 +200,26 @@ const baseName = (name) => String(name || "").split(/[/\\]/).pop().replace(/\.sg
 /** Read one game and save it as an imported record: { name, id, game, rec, warnings }, or { name, error }. */
 function importOne(input, name, index = null) {
   try {
+    // The store keeps no file over MAX_BYTES: a record that large would be
+    // in the Library now and gone after a restart.
+    const size = typeof input === "string" ? new TextEncoder().encode(input).length : input?.byteLength || 0;
+    if (size > MAX_BYTES) throw Object.assign(new Error("too large"), { code: "file-too-large" });
     const { game, warnings } = loadSGF(input, index == null ? {} : { index });
     const rec = Games.saveGame(game, { name: baseName(name), source: "import" });
     return { name: baseName(name), id: rec.id, game, rec, warnings };
   } catch (e) {
     return { name: baseName(name), error: importErrorText(e) };
   }
+}
+
+/**
+ * What a batch keeps of each imported game until its report: not the game
+ * itself (a whole tree, a board per position: about 1.5 MB for a 300-move
+ * game, so a thousand-game collection would hold gigabytes at once).
+ */
+export function brief(d) {
+  const { game: _game, rec: _rec, ...rest } = d;
+  return rest;
 }
 
 /** Importing is something a player does: it ends the first-run sheet. */
@@ -316,7 +334,7 @@ export function importAllFromCollection(texts, name, head = []) {
         update({ sheet: null });
         const done = [];
         for (let i = 0; i < texts.length; i++) {
-          done.push(importOne(texts[i], `${baseName(name)} · ${i + 1}`));
+          done.push(brief(importOne(texts[i], `${baseName(name)} · ${i + 1}`)));
           // Let the page breathe: a thousand problems take a moment.
           if (i % 25 === 24) await new Promise((r) => setTimeout(r));
         }
@@ -356,7 +374,7 @@ export async function importSources(sources) {
       const out = [];
       for (const s of list) {
         const data = await read(s);
-        out.push(data == null ? { name: baseName(s.name), error: t("import.unreadable") } : importOne(data, s.name));
+        out.push(data == null ? { name: baseName(s.name), error: t("import.unreadable") } : brief(importOne(data, s.name)));
       }
       return out;
     },
@@ -376,8 +394,14 @@ export function importFiles(files) {
 }
 
 /** Paths from the native dialog, a drop on the window or files opened with the app. */
+/** Paths one import takes, as many as the shell grants at once (files.zig max_open_batch). */
+export const OPEN_BATCH = 256;
+
 export function importPaths(paths) {
-  const all = [...(paths || [])];
+  const given = [...(paths || [])];
+  // The shell grants a drop's first OPEN_BATCH paths (the open dialog returns no more): the rest are said, not tried.
+  const all = given.slice(0, OPEN_BATCH);
+  if (given.length > all.length) toast(t("import.batchCut", [OPEN_BATCH, given.length]), "warn");
   const sgf = all.filter(isSgfName);
   if (all.length && !sgf.length) return toast(t("library.onlySgf"), "warn");
   return importSources(sgf.map((p) => ({ name: p, read: () => readFileBytes(p) })));

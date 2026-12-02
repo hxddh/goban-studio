@@ -52,7 +52,8 @@ export function ExplorerView() {
   const mode = e.mode;
   const node = e.game.current;
   const cands = X.explorerCandidates(e);
-  const marks = cands.map((c) => ({ x: c.x, y: c.y, type: "book", label: c.label, tag: c.tag, inBook: c.inBook }));
+  // A symmetric image is a faint dot with no letter: one letter, one move (the list says what the dots are).
+  const marks = cands.map((c) => ({ x: c.x, y: c.y, type: "book", label: c.image ? "" : c.label, tag: c.tag, inBook: c.inBook, image: !!c.image }));
   const model = {
     size: 19,
     board: node.board.signMap,
@@ -155,6 +156,7 @@ function ExplorerPanel({ cands }) {
       {cands.length > 0 && (
         <section class="explorer-cands">
           <h2 class="slot-title">{t(hit ? "explorer.continuations" : "explorer.liveCandidates")}</h2>
+          {cands.some((c) => c.image) && <p class="fine">{t("explorer.symmetric")}</p>}
           <ol class="group explorer-list">
             {cands.filter((c) => !c.image).map((c) => {
               const shows = X.candidateShows(c);

@@ -4,7 +4,7 @@
  * through (9×9, then 13×13, then 19×19).
  */
 import { test, assert, bundle } from "./helpers.mjs";
-import { MIDDLE_GAMES, SMALL_GAMES, finishedBySize, firstOffer, otherSize, suggestedSize } from "../../src/web/js/app/first-run.js";
+import { FIRST_STEPS, MIDDLE_GAMES, SMALL_GAMES, finishedBySize, firstOffer, otherSize, suggestedSize } from "../../src/web/js/app/first-run.js";
 
 await test("first run: the offer is what onboarding promised, until a game or a lesson has been done", () => {
   assert.equal(firstOffer({ experience: "new" }), "lesson");
@@ -18,7 +18,10 @@ await test("first run: the offer is what onboarding promised, until a game or a 
     assert.equal(firstOffer({ experience, games: 1 }), null, experience);
     assert.equal(firstOffer({ experience, gameStarted: true }), null, experience);
   }
-  assert.equal(firstOffer({ experience: "new", lessonsDone: 1 }), null);
+  // A new player is led through the first lessons (the board, liberties, capturing) before anything else.
+  assert.equal(firstOffer({ experience: "new", stepsDone: 1 }), "lesson", "lesson one done: the next of the first lessons");
+  assert.equal(firstOffer({ experience: "new", stepsDone: FIRST_STEPS.length - 1 }), "lesson");
+  assert.equal(firstOffer({ experience: "new", stepsDone: FIRST_STEPS.length }), null, "capturing taught: the first game is offered next");
   assert.equal(firstOffer({ experience: "rules", lessonsDone: 3 }), "small", "lessons do not replace the first game");
 });
 
@@ -120,4 +123,11 @@ await test("first run: the hero's primary starts the promised game in one step, 
   C.startFirstRun();
   assert.equal(state.game.game.size, 19);
   assert.equal(state.game.game.handicap, 0);
+});
+
+await test("first run: the first lessons are the start of the stones unit, and capturing is the last of them (problems begin there)", async () => {
+  const { COURSE } = await import("../../src/web/js/content/course.js");
+  const { THEME_LESSON } = await import("../../src/web/js/model/plan.js");
+  assert.deepEqual(FIRST_STEPS, COURSE[0].lessons.slice(0, FIRST_STEPS.length).map((l) => l.id));
+  assert.equal(FIRST_STEPS.at(-1), THEME_LESSON.atari);
 });

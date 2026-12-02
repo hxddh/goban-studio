@@ -31,8 +31,9 @@ export function reviewFacts(model) {
   if (model.result && model.won != null) out.push(resultText(model.result));
   out.push(t(rulesetById(model.rules).labelKey));
   out.push(t("play.komiN", [formatPoints(model.komi ?? 0)]));
-  out.push(`${model.size} × ${model.size}`);
-  return out.join(" · ");
+  // Non-breaking inside each fact ("9 × 9" never splits), and the dot stays at the end of a line, never starts one.
+  out.push(`${model.size}\u00a0×\u00a0${model.size}`);
+  return out.join("\u00a0· ");
 }
 
 export const accuracyText = (a) => (a == null ? "—" : Math.round(a * 100) + "%");

@@ -52,14 +52,17 @@ await test("today: this week counts finished games of your own and problems solv
   ];
   // c was solved nine days ago and missed again yesterday: an attempt, not a solve this week.
   const problems = { a: { solved: true, last: now - day, solvedAt: now - day }, b: { solved: false, last: now }, c: { solved: true, last: now - day, solvedAt: now - 9 * day } };
-  assert.deepEqual(A.weekCounts(now, games, problems), { played: 2, solved: 1 });
+  assert.deepEqual(A.weekCounts(now, games, problems, {}), { played: 2, solved: 1, lessons: 0, practised: true });
   // recordProblem keeps when it was solved apart from when it was last tried.
   let p = A.PM.recordProblem(A.PM.newProfile(), "x", { solved: true }, now - 9 * day);
   p = A.PM.recordProblem(p, "x", { solved: false }, now - day);
   assert.equal(p.problems.x.solvedAt, now - 9 * day);
   assert.equal(p.problems.x.last, now - day);
-  assert.deepEqual(A.weekCounts(now, [], p.problems), { played: 0, solved: 0 });
-  assert.deepEqual(A.weekCounts(now, [], {}), { played: 0, solved: 0 });
+  assert.deepEqual(A.weekCounts(now, [], p.problems, {}), { played: 0, solved: 0, lessons: 0, practised: true }, "attempts are practice, not solves");
+  assert.deepEqual(A.weekCounts(now, [], {}, {}), { played: 0, solved: 0, lessons: 0, practised: false });
+  // Lessons finished this week count; one finished long ago, or only started, does not.
+  const lessons = { a: { done: true, at: now - 1000 }, b: { done: true, at: now - 30 * 86400000 }, c: { done: false, step: 2, at: now } };
+  assert.equal(A.weekCounts(now, [], {}, lessons).lessons, 1);
 });
 
 await test("play home: classics show the year only, and the first few until All classics", () => {

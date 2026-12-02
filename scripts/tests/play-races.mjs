@@ -155,12 +155,14 @@ export default async function ({ test, assert, root }) {
   await test("play races: Resume and a second count: the first count's late dead stones do not overwrite it", async () => {
     honorCancel = false;
     const g = liveGame(6);
+    g.proposal = true; // settled: the count starts at once
     Play.acceptCount(); // both pass: the count starts and asks for the dead stones
     await until(() => open().length === 1, 2000, "the first count's search");
     const first = open()[0];
     assert.equal(g.scoring?.source, "pending");
     Play.resumePlay();
     assert.equal(g.scoring, null);
+    g.proposal = true;
     Play.acceptCount();
     await until(() => open().some((r) => r !== first), 2000, "the second count's search");
     const second = open().find((r) => r !== first);

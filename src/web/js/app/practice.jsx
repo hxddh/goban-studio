@@ -446,7 +446,7 @@ function ProblemView() {
           </h1>
         </div>
         {P.hintAt || P.used ? <p class="note">{C.tx(def.hint)}</p> : null}
-        {def.shown && <p class="fine">{t("practice.turned")}</p>}
+        {P.review && def.shown && <p class="fine">{t("practice.turned") /* a review only: a first showing may be recoloured too */}</p>}
         {P.pz.counting && P.pz.ask === "value" && <ValueChoices P={P} />}
         <ProblemFeedback P={P} />
         <ProblemResult P={P} placing={!!placing} />

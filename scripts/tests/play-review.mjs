@@ -132,3 +132,61 @@ await test("play review: opening a key moment shows its recommended line on the 
   assert.equal(r.variation.kind, "played");
   R.dropReview?.();
 });
+
+await test("play review: a variation promoted in 'Review so far' never becomes the saved game — leaving the review saves the game's own line again", async () => {
+  const A = await bundle([
+    'export { store } from "./src/web/js/data/store.js";',
+    'export * as C from "./src/web/js/app/controller.js";',
+    'export * as P from "./src/web/js/data/settings.js";',
+    'export * as PM from "./src/web/js/model/player.js";',
+    'export { state } from "./src/web/js/app/store.js";',
+    'export { Game } from "./src/web/js/rules.js";',
+    'export { loadSGF } from "./src/web/js/sgf.js";',
+  ]);
+  const { store, C, P, PM, state, Game, loadSGF } = A;
+  await store.open();
+  state.settings = { ...P.DEFAULT_SETTINGS, lang: "en", onboarded: true, teaching: false, experience: "player", liveAnalysis: false };
+  state.profile = PM.newProfile();
+  state.engine = { kind: "offline", available: false };
+  const PTS = [[2, 2], [6, 6], [2, 6], [6, 2], [4, 4], [3, 3]];
+  const game = new Game({ size: 9 });
+  for (const p of PTS) game.play(...p);
+  state.game = C.freshGameState(game, { opponent: "human", humanColor: BLACK });
+  state.space = "play";
+  state.play = { ...state.play, view: "game", explorer: null };
+  C.persistCurrent();
+  C.reviewCurrentGame();
+  C.reviewGoto(2);
+  C.reviewPlay(7, 7);
+  C.reviewPlay(8, 8);
+  assert.ok(C.keepDraft());
+  C.promoteVariation();
+  await sleep(600); // the edit's debounced save writes the variation as the main line
+  C.dropReview();
+  const moves = (g) => g.mainLine().slice(1).map((n) => `${n.move.x},${n.move.y}`).join(" ");
+  const want = PTS.map(([x, y]) => `${x},${y}`).join(" ");
+  assert.equal(moves(state.game.game), want, "the game in play keeps its own line");
+  assert.equal(moves(loadSGF(store.get("current.json").sgf).game), want, "and so does the saved game");
+});
+
+await test("play review: a key moment with a story opens on the story's first five steps, so ← → go on stepping through it", async () => {
+  const { R, state, P, PM } = await loadControllers();
+  state.settings = { ...P.DEFAULT_SETTINGS, liveAnalysis: false };
+  state.profile = PM.newProfile();
+  const base = v5Review({ losses: { 25: 8 } });
+  R.openReview(base.game, { source: "record", humanColor: BLACK, points: base.points, startAt: 10 });
+  const r = state.review;
+  const pts = [[3, 3], [15, 15], [3, 15], [15, 3], [9, 9], [2, 2], [16, 16]];
+  const steps = pts.map(([x, y], i) => ({ move: { x, y }, color: i % 2 ? -BLACK : BLACK, n: i + 1 }));
+  const km = { index: 25, move: { x: 10, y: 10, color: BLACK }, loss: 8, best: { x: 3, y: 3 }, pv: pts.map(([x, y]) => ({ x, y })), story: { better: steps, played: [] } };
+  r.keyMoves = [km];
+  R.focusMistake(km);
+  assert.equal(r.variation.story, true, "the story, not a plain line");
+  assert.equal(r.variation.kind, "better");
+  assert.equal(r.variation.moves.length, 5, "its first five stones");
+  R.storyStep(1);
+  assert.equal(r.variation.moves.length, 6, "→ steps on");
+  R.storyStep(-1);
+  R.storyStep(-1);
+  assert.equal(r.variation.moves.length, 4, "← steps back");
+});

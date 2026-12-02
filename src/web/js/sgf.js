@@ -60,6 +60,7 @@
  */
 import { BLACK, WHITE, EMPTY, Game, defaultKomi, rulesFromSgf, emptySignMap } from "./rules.js";
 import { t, currentLang } from "./i18n.js";
+import { checkTreeSize } from "./sgf-size.js";
 
 /** Board sizes the app (its board, its engines and its content) can play. */
 const SGF_SIZES = Object.freeze([9, 13, 19]);
@@ -644,7 +645,7 @@ export function loadSGF(input, { index = null } = {}) {
     error.games = roots.length;
     throw error;
   }
-  const root = roots[which];
+  const root = checkTreeSize(roots[which]); // a tree past MAX_NODES is refused, not read into gigabytes
   const data = (root.data ||= {});
   // A move written in the root node (some programs do) is the first
   // move, not an unknown root property.

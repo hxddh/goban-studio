@@ -53,36 +53,58 @@ export default async function ({ test, assert, root }) {
     for (const it of list) if (it.role === "focus") assert.ok(it.why, `${who}: a focus item names its focus`);
   }
 
-  await test("practice path: a new player — the first lesson, then capturing problems at the easiest grades; no stretch yet", () => {
+  /** A new player who has finished the stones unit's lessons up to capturing (board, liberties, capture). */
+  const taughtCapture = (p0 = P.newProfile()) => ["stones-board", "stones-liberties", "stones-capture"].reduce((p, id) => P.recordLesson(p, id, { done: true }, NOW - DAY), p0);
+
+  await test("practice path: a new player — lessons first, in order; no problem until capturing is taught, then atari only, at the easiest grades", () => {
     const list = P.practicePath(P.newProfile(), content(NEW), NOW);
-    wellFormed(list, "new");
-    assert.deepEqual(list[0], { kind: "lesson", id: firstOf("beginner"), unit: COURSE[0].id, role: "next" });
-    const probs = list.slice(1);
+    const stones = COURSE[0].lessons.map((l) => l.id);
+    assert.deepEqual(list, stones.slice(0, 1 + P.MORE_LESSONS).map((id) => ({ kind: "lesson", id, unit: COURSE[0].id, role: "next" })), "the first lessons, nothing else");
+    assert.deepEqual(P.practicePath(P.newProfile(), content(NEW), NOW + 3 * 3600000), list, "the same all day");
+    // Capturing taught: the next lesson, then atari problems — not the net or double atari, whose lessons come later.
+    // (Capture Go already won twice: its bridge is not part of this.)
+    const after = P.practicePath(taughtCapture(), content(NEW, { captureWins: 2 }), NOW);
+    wellFormed(after, "new, capturing taught");
+    assert.equal(after[0].kind, "lesson");
+    const probs = after.slice(1);
     assert.equal(probs.length, 5);
     for (const it of probs) {
       assert.equal(it.kind, "problem");
       assert.equal(it.role, "new");
-      assert.equal(def(it.id).topic, "capture", "only what the lessons taught");
+      assert.equal(def(it.id).theme, "atari", `only what the lessons taught: ${def(it.id).theme}`);
       assert.ok(gradeOf(it.id) <= 2, `grade ${gradeOf(it.id)}`);
     }
-    assert.deepEqual(P.practicePath(P.newProfile(), content(NEW), NOW + 3 * 3600000), list, "the same all day");
   });
 
   await test("practice path: a new player with a game mistake and a missed problem due — reviews right after the lesson", () => {
-    let p = P.addMistake(P.newProfile(), { gameId: "g1", index: 12, theme: "atari", color: 1, size: 9 }, NOW - DAY);
-    const first = P.practicePath(p, content(NEW), NOW).find((i) => i.kind === "problem").id;
+    let p = P.addMistake(taughtCapture(), { gameId: "g1", index: 12, theme: "atari", color: 1, size: 9 }, NOW - DAY);
+    const first = P.practicePath(p, content(NEW, { captureWins: 2 }), NOW).find((i) => i.kind === "problem").id;
     p = P.recordProblem(p, first, { solved: false }, NOW - 2 * DAY);
-    const list = P.practicePath(p, content(NEW), NOW);
+    const list = P.practicePath(p, content(NEW, { captureWins: 2 }), NOW);
     wellFormed(list, "new with reviews");
     assert.deepEqual(list.slice(0, 3).map((i) => [i.kind, i.role]), [["lesson", "next"], ["mistake", "review"], ["problem", "review"]]);
     assert.equal(list[1].id, "g1-12");
     assert.equal(list[2].id, first);
     // A drill from "try again from the position" (Play, addMistake) is due at once.
     const tried = P.addMistake(p, { gameId: "g2", index: 30, theme: "cut", color: -1, size: 19 }, NOW - 1000);
-    assert.ok(P.practicePath(tried, content(NEW), NOW).some((i) => i.kind === "mistake" && i.id === "g2-30"), "a moment tried again comes back");
+    assert.ok(P.practicePath(tried, content(NEW, { captureWins: 2 }), NOW).some((i) => i.kind === "mistake" && i.id === "g2-30"), "a moment tried again comes back");
     // Reviewed: it leaves the path until it is due again.
     const reviewed = P.recordMistake(p, "g1-12", { solved: true }, NOW);
-    assert.ok(!P.practicePath(reviewed, content(NEW), NOW).some((i) => i.id === "g1-12"));
+    assert.ok(!P.practicePath(reviewed, content(NEW, { captureWins: 2 }), NOW).some((i) => i.id === "g1-12"));
+  });
+
+  await test("practice path: capturing themes open with their own lessons — the ladder, the net and double atari never before them", () => {
+    let p = taughtCapture();
+    const themes = (prof) => new Set(P.taughtPool(prof, content(NEW)).filter((d) => d.topic === "capture").map((d) => d.theme));
+    assert.deepEqual([...themes(p)], ["atari"]);
+    for (const [theme, lesson] of Object.entries(P.THEME_LESSON)) {
+      assert.ok(lessons.some((x) => x.lesson.id === lesson), `${theme}: its lesson ${lesson} exists`);
+      if (theme === "atari") continue;
+      assert.ok(!themes(p).has(theme), `${theme} before ${lesson}`);
+      p = P.recordLesson(p, lesson, { done: true }, NOW - DAY);
+      assert.ok(themes(p).has(theme) || !PROBLEMS.some((d) => d.theme === theme), `${theme} after ${lesson}`);
+    }
+    assert.equal(P.taughtPool(P.newProfile(), content(NEW)).length, 0, "nothing at all before capturing is taught");
   });
 
   await test("practice path: a middle player with a focus — intermediate lesson, reviews, the focus around the level, one stretch", () => {

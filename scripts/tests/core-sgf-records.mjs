@@ -5,6 +5,7 @@
 import GoBoard from "@sabaki/go-board";
 import { test, BLACK, Game, MESSAGES, WHITE, assert, loadSGF, positionPayload, setLang, treeLayout } from "./helpers.mjs";
 import { decodeSgfBytes, sgfCharset } from "../../src/web/js/sgf.js";
+import { MAX_NODES } from "../../src/web/js/sgf-size.js";
 
 setLang("en");
 
@@ -331,4 +332,14 @@ await test("rules: positional superko still holds with the cached hashes", () =>
   // A forced import move is not checked, and SGF setup ends the history.
   const r = loadSGF("(;GM[1]SZ[9];B[ee];W[ff];AE[ee][ff];B[ee];W[ff])").game;
   assert.equal(r.mainLine().length, 5);
+});
+
+await test("SGF: a tree past MAX_NODES is refused with its own code, not read into gigabytes; one at the limit loads", () => {
+  // Pass nodes keep the tree cheap to write: every node counts, moves or not.
+  const tree = (n) => "(;SZ[9]" + ";B[]".repeat(n - 1) + ")";
+  assert.throws(() => loadSGF(tree(MAX_NODES + 1)), (e) => e.code === "too-large" && e.nodes > MAX_NODES);
+  assert.equal(loadSGF(tree(MAX_NODES)).game.mainLine().length, MAX_NODES);
+  // Variations count too.
+  const wide = "(;SZ[9]" + "(;B[aa])".repeat(MAX_NODES) + ")";
+  assert.throws(() => loadSGF(wide), (e) => e.code === "too-large");
 });

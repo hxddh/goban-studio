@@ -48,6 +48,7 @@ pub fn parseMoves(list: []const u8, size: u8, allow_pass: bool, out: []Move) err
             const letter = std.ascii.toUpper(vertex_token[0]);
             const col = std.mem.indexOfScalar(u8, columns, letter) orelse return error.InvalidRequest;
             if (col >= size) return error.InvalidRequest;
+            if (!engine_mod.plainNumber(vertex_token[1..])) return error.InvalidRequest;
             const row = std.fmt.parseInt(u8, vertex_token[1..], 10) catch return error.InvalidRequest;
             if (row < 1 or row > size) return error.InvalidRequest;
             move.vertex[0] = letter;
@@ -259,6 +260,9 @@ test "async positions parse and validate" {
     try std.testing.expectError(error.InvalidRequest, parseMoves("B D4 W", 19, true, &moves));
     try std.testing.expectError(error.InvalidRequest, parseMoves("X D4", 19, true, &moves));
     try std.testing.expectError(error.InvalidRequest, parseMoves("B D4;quit", 19, true, &moves));
+    // One spelling per point: "D04" and "D+4" are not D4 (the sync compares the text).
+    try std.testing.expectError(error.InvalidRequest, parseMoves("B D04", 19, true, &moves));
+    try std.testing.expectError(error.InvalidRequest, parseMoves("B D+4", 19, true, &moves));
 }
 
 test "incremental sync reuses the common prefix" {

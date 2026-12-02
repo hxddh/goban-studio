@@ -698,6 +698,16 @@ export class BoardView {
       // --bad. The letter matches the row in the panel.
       const bad = mark.tag === "mistake";
       const col = bad ? tones.bad : tones.accent;
+      // A symmetric image of a listed move: a small faint dot, no letter.
+      if (mark.image) {
+        ctx.globalAlpha = 0.45;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(cx, cy, g.cell * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        return;
+      }
       const rr = g.cell * 0.4;
       ctx.beginPath();
       ctx.arc(cx, cy, rr, 0, Math.PI * 2);

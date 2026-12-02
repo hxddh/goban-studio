@@ -12,6 +12,16 @@ import { state } from "./store.js";
 import * as C from "./controller.js";
 import { Icon } from "./parts.jsx";
 
+/**
+ * Both buttons take the line (or themselves) away: the focus goes to what
+ * is around it — the primary button of its sheet or card, else the sheet —
+ * so it is not lost to the page (and Tab stays inside a sheet).
+ */
+function keepFocus(el) {
+  const home = el?.closest(".sheet, .result-card, .actions, .panel");
+  requestAnimationFrame(() => /** @type {HTMLElement | null} */ (home?.querySelector("button.primary") || home)?.focus?.({ preventScroll: true }));
+}
+
 export function HumanHint() {
   if (!M.offerHuman(state.models, state.settings.humanHintDismissed)) return null;
   const one = state.models.human;
@@ -20,11 +30,27 @@ export function HumanHint() {
     <p class="human-hint fine" data-hint="human">
       <span>{busy ? t("models.hint.downloading", [M.percent(one)]) : t("models.hint.line")}</span>
       {!busy && (
-        <button type="button" class="link" onClick={() => C.downloadModel("human")}>
+        <button
+          type="button"
+          class="link"
+          onClick={(e) => {
+            keepFocus(e.currentTarget);
+            C.downloadModel("human");
+          }}
+        >
           {t(one.status === "partial" ? "models.resume" : "models.download", [M.megabytes(M.MODELS.human.bytes)])}
         </button>
       )}
-      <button type="button" class="icon-btn hint-close" aria-label={t("models.hint.close")} title={t("models.hint.close")} onClick={() => C.setSetting("humanHintDismissed", true)}>
+      <button
+        type="button"
+        class="icon-btn hint-close"
+        aria-label={t("models.hint.close")}
+        title={t("models.hint.close")}
+        onClick={(e) => {
+          keepFocus(e.currentTarget);
+          C.setSetting("humanHintDismissed", true);
+        }}
+      >
         <Icon name="close" size={12} />
       </button>
     </p>

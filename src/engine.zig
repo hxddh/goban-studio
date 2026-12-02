@@ -121,6 +121,17 @@ pub const style_params = [_]StyleParam{
 
 pub const max_profile = 16;
 
+/// Plain ASCII digits with no sign, underscore or leading zero: the only
+/// spelling of a number that is passed on to KataGo (std.fmt.parseInt also
+/// takes "+4" and "0_4", which would reach it verbatim).
+pub fn plainNumber(text: []const u8) bool {
+    if (text.len == 0 or text[0] == '0') return false;
+    for (text) |c| {
+        if (c < '0' or c > '9') return false;
+    }
+    return true;
+}
+
 /// A human SL profile KataGo knows: `rank_` or `preaz_` and 20k…1k or
 /// 1d…9d. Anything else never reaches KataGo.
 pub fn validProfile(text: []const u8) bool {
@@ -131,7 +142,7 @@ pub fn validProfile(text: []const u8) bool {
     else
         return false;
     if (rest.len < 2 or rest.len > 3) return false;
-    if (rest[0] == '0') return false;
+    if (!plainNumber(rest[0 .. rest.len - 1])) return false;
     const unit = rest[rest.len - 1];
     const n = std.fmt.parseInt(u8, rest[0 .. rest.len - 1], 10) catch return false;
     return switch (unit) {
@@ -659,6 +670,10 @@ test "human profiles are validated before they reach KataGo" {
     try std.testing.expect(!validProfile("rank_10d"));
     try std.testing.expect(!validProfile("rank_0k"));
     try std.testing.expect(!validProfile("rank_05k"));
+    // Only plain digits: parseInt would take these, KataGo should never see them.
+    try std.testing.expect(!validProfile("rank_+5k"));
+    try std.testing.expect(!validProfile("rank_+9d"));
+    try std.testing.expect(!validProfile("rank_1_k"));
     try std.testing.expect(!validProfile("rank_5k maxVisits 1"));
     try std.testing.expect(!validProfile("proyear_2020"));
     try std.testing.expect(!validProfile(""));

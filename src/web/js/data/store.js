@@ -339,7 +339,10 @@ export function createStore({ backend = null, onError = null, delay = WRITE_DELA
       } catch (err) {
         // Kept pending (the next put of this key, or the next flush, tries
         // again), unless a newer operation was queued since: that one wins.
-        if (!pending.has(key) && gen.get(key) === mine) pending.set(key, op);
+        // A file too large to write fails the same way every time: kept, it
+        // would fail every flush after it (and so every backup restore).
+        const final = /** @type {any} */ (err)?.message === "TooLarge";
+        if (!final && !pending.has(key) && gen.get(key) === mine) pending.set(key, op);
         report(op === "remove" ? "remove" : "write", key, err);
         return false;
       }

@@ -133,7 +133,7 @@ await test("shell structure: no module is longer than 600 lines, but for content
     "rules.js": Infinity, // the rules of Go, the game tree and its markup: one model
     "solver.js": Infinity, // the problem solver: one search
     "app/review.jsx": 950, // the review's panel in its three tabs
-    "sgf.js": 850, // the SGF reader and writer
+    "sgf.js": 851, // the SGF reader and writer (the tree-size check lives in sgf-size.js)
     "board.js": 810, // the board's canvas renderer
     "app/practice-ctl.js": 790, // lessons, problems and drills on one board state
     "data/store.js": 700, // the store and its safe state

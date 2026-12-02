@@ -83,7 +83,10 @@ export function focusMistake(km) {
   const r = state.review;
   if (!r) return;
   r.focus = km.index;
-  if (km.best && !km.best.pass && km.pv?.some((v) => !v.pass)) showVariation(km, "better");
+  // With a story, its first PV_SHOWN steps: the same stones, and ← → still step through it.
+  const better = km.story?.better?.length || 0;
+  if (better) showStory(km, "better", Math.min(PV_SHOWN, better) - 1);
+  else if (km.best && !km.best.pass && km.pv?.some((v) => !v.pass)) showVariation(km, "better");
   else if (km.story?.played?.length) showStory(km, "played", 0);
   else showVariation(km, "played");
 }

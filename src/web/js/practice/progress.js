@@ -135,10 +135,11 @@ export function comesBackIn(e, now = 0) {
 }
 
 /** This week's counts as the parts worth saying: zero parts are left out. */
-export function weekParts({ played = 0, solved = 0 } = {}) {
+export function weekParts({ played = 0, solved = 0, lessons = 0 } = {}) {
   const out = [];
   if (played > 0) out.push({ key: "games", n: played });
   if (solved > 0) out.push({ key: "problems", n: solved });
+  if (lessons > 0) out.push({ key: "lessons", n: lessons });
   return out;
 }
 

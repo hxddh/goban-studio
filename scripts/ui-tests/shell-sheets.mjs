@@ -445,6 +445,18 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       }
     }
     assert((await sheetInfo(page)).name.length > 0, "the rank step has a name");
+    // The keyboard stays on the cover: Esc goes back a step, Tab never reaches the app under it.
+    await page.keyboard.press("Escape");
+    await page.waitForSelector(".ob-card .choice");
+    await page.waitForFunction(() => document.activeElement?.matches(".ob-card .choice"), null, { timeout: 3000 }).catch(() => assert(false, "the first step starts on its first answer"));
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press("Tab");
+      const where = await page.evaluate(() => (document.activeElement?.closest(".onboarding") ? "cover" : document.activeElement?.tagName));
+      assert(where === "cover", `Tab ${i + 1} left the onboarding: ${where}`);
+    }
+    await page.click(".choice >> nth=2");
+    await page.waitForSelector(".ob-card .rank-anchors");
+    await page.waitForFunction(() => document.activeElement?.matches(".rank-anchor"), null, { timeout: 3000 }).catch(() => assert(false, "the level step starts on a level"));
     await page.click(".rank-anchor >> nth=2");
     // A level picked starts the suggested game: the 19×19 board, the player to move.
     await page.waitForFunction(() => window.__state.sheet === null && window.__state.space === "play" && window.__state.game?.game.size === 19);
@@ -583,6 +595,9 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
         assert(await page.evaluate(() => !window.__state.game.game.current.result), "Esc did not resign");
       },
       "Count": async () => {
+        // The game is not decided: it asks first, then counts.
+        await page.waitForSelector(".sheet .sheet-foot .btn:has-text('Count anyway')");
+        await page.click(".sheet .sheet-foot .btn:has-text('Count anyway')");
         await page.waitForSelector(".score-card");
       },
     };

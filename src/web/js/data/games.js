@@ -34,6 +34,7 @@
  * Deleting from the Library can be undone for a few seconds: see
  * trashGame, restoreGame and commitTrash below.
  */
+import { cleanMeta } from "./record-meta.js";
 import { store as appStore } from "./store.js";
 import { CURRENT_KEY, GAMES_PREFIX, INDEX_KEY, STORE_V } from "./migrate.js";
 import { packAnalysis } from "./pack.js";
@@ -148,7 +149,7 @@ function entryOf(file) {
     updatedAt: file.updatedAt ?? null,
     finishedAt: file.finishedAt ?? null,
     source: file.source ?? null,
-    meta: isObject(file.meta) ? file.meta : {},
+    meta: cleanMeta(file.meta),
     review: r ? { v: r.v ?? null, confidence: r.confidence ?? null, lineKey: r.lineKey ?? null, swing: swingOf(r) } : null,
     analyzed: Array.isArray(file.analysis) && file.analysis.length > 0,
   };
@@ -186,7 +187,7 @@ function index() {
   for (const key of store.list(GAMES_PREFIX)) {
     const id = idOfKey(key);
     if (!id) continue;
-    const e = store.isLoaded(key) ? entryOf(store.get(key)) : validEntry(games[id]) ? games[id] : null;
+    const e = store.isLoaded(key) ? entryOf(store.get(key)) : validEntry(games[id]) ? { ...games[id], meta: cleanMeta(games[id].meta) } : null;
     if (e) m.set(id, e);
   }
   indexes.set(store, m);

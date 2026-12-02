@@ -15,7 +15,7 @@ import { defaultRules, openSheet, playerRankNow, remember, setGameHooks, setSett
 import { newClock } from "./clock.js";
 import { dropReview } from "./review-session.js";
 import { gameAt } from "./review-try.js";
-import { finishedBySize, firstOffer, otherSize, suggestedSize } from "./first-run.js";
+import { FIRST_STEPS, finishedBySize, firstOffer, otherSize, suggestedSize } from "./first-run.js";
 import { freshGameState, parkCurrent, persistCurrent, unfinishedGame } from "./game-session.js";
 import { showFinished, startScoring } from "./game-end.js";
 import { maybeComputerMove, ponder } from "./game-turn.js";
@@ -121,6 +121,7 @@ export function firstRunOffer() {
     experience: state.settings.experience,
     games: Games.listGames().length + (p?.games?.length || 0),
     lessonsDone: Object.values(p?.lessons || {}).filter((l) => l.done).length,
+    stepsDone: FIRST_STEPS.filter((id) => p?.lessons?.[id]?.done).length,
     gameStarted: unfinishedGame(),
   });
 }

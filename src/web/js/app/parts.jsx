@@ -211,7 +211,9 @@ export function Async({ state: s, label, error, children }) {
   return s.slow ? <Loading label={label} /> : null;
 }
 
-/** Popover menu anchored to a "more" button. */
+/** Space kept between a menu and the window's edge, in px. */
+const MENU_MARGIN = 8;
+
 /**
  * A menu under a button: the "more" button of a row by default; with
  * `text`, a quiet button that says the choice in force (an order). An item
@@ -254,6 +256,20 @@ export function MoreMenu({ id, items, label, icon = "more", text = null }) {
       update({ menu: null });
     }
   };
+  // Kept on screen: a menu that would run off the bottom of the window (a
+  // compact bar near the foot of a narrow window) opens upwards when there
+  // is more room there, and scrolls if it fits neither way.
+  useLayoutEffect(() => {
+    const menu = /** @type {HTMLElement | null} */ (ref.current?.querySelector(".menu"));
+    if (!open || !menu) return;
+    const button = ref.current.getBoundingClientRect();
+    const below = window.innerHeight - button.bottom - MENU_MARGIN;
+    const above = button.top - MENU_MARGIN;
+    const up = menu.offsetHeight > below && above > below;
+    menu.classList.toggle("up", up);
+    const room = up ? above : below;
+    menu.style.maxHeight = menu.offsetHeight > room ? `${Math.max(120, room)}px` : "";
+  }, [open]);
   const toggle = () => update({ menu: open ? null : id });
   return (
     <div class="menu-wrap" ref={ref} onKeyDown={onKey}>

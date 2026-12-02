@@ -47,7 +47,7 @@ export const CLASSICS = [
           "ja": "最大の分岐点"
         },
         "note": {
-          "zh": "KataGo 会下下边的 H3；这一手让白棋损失约 6 目。白棋约 6 目的领先没有了，局面回到均势。",
+          "zh": "KataGo 的选点是下边的 H3；这一手让白棋损失约 6 目。白棋约 6 目的领先没有了，局面回到均势。",
           "en": "KataGo would play H3 (bottom) instead; this costs White about 6 points. White's lead of about 6 points is gone: the game is about even.",
           "ko": "KataGo는 하변의 H3에 둡니다. 이 수로 백은 약 6집을 손해 봅니다. 백의 약 6집 우세가 사라져 형세가 비슷해집니다.",
           "ja": "KataGo は下辺の H3 を選びます。この手で白は約6目損をしています。白の約6目のリードが消え、ほぼ互角になります。"
@@ -210,7 +210,7 @@ export const CLASSICS = [
           "ja": "白の損が大きい一手"
         },
         "note": {
-          "zh": "KataGo 会下中央的 J12；这一手让白棋损失约 4 目。黑棋的领先由约 5 目变为约 10 目。",
+          "zh": "KataGo 的选点是中央的 J12；这一手让白棋损失约 4 目。黑棋的领先由约 5 目变为约 10 目。",
           "en": "KataGo would play J12 (centre) instead; this costs White about 4 points. Black's lead goes from about 5 to about 10 points.",
           "ko": "KataGo는 중앙의 J12에 둡니다. 이 수로 백은 약 4집을 손해 봅니다. 흑의 우세가 약 5집에서 약 10집이 됩니다.",
           "ja": "KataGo は中央の J12 を選びます。この手で白は約4目損をしています。黒のリードが約5目から約10目になります。"
@@ -307,7 +307,7 @@ export const CLASSICS = [
           "ja": "最大の分岐点"
         },
         "note": {
-          "zh": "KataGo 会下下边的 H3；这一手让黑棋损失约 4 目。白棋的领先由约 3 目变为约 7 目。",
+          "zh": "KataGo 的选点是下边的 H3；这一手让黑棋损失约 4 目。白棋的领先由约 3 目变为约 7 目。",
           "en": "KataGo would play H3 (bottom) instead; this costs Black about 4 points. White's lead goes from about 3 to about 7 points.",
           "ko": "KataGo는 하변의 H3에 둡니다. 이 수로 흑은 약 4집을 손해 봅니다. 백의 우세가 약 3집에서 약 7집이 됩니다.",
           "ja": "KataGo は下辺の H3 を選びます。この手で黒は約4目損をしています。白のリードが約3目から約7目になります。"
@@ -374,7 +374,7 @@ export const CLASSICS = [
           "ja": "黒の損が大きい一手"
         },
         "note": {
-          "zh": "KataGo 会下右上的 Q17；这一手让黑棋损失约 18 目。黑棋约 19 目的领先没有了，局面回到均势。",
+          "zh": "KataGo 的选点是右上的 Q17；这一手让黑棋损失约 18 目。黑棋约 19 目的领先没有了，局面回到均势。",
           "en": "KataGo would play Q17 (upper right) instead; this costs Black about 18 points. Black's lead of about 19 points is gone: the game is about even.",
           "ko": "KataGo는 우상의 Q17에 둡니다. 이 수로 흑은 약 18집을 손해 봅니다. 흑의 약 19집 우세가 사라져 형세가 비슷해집니다.",
           "ja": "KataGo は右上の Q17 を選びます。この手で黒は約18目損をしています。黒の約19目のリードが消え、ほぼ互角になります。"
@@ -457,7 +457,7 @@ export const CLASSICS = [
           "ja": "白の損が大きい一手"
         },
         "note": {
-          "zh": "KataGo 会下左上的 B16；这一手让白棋损失约 3 目。黑棋的领先由约 5 目变为约 8 目。",
+          "zh": "KataGo 的选点是左上的 B16；这一手让白棋损失约 3 目。黑棋的领先由约 5 目变为约 8 目。",
           "en": "KataGo would play B16 (upper left) instead; this costs White about 3 points. Black's lead goes from about 5 to about 8 points.",
           "ko": "KataGo는 좌상의 B16에 둡니다. 이 수로 백은 약 3집을 손해 봅니다. 흑의 우세가 약 5집에서 약 8집이 됩니다.",
           "ja": "KataGo は左上の B16 を選びます。この手で白は約3目損をしています。黒のリードが約5目から約8目になります。"
@@ -540,7 +540,7 @@ export const CLASSICS = [
           "ja": "黒の損が大きい一手"
         },
         "note": {
-          "zh": "KataGo 会下左边的 D12；这一手让黑棋损失约 3 目。黑棋的领先由约 6 目变为约 3 目。",
+          "zh": "KataGo 的选点是左边的 D12；这一手让黑棋损失约 3 目。黑棋的领先由约 6 目变为约 3 目。",
           "en": "KataGo would play D12 (left side) instead; this costs Black about 3 points. Black's lead goes from about 6 to about 3 points.",
           "ko": "KataGo는 좌변의 D12에 둡니다. 이 수로 흑은 약 3집을 손해 봅니다. 흑의 우세가 약 6집에서 약 3집이 됩니다.",
           "ja": "KataGo は左辺の D12 を選びます。この手で黒は約3目損をしています。黒のリードが約6目から約3目になります。"
@@ -623,7 +623,7 @@ export const CLASSICS = [
           "ja": "白の損が大きい一手"
         },
         "note": {
-          "zh": "KataGo 会下左上的 D16；这一手让白棋损失约 5 目。白棋约 5 目的领先没有了，局面回到均势。",
+          "zh": "KataGo 的选点是左上的 D16；这一手让白棋损失约 5 目。白棋约 5 目的领先没有了，局面回到均势。",
           "en": "KataGo would play D16 (upper left) instead; this costs White about 5 points. White's lead of about 5 points is gone: the game is about even.",
           "ko": "KataGo는 좌상의 D16에 둡니다. 이 수로 백은 약 5집을 손해 봅니다. 백의 약 5집 우세가 사라져 형세가 비슷해집니다.",
           "ja": "KataGo は左上の D16 を選びます。この手で白は約5目損をしています。白の約5目のリードが消え、ほぼ互角になります。"
@@ -706,7 +706,7 @@ export const CLASSICS = [
           "ja": "白の損が大きい一手"
         },
         "note": {
-          "zh": "KataGo 会下中央的 L7；这一手让白棋损失约 4 目。黑棋的领先由约 4 目变为约 8 目。",
+          "zh": "KataGo 的选点是中央的 L7；这一手让白棋损失约 4 目。黑棋的领先由约 4 目变为约 8 目。",
           "en": "KataGo would play L7 (centre) instead; this costs White about 4 points. Black's lead goes from about 4 to about 8 points.",
           "ko": "KataGo는 중앙의 L7에 둡니다. 이 수로 백은 약 4집을 손해 봅니다. 흑의 우세가 약 4집에서 약 8집이 됩니다.",
           "ja": "KataGo は中央の L7 を選びます。この手で白は約4目損をしています。黒のリードが約4目から約8目になります。"
@@ -789,7 +789,7 @@ export const CLASSICS = [
           "ja": "黒の損が大きい一手"
         },
         "note": {
-          "zh": "KataGo 会下中央的 L9；这一手让黑棋损失约 6 目。白棋的领先由约 6 目变为约 12 目。",
+          "zh": "KataGo 的选点是中央的 L9；这一手让黑棋损失约 6 目。白棋的领先由约 6 目变为约 12 目。",
           "en": "KataGo would play L9 (centre) instead; this costs Black about 6 points. White's lead goes from about 6 to about 12 points.",
           "ko": "KataGo는 중앙의 L9에 둡니다. 이 수로 흑은 약 6집을 손해 봅니다. 백의 우세가 약 6집에서 약 12집이 됩니다.",
           "ja": "KataGo は中央の L9 を選びます。この手で黒は約6目損をしています。白のリードが約6目から約12目になります。"
@@ -901,7 +901,7 @@ export const CLASSICS = [
           "ja": "最大の分岐点"
         },
         "note": {
-          "zh": "KataGo 会下右边的 P7；这一手让黑棋损失约 6 目。领先一方由黑棋（约 3 目）变为白棋（约 3 目）。",
+          "zh": "KataGo 的选点是右边的 P7；这一手让黑棋损失约 6 目。领先一方由黑棋（约 3 目）变为白棋（约 3 目）。",
           "en": "KataGo would play P7 (right side) instead; this costs Black about 6 points. The lead passes from Black (about 3 points) to White (about 3).",
           "ko": "KataGo는 우변의 P7에 둡니다. 이 수로 흑은 약 6집을 손해 봅니다. 우세가 흑(약 3집)에서 백(약 3집)으로 넘어갑니다.",
           "ja": "KataGo は右辺の P7 を選びます。この手で黒は約6目損をしています。リードが黒（約3目）から白（約3目）に移ります。"
@@ -967,7 +967,7 @@ export const CLASSICS = [
           "ja": "最大の分岐点"
         },
         "note": {
-          "zh": "KataGo 会下左边的 G9；这一手让黑棋损失约 2.2 目。白棋的领先由约 3 目变为约 6 目。",
+          "zh": "KataGo 的选点是左边的 G9；这一手让黑棋损失约 2.2 目。白棋的领先由约 3 目变为约 6 目。",
           "en": "KataGo would play G9 (left side) instead; this costs Black about 2.2 points. White's lead goes from about 3 to about 6 points.",
           "ko": "KataGo는 좌변의 G9에 둡니다. 이 수로 흑은 약 2.2집을 손해 봅니다. 백의 우세가 약 3집에서 약 6집이 됩니다.",
           "ja": "KataGo は左辺の G9 を選びます。この手で黒は約2.2目損をしています。白のリードが約3目から約6目になります。"
@@ -1035,7 +1035,7 @@ export const CLASSICS = [
           "ja": "黒の損が大きい一手"
         },
         "note": {
-          "zh": "KataGo 会下左上的 F18；这一手让黑棋损失约 3 目。白棋的领先由约 7 目变为约 10 目。",
+          "zh": "KataGo 的选点是左上的 F18；这一手让黑棋损失约 3 目。白棋的领先由约 7 目变为约 10 目。",
           "en": "KataGo would play F18 (upper left) instead; this costs Black about 3 points. White's lead goes from about 7 to about 10 points.",
           "ko": "KataGo는 좌상의 F18에 둡니다. 이 수로 흑은 약 3집을 손해 봅니다. 백의 우세가 약 7집에서 약 10집이 됩니다.",
           "ja": "KataGo は左上の F18 を選びます。この手で黒は約3目損をしています。白のリードが約7目から約10目になります。"
@@ -1118,7 +1118,7 @@ export const CLASSICS = [
           "ja": "黒の損が大きい一手"
         },
         "note": {
-          "zh": "KataGo 会下左下的 D4；这一手让黑棋损失约 2.3 目。黑棋约 2.0 目的领先没有了，局面回到均势。",
+          "zh": "KataGo 的选点是左下的 D4；这一手让黑棋损失约 2.3 目。黑棋约 2.0 目的领先没有了，局面回到均势。",
           "en": "KataGo would play D4 (lower left) instead; this costs Black about 2.3 points. Black's lead of about 2.0 points is gone: the game is about even.",
           "ko": "KataGo는 좌하의 D4에 둡니다. 이 수로 흑은 약 2.3집을 손해 봅니다. 흑의 약 2.0집 우세가 사라져 형세가 비슷해집니다.",
           "ja": "KataGo は左下の D4 を選びます。この手で黒は約2.3目損をしています。黒の約2.0目のリードが消え、ほぼ互角になります。"
@@ -1201,7 +1201,7 @@ export const CLASSICS = [
           "ja": "黒の損が大きい一手"
         },
         "note": {
-          "zh": "KataGo 会下右下的 Q5；这一手让黑棋损失约 3 目。黑棋的领先由约 5 目变为约 1.2 目。",
+          "zh": "KataGo 的选点是右下的 Q5；这一手让黑棋损失约 3 目。黑棋的领先由约 5 目变为约 1.2 目。",
           "en": "KataGo would play Q5 (lower right) instead; this costs Black about 3 points. Black's lead goes from about 5 to about 1.2 points.",
           "ko": "KataGo는 우하의 Q5에 둡니다. 이 수로 흑은 약 3집을 손해 봅니다. 흑의 우세가 약 5집에서 약 1.2집이 됩니다.",
           "ja": "KataGo は右下の Q5 を選びます。この手で黒は約3目損をしています。黒のリードが約5目から約1.2目になります。"
@@ -1284,7 +1284,7 @@ export const CLASSICS = [
           "ja": "最大の分岐点"
         },
         "note": {
-          "zh": "KataGo 会下左边的 G9；这一手让黑棋损失约 7 目。白棋的领先由约 4 目变为约 10 目。",
+          "zh": "KataGo 的选点是左边的 G9；这一手让黑棋损失约 7 目。白棋的领先由约 4 目变为约 10 目。",
           "en": "KataGo would play G9 (left side) instead; this costs Black about 7 points. White's lead goes from about 4 to about 10 points.",
           "ko": "KataGo는 좌변의 G9에 둡니다. 이 수로 흑은 약 7집을 손해 봅니다. 백의 우세가 약 4집에서 약 10집이 됩니다.",
           "ja": "KataGo は左辺の G9 を選びます。この手で黒は約7目損をしています。白のリードが約4目から約10目になります。"
@@ -1367,7 +1367,7 @@ export const CLASSICS = [
           "ja": "黒の損が大きい一手"
         },
         "note": {
-          "zh": "KataGo 会下上边的 K14；这一手让黑棋损失约 4 目。白棋的领先由约 6 目变为约 10 目。",
+          "zh": "KataGo 的选点是上边的 K14；这一手让黑棋损失约 4 目。白棋的领先由约 6 目变为约 10 目。",
           "en": "KataGo would play K14 (top) instead; this costs Black about 4 points. White's lead goes from about 6 to about 10 points.",
           "ko": "KataGo는 상변의 K14에 둡니다. 이 수로 흑은 약 4집을 손해 봅니다. 백의 우세가 약 6집에서 약 10집이 됩니다.",
           "ja": "KataGo は上辺の K14 を選びます。この手で黒は約4目損をしています。白のリードが約6目から約10目になります。"
@@ -1450,7 +1450,7 @@ export const CLASSICS = [
           "ja": "白の損が大きい一手"
         },
         "note": {
-          "zh": "KataGo 会下右上的 R14；这一手让白棋损失约 1.8 目。原本大致均势，此后黑棋领先约 1.4 目。",
+          "zh": "KataGo 的选点是右上的 R14；这一手让白棋损失约 1.8 目。原本大致均势，此后黑棋领先约 1.4 目。",
           "en": "KataGo would play R14 (upper right) instead; this costs White about 1.8 points. The game was about even; now Black leads by about 1.4 points.",
           "ko": "KataGo는 우상의 R14에 둡니다. 이 수로 백은 약 1.8집을 손해 봅니다. 비슷하던 형세에서 이제 흑이 약 1.4집 앞섭니다.",
           "ja": "KataGo は右上の R14 を選びます。この手で白は約1.8目損をしています。ほぼ互角だった形勢が、黒の約1.4目リードになります。"
@@ -1533,7 +1533,7 @@ export const CLASSICS = [
           "ja": "最大の分岐点"
         },
         "note": {
-          "zh": "KataGo 会下左上的 C18；这一手让白棋损失约 6 目。黑棋的领先由约 3 目变为约 9 目。",
+          "zh": "KataGo 的选点是左上的 C18；这一手让白棋损失约 6 目。黑棋的领先由约 3 目变为约 9 目。",
           "en": "KataGo would play C18 (upper left) instead; this costs White about 6 points. Black's lead goes from about 3 to about 9 points.",
           "ko": "KataGo는 좌상의 C18에 둡니다. 이 수로 백은 약 6집을 손해 봅니다. 흑의 우세가 약 3집에서 약 9집이 됩니다.",
           "ja": "KataGo は左上の C18 を選びます。この手で白は約6目損をしています。黒のリードが約3目から約9目になります。"
@@ -1616,7 +1616,7 @@ export const CLASSICS = [
           "ja": "白の損が大きい一手"
         },
         "note": {
-          "zh": "KataGo 会下中央的 H7；这一手让白棋损失约 6 目。原本大致均势，此后黑棋领先约 5 目。",
+          "zh": "KataGo 的选点是中央的 H7；这一手让白棋损失约 6 目。原本大致均势，此后黑棋领先约 5 目。",
           "en": "KataGo would play H7 (centre) instead; this costs White about 6 points. The game was about even; now Black leads by about 5 points.",
           "ko": "KataGo는 중앙의 H7에 둡니다. 이 수로 백은 약 6집을 손해 봅니다. 비슷하던 형세에서 이제 흑이 약 5집 앞섭니다.",
           "ja": "KataGo は中央の H7 を選びます。この手で白は約6目損をしています。ほぼ互角だった形勢が、黒の約5目リードになります。"

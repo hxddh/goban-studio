@@ -8,6 +8,7 @@ const bridge_katago = @import("bridge_katago.zig");
 const bridge_update = @import("bridge_update.zig");
 const lifecycle = @import("lifecycle.zig");
 const shell = @import("shell.zig");
+const files_mod = @import("files.zig");
 const App = shell.App;
 
 /// OS "open with" / document-open events. The page subscribes to the
@@ -45,28 +46,31 @@ fn emitOpenFiles(self: *App, runtime: *native_sdk.Runtime, payload: anytype) voi
     var n: usize = 0;
     if (!json.append(&detail_buf, &n, "{\"paths\":[")) return;
     var count: usize = 0;
+    // The paths go into all but the closing "]}": when they no longer fit,
+    // the ones that did are still sent (they are granted already).
+    const room = detail_buf[0 .. detail_buf.len - 2];
     if (comptime @typeInfo(P) == .pointer) {
         for (payload) |item| {
             if (openFilePathOf(item)) |path| {
-                if (!appendOpenPath(self, &detail_buf, &n, &count, path)) return;
+                if (!appendOpenPath(self, room, &n, &count, path)) break;
             }
         }
     } else if (comptime @typeInfo(P) == .@"struct") {
         if (comptime @hasField(P, "paths")) {
             for (payload.paths) |item| {
                 if (openFilePathOf(item)) |path| {
-                    if (!appendOpenPath(self, &detail_buf, &n, &count, path)) return;
+                    if (!appendOpenPath(self, room, &n, &count, path)) break;
                 }
             }
         } else if (comptime @hasField(P, "files")) {
             for (payload.files) |item| {
                 if (openFilePathOf(item)) |path| {
-                    if (!appendOpenPath(self, &detail_buf, &n, &count, path)) return;
+                    if (!appendOpenPath(self, room, &n, &count, path)) break;
                 }
             }
         } else if (comptime @hasField(P, "path")) {
             if (openFilePathOf(payload.path)) |path| {
-                if (!appendOpenPath(self, &detail_buf, &n, &count, path)) return;
+                if (!appendOpenPath(self, room, &n, &count, path)) return;
             }
         } else return;
     } else return;
@@ -101,7 +105,9 @@ pub fn onEvent(context: *anyopaque, runtime: *native_sdk.Runtime, event: native_
         // Dropped on the window: the user chose these, the page may read
         // them (the runtime emits `drop:files` to the page right after).
         .files_dropped => |drop| {
-            for (drop.paths) |path| _ = self.grants.grant(path, .read, false);
+            // At most one batch, as from the open dialog: the page imports
+            // the same first max_open_batch paths (library-ctl.js).
+            for (drop.paths[0..@min(drop.paths.len, files_mod.max_open_batch)]) |path| _ = self.grants.grant(path, .read, false);
         },
         // A KataGo worker result or partial report is waiting (the worker
         // nudged the loop through PlatformServices.wake), or the fallback

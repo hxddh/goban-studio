@@ -12,7 +12,8 @@ await test("shell bundle: the built script is minified and well under its old si
   const text = fs.readFileSync(file, "utf8");
   const kb = fs.statSync(file).size / 1024;
   // 887 KB with four languages of strings in it; about 690 KB with English only. Most of what is left is code and the content index.
-  assert.ok(kb < 730, `bundle.js is ${kb.toFixed(0)} KB`);
+  // (v18.2's checks and messages for damaged files, early counts and the first lessons: about 3 KB.)
+  assert.ok(kb < 740, `bundle.js is ${kb.toFixed(0)} KB`);
   const lines = text.split("\n").length;
   assert.ok(lines < 2000, `minified: ${lines} lines`);
   assert.ok(!text.includes("sourceMappingURL"), "no source map in a normal build");

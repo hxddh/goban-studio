@@ -254,3 +254,11 @@ await test("play import: Paste SGF imports what is on the clipboard, and says wh
   }
   assert.equal(state.toasts.at(-1).message, t("import.clipboardDenied"));
 });
+
+await test("import: a batch keeps only what its report needs of each game — not the game tree, which would hold gigabytes for a large collection", async () => {
+  const { brief } = await bundle(['export { brief } from "./src/web/js/app/library-ctl.js";']);
+  const d = { name: "a", id: "g-1", game: { huge: true }, rec: { id: "g-1" }, warnings: ["w"] };
+  const kept = brief(d);
+  assert.deepEqual(Object.keys(kept).sort(), ["id", "name", "warnings"]);
+  assert.deepEqual(importSummary([kept, brief({ name: "b", error: "bad" })]), importSummary([d, { name: "b", error: "bad" }]), "the report is the same");
+});

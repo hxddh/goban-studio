@@ -78,6 +78,11 @@ export const PLAY = {
   "play.passAskEndsAi": m("电脑刚停了一手。你也停一手，对局就结束并计算胜负。", "The computer just passed. If you pass too, the game ends and is counted.", "컴퓨터가 방금 패스했습니다. 나도 패스하면 대국이 끝나고 계가합니다.", "コンピューターがパスしました。あなたもパスすると終局し、整地に入ります。"),
   "play.passAskEnds": m("{0}棋刚停了一手。你也停一手，对局就结束并计算胜负。", "{0} just passed. If you pass too, the game ends and is counted.", "{0:이/가} 방금 패스했습니다. 나도 패스하면 대국이 끝나고 계가합니다.", "{0}がパスしました。あなたもパスすると終局し、整地に入ります。"),
   "play.unratedNow": m("这盘用了悔棋或提示，不计入棋力。", "This game will not be rated: you took back a move or used a hint.", "무르기나 힌트를 써서 이 대국은 기력에 반영되지 않습니다.", "待ったかヒントを使ったので、この対局は棋力に反映されません。"),
+  "play.unrated.early": m("未计入棋力：棋局下完前就计算了胜负", "Not rated: counted before the game was over", "기력 미반영: 대국이 끝나기 전에 계가했습니다", "棋力に未反映：終局前に整地しました"),
+  "play.countEarlyTitle": m("棋局还没下完", "The game isn't over yet", "대국이 아직 끝나지 않았습니다", "まだ終局していません"),
+  "play.countEarlyBody": m("还有没封好的边界或可以下的地方，现在计算的结果不准。这样结束的对局不计入棋力。", "Borders are still open or there are moves left to play, so a count now would not be the real result. A game ended this way is not rated.", "아직 경계가 열려 있거나 둘 곳이 남아 있어 지금 계가하면 정확하지 않습니다. 이렇게 끝낸 대국은 기력에 반영되지 않습니다.", "まだ境界が開いていたり打つところが残っていたりするため、今の整地は正確ではありません。こうして終えた対局は棋力に反映されません。"),
+  "play.countEarlyBodyTwo": m("还有没封好的边界或可以下的地方，现在计算的结果不准。", "Borders are still open or there are moves left to play, so a count now would not be the real result.", "아직 경계가 열려 있거나 둘 곳이 남아 있어 지금 계가하면 정확하지 않습니다.", "まだ境界が開いていたり打つところが残っていたりするため、今の整地は正確ではありません。"),
+  "play.countAnyway": m("仍然计算", "Count anyway", "그래도 계가", "それでも整地する"),
   "play.unrated.undos": m("未计入棋力：你悔过棋", "Not rated: you took back moves", "기력 미반영: 수를 물렀습니다", "棋力に未反映：待ったをしました"),
   "play.unrated.hints": m("未计入棋力：你用过提示", "Not rated: you used hints", "기력 미반영: 힌트를 사용했습니다", "棋力に未反映：ヒントを使いました"),
   "play.unrated.both": m("未计入棋力：你悔过棋，也用过提示", "Not rated: you took back moves and used hints", "기력 미반영: 수를 무르고 힌트도 사용했습니다", "棋力に未反映：待ったをし、ヒントも使いました"),
@@ -126,7 +131,7 @@ export const PLAY = {
 
   "score.title": m("数目", "Counting", "계가", "整地"),
   "score.judging": m("正在判断死活…", "Judging dead stones…", "사석을 판단하는 중…", "死に石を判定しています…"),
-  "score.engineMarked": m("KataGo 已标出死子。点一块棋可以改。", "KataGo marked the dead stones. Click a group to change it.", "KataGo가 사석을 표시했습니다. 돌을 눌러 바꿀 수 있습니다.", "KataGoが死に石を示しました。石をタップすると変更できます。"),
+  "score.engineMarked": m("KataGo 已标出死子。点一块棋可以改。", "KataGo marked the dead stones. Click a group to change it.", "KataGo가 사석을 표시했습니다. 돌을 눌러 바꿀 수 있습니다.", "KataGoが死に石を示しました。石をクリックすると変更できます。"),
   "score.manual": m("点死掉的棋子，把它们标为死子。", "Click the dead groups to mark them.", "죽은 돌을 눌러 사석으로 표시하세요.", "死んでいる石をクリックして死に石にします。"),
   "score.detail": m("地 {0} · 提子 {1}", "Territory {0} · captures {1}", "집 {0} · 사석 {1}", "地 {0} · アゲハマ {1}"),
   "score.detailKomi": m("地 {0} · 提子 {1} · 贴 {2}", "Territory {0} · captures {1} · komi {2}", "집 {0} · 사석 {1} · 덤 {2}", "地 {0} · アゲハマ {1} · コミ {2}"),
@@ -194,9 +199,9 @@ export const PLAY = {
   // The first count, once.
   "firstCount.note": m(
     "双方连续停一手，对局就结束了。逃不掉的棋子是死子，要从棋盘上拿掉；点一块棋可以改它的死活。胜负看双方围住的地（中国规则连活棋一起数），白棋后下，所以另有贴目。",
-    "The game ends when both players pass in a row. Stones that cannot escape are dead and come off the board; tap a group to mark it dead or alive. The score compares the points each side surrounds, and White adds komi for playing second.",
+    "The game ends when both players pass in a row. Stones that cannot escape are dead and come off the board; click a group to mark it dead or alive. The score compares the points each side surrounds, and White adds komi for playing second.",
     "두 사람이 연달아 패스하면 대국이 끝납니다. 살아날 수 없는 돌은 사석이 되어 판에서 들어내며, 돌 무리를 누르면 사석 여부를 바꿀 수 있습니다. 점수는 양쪽이 둘러싼 집을 비교하고, 백은 나중에 두므로 덤을 더합니다.",
-    "二人が続けてパスすると終局です。逃げられない石は死に石で盤から取り除き、石のかたまりをタップすると死活を切り替えられます。点数は双方が囲んだ地を比べ、白は後から打つのでコミを足します。",
+    "二人が続けてパスすると終局です。逃げられない石は死に石で盤から取り除き、石のかたまりをクリックすると死活を切り替えられます。点数は双方が囲んだ地を比べ、白は後から打つのでコミを足します。",
   ),
 
   // A free board.

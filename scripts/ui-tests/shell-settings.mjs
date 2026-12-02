@@ -200,6 +200,8 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     // Closed: gone now, and on the next game too.
     await page.click(".human-hint .hint-close");
     await page.waitForFunction(() => !document.querySelector(".human-hint") && window.__state.settings.humanHintDismissed === true);
+    // The focus stays in the sheet (on its primary), not lost to the page.
+    await page.waitForFunction(() => !!document.activeElement?.closest(".sheet"), null, { timeout: 2000 });
     await page.keyboard.press("Escape");
     await page.keyboard.press("Control+n");
     await page.waitForSelector(".sheet .preset");

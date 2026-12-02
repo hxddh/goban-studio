@@ -61,3 +61,36 @@ await test("practice problems: the endgame — practice plays a move question an
   assert.equal(C.feedbackKey(pr), mq.margin === 1 ? "practice.endgame.solvedOne" : "practice.endgame.solved");
   assert.deepEqual(C.endgameArgs(pr), [String(mq.margin)]);
 });
+
+await test("practice problems: at the easiest grades a capture is solved when the stones are off the board, not when the capture is only certain", async () => {
+  const { C, S, state, P, PM } = await bundle([
+    'export * as C from "./src/web/js/app/practice-ctl.js";',
+    'export * as S from "./src/web/js/solver.js";',
+    'export { state } from "./src/web/js/app/store.js";',
+    'export * as P from "./src/web/js/data/settings.js";',
+    'export * as PM from "./src/web/js/model/player.js";',
+  ]);
+  state.settings = { ...P.DEFAULT_SETTINGS };
+  state.profile = PM.newProfile();
+  const easy = PROBLEMS.filter((d) => d.goal === "capture" && C.gradeOf(d.id) <= 2).slice(0, 12);
+  assert.ok(easy.length >= 6);
+  let playedOn = 0;
+  for (const d of easy) {
+    C.openProblem(d.id);
+    const pr = state.practice.problem;
+    let moves = 0;
+    for (let n = 0; n < 12 && pr.status === "open"; n++) {
+      for (let i = 0; i < 80 && pr.busy; i++) await sleepMs(25);
+      if (pr.status !== "open") break;
+      const [m] = S.winningMoves(pr.pz, pr.st);
+      assert.ok(m, `${d.id}: a winning move`);
+      C.practicePlay(m.x, m.y);
+      moves++;
+      for (let i = 0; i < 80 && pr.busy; i++) await sleepMs(25);
+    }
+    assert.equal(pr.status, "won", d.id);
+    assert.ok(S.keysCaptured(pr.pz, pr.st), `${d.id}: solved with the stones on the board`);
+    if (moves > 1) playedOn++;
+  }
+  assert.ok(playedOn > 0, "some capture needed more than the first move");
+});

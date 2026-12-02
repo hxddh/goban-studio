@@ -90,10 +90,12 @@ function Shell({ s }) {
   const reviewKey = s.review && !(s.review.source === "current" && s.review.meta.inPlace) ? "review-" + s.review.source : "";
   const page = s.space === "practice" ? s.practice.view : s.space === "library" ? (s.play.explorer ? "explorer" : "list") : s.space === "play" ? s.play.view : "today";
   const place = s.space + reviewKey + page;
+  const covered = s.sheet?.kind === "onboarding";
   return (
     <div class={`app ${focus ? "focus" : ""}`} data-space={s.space}>
-      {!focus && <Sidebar />}
-      <main class="main" id="main">
+      {/* Onboarding covers the app: what is under it can be neither focused nor read. */}
+      {!focus && <Sidebar inert={covered} />}
+      <main class="main" id="main" inert={covered || undefined}>
         {s.storeProblem && <ReadOnlyBanner />}
         <TaskNotice />
         {/* A page that throws is replaced by an error card; the sidebar stays (feedback.jsx). */}

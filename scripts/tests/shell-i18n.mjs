@@ -28,8 +28,8 @@ await test("i18n: counts take their plural form: 1 move, 2 moves; one form in Ch
   assert.equal(tn("play.moveN", 2), "2 moves");
   assert.equal(tn("play.moveN", 0), "0 moves");
   assert.equal(tn("play.home.levelGames", 1), "estimated from 1 game");
-  assert.equal(tn("practice.recordSolved", 1), "Solved · 1 try");
-  assert.equal(tn("practice.recordTried", 3), "3 tries, not solved yet");
+  assert.equal(tn("practice.recordSolved", 1), "Solved · practised once");
+  assert.equal(tn("practice.recordTried", 3), "Practised 3 times, not solved yet");
   assert.equal(tn("report.lost", 1, ["1"]), "≈ 1 point lost");
   assert.equal(tn("report.lost", 1.5, ["1.5"]), "≈ 1.5 points lost");
   assert.equal(tn("backup.confirmFiles", 1, [1, 5]).startsWith("The backup holds 1 game in 5 files."), true);

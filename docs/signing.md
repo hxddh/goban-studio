@@ -272,8 +272,11 @@ yet, so steps 2–5 are what make it a protection.
   environment's secret is invisible outside the environment. Put the
   secret in place and re-run the failed job; the packages are kept as
   artifacts.)
-- Neither set: the release ships an unsigned `SHA256SUMS`, as before, with
-  a notice in the run.
+- Neither set: the preflight stops the release, because the apps it
+  would build accept any `SHA256SUMS` a release of this repository carries.
+  Run it again with `unsigned_updates=true` to publish without signing
+  anyway (an unsigned `SHA256SUMS`, as before, with a warning in the run);
+  a rehearsal only warns.
 
 Roll-out order: add the secret first (releases start carrying
 `SHA256SUMS.sig`), then the variable (later builds start requiring it).
