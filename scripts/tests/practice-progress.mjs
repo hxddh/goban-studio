@@ -380,6 +380,9 @@ await test("practice progress: Today's words — this week without zero parts, t
   assert.equal(Today.weekText({ played: 0, solved: 4 }), "4 problems solved.");
   assert.equal(Today.weekText({ played: 2, solved: 1 }), "2 games played, 1 problem solved.");
   assert.equal(Today.weekText({ played: 0, solved: 0 }), "No games or problems yet this week.");
+  assert.equal(Today.weekText({ played: 0, solved: 0, practised: true }), "You practised this week; nothing newly solved yet.", "attempts are practice: never 'nothing' beside the dots");
+  assert.equal(Today.weekText({ played: 0, solved: 0, lessons: 2 }), "2 lessons finished.");
+  assert.equal(Today.weekText({ played: 1, solved: 2, lessons: 1 }), "1 game played, 2 problems solved, 1 lesson finished.");
   for (const lang of ["zh", "en", "ko", "ja"]) {
     A.setLang(lang);
     for (const c of [{ played: 1, solved: 0 }, { played: 0, solved: 2 }]) assert.ok(!/(^|\D)0(\D|$)/.test(Today.weekText(c)), `${lang}: ${Today.weekText(c)}`);

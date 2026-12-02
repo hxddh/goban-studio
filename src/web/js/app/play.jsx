@@ -324,6 +324,8 @@ function MoveStrip() {
         )
       ) : (
         <ol class="move-grid" ref={ref}>
+          {/* A pair a row, Black first: when White plays first (handicap), the row starts with an empty cell. */}
+          {line[0]?.move?.color === WHITE && <li class="gap" aria-hidden="true" />}
           {line.map((n, k) => {
             const i = k + 1;
             const m = n.move;

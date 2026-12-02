@@ -27,6 +27,10 @@ export const PRACTICE = {
   "today.week.games.one": m("下了 {0} 盘棋", "{0} game played", "대국 {0}판", "対局 {0} 局"),
   "today.week.problems": m("做对 {0} 道题", "{0} problems solved", "문제 {0}개 해결", "正解 {0} 問"),
   "today.week.problems.one": m("做对 {0} 道题", "{0} problem solved", "문제 {0}개 해결", "正解 {0} 問"),
+  "today.week.lessons": m("学完 {0} 课", "{0} lessons finished", "{0}강 완료", "{0} 課を修了"),
+  "today.week.lessons.one": m("学完 {0} 课", "{0} lesson finished", "{0}강 완료", "{0} 課を修了"),
+  "today.week.sep": m("，", ", ", ", ", "、"),
+  "today.weekTried": m("这周练过题，还没有新解出的。", "You practised this week; nothing newly solved yet.", "이번 주에 연습했지만 새로 푼 문제는 아직 없습니다.", "今週は練習しましたが、新しく解けた問題はまだありません。"),
   "today.week.line": m("{0}，{1}。", "{0}, {1}.", "{0}, {1}.", "{0}、{1}。"),
 
   "practice.path.title": m("今天学什么", "Your path today", "오늘의 학습", "今日の学習"),

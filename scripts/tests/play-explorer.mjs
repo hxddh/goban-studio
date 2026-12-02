@@ -88,3 +88,28 @@ await test("play explorer: a row says nothing that is noise: no loss within half
   assert.deepEqual(X.candidateShows({ source: "book", loss: null, winrate: undefined, visits: 0 }), { loss: null, winrate: false, visits: false });
 });
 
+
+await test("play explorer: an empty corner offers no tenuki; symmetric images are marked as such, one letter per listed move", async () => {
+  const { X, state, P, PM, store } = await bundle([
+    'export { store } from "./src/web/js/data/store.js";',
+    'export * as X from "./src/web/js/app/explorer-ctl.js";',
+    'export { state } from "./src/web/js/app/store.js";',
+    'export * as P from "./src/web/js/data/settings.js";',
+    'export * as PM from "./src/web/js/model/player.js";',
+  ]);
+  await store.open();
+  state.settings = { ...P.DEFAULT_SETTINGS };
+  state.profile = PM.newProfile();
+  state.engine = { available: false };
+  X.openExplorer("corner");
+  const corner = X.explorerCandidates();
+  assert.ok(corner.length > 0);
+  assert.ok(corner.every((c) => X.isLocal("corner", c.x, c.y)), "no tenuki before the corner's first move");
+  X.openExplorer("whole");
+  X.explorerPlay(15, 3);
+  X.explorerPlay(3, 15);
+  const whole = X.explorerCandidates();
+  const listed = whole.filter((c) => !c.image);
+  assert.equal(new Set(listed.map((c) => c.label)).size, listed.length, "one letter per listed move");
+  for (const c of whole.filter((c) => c.image)) assert.ok(listed.some((l) => l.label === c.label), "an image belongs to a listed move");
+});

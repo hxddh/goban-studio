@@ -400,6 +400,18 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       await page.waitForSelector(".panel .move-grid li");
       const after = await inView(page, [".player .clock", ".panel .status-line", ".panel .actions .btn:nth-child(1)", ".panel .actions .btn:nth-child(2)"]);
       assert(allIn(after).length === 0, `with the move list open: ${allIn(after).join("; ")}`);
+      // The game's More menu opens where it fits: every item in the window (it opens upwards near the foot).
+      await page.click(".panel .menu-wrap > button");
+      await page.waitForSelector(".menu [role=menuitem]");
+      const menuItems = await page.evaluate(() =>
+        [...document.querySelectorAll(".menu [role=menuitem]")].filter((el) => {
+          const r = el.getBoundingClientRect();
+          const box = el.closest(".menu").getBoundingClientRect();
+          return r.bottom > innerHeight + 0.5 || r.top < -0.5 || (r.bottom > box.bottom + 0.5 && getComputedStyle(el.closest(".menu")).overflowY !== "auto");
+        }).map((el) => el.textContent.trim()),
+      );
+      assert(menuItems.length === 0, `menu items outside the window: ${menuItems.join(", ")}`);
+      await page.keyboard.press("Escape");
       // A wide window shows the list as before, with no disclosure.
       await page.setViewportSize({ width: 1200, height: 800 });
       // The open fold already holds the list: wait for the fold itself to go.
