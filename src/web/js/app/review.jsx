@@ -225,7 +225,7 @@ function KeyMove({ km }) {
           </div>
           <div class="seg-mini" role="group" aria-label={t("story.title")}>
             {canBetter ? (
-              <button type="button" class={line === "better" || v?.kind === "better" ? "on" : ""} onClick={() => C.showStory(km, "better", 0)}>
+              <button type="button" class={line === "better" ? "on" : ""} onClick={() => C.showStory(km, "better", 0)}>
                 {t("story.better")}
               </button>
             ) : (
@@ -237,7 +237,7 @@ function KeyMove({ km }) {
               )
             )}
             {canPlayed ? (
-              <button type="button" class={line === "played" || v?.kind === "played" ? "on" : ""} onClick={() => C.showStory(km, "played", 0)}>
+              <button type="button" class={line === "played" ? "on" : ""} onClick={() => C.showStory(km, "played", 0)}>
                 {t("story.played")}
               </button>
             ) : (

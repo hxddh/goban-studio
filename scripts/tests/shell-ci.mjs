@@ -638,3 +638,13 @@ await test("ci: the Windows build makes an installer from the packaged folder an
 await test("ci: bot commits carry no stale session trailer", () => {
   for (const f of files) assert.doesNotMatch(raw[f], /Claude-Session:/, f);
 });
+
+await test("ci: a release without the update public key stops in its preflight, unless unsigned updates are chosen for that run", () => {
+  const text = fs.readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8");
+  assert.match(text, /unsigned_updates:\n\s+description: .+\n\s+type: boolean\n\s+required: false\n\s+default: false/, "an explicit choice, off by default");
+  const pre = text.slice(text.indexOf("  preflight:"), text.indexOf("\n  macos:"));
+  assert.match(pre, /UPDATE_PUBKEY: \$\{\{ vars\.UPDATE_PUBKEY \}\}/);
+  assert.match(pre, /if \[ -z "\$UPDATE_PUBKEY" \]; then[\s\S]*?UNSIGNED_UPDATES" = "true"[\s\S]*?exit 1/, "no key and no choice: the run stops");
+  // A rehearsal publishes nothing, so it only warns.
+  assert.match(pre, /\[ "\$REHEARSE" = "true" \]; then\n\s+echo "::warning title=release::UPDATE_PUBKEY is not set/);
+});

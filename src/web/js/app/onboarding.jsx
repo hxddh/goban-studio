@@ -5,6 +5,7 @@
  * starts from that pick; the rating (Glicko-1) then finds the level from
  * the games.
  */
+import { useEffect, useRef } from "preact/hooks";
 import { rulesetById } from "../rules.js";
 import { LANG_IDS, LANG_NAMES, t } from "../i18n.js";
 import { state, update } from "./store.js";
@@ -41,8 +42,29 @@ function LangSwitch() {
 
 export function Onboarding({ step = 0 }) {
   const go = (n) => update((st) => (st.sheet = { kind: "onboarding", step: n }));
+  const ref = useRef(null);
+  // Each step starts with the focus on its first answer (the app under the cover is inert, app.jsx).
+  useEffect(() => {
+    const card = ref.current?.querySelector(".ob-card");
+    /** @type {HTMLElement | null} */ (card?.querySelector("[data-autofocus]") || card?.querySelector(".choice"))?.focus({ preventScroll: true });
+  }, [step]);
+  // Esc goes back a step (on the first step there is nothing to skip to); Tab goes round the cover.
+  const onKey = (e) => {
+    if (e.key === "Escape" && step > 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      return go(0);
+    }
+    if (e.key !== "Tab") return;
+    const items = [...ref.current.querySelectorAll("button:not([disabled])")];
+    const at = items.indexOf(document.activeElement);
+    const to = e.shiftKey ? (at <= 0 ? items.length - 1 : -1) : at === items.length - 1 ? 0 : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    items[to]?.focus();
+  };
   return (
-    <div class="onboarding" role="dialog" aria-modal="true" aria-labelledby="ob-title">
+    <div class="onboarding" role="dialog" aria-modal="true" aria-labelledby="ob-title" ref={ref} onKeyDown={onKey}>
       <div class="drag" data-drag />
       <LangSwitch />
       <div class="ob-card">

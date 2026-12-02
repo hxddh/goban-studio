@@ -168,3 +168,25 @@ await test("play review: a variation promoted in 'Review so far' never becomes t
   assert.equal(moves(state.game.game), want, "the game in play keeps its own line");
   assert.equal(moves(loadSGF(store.get("current.json").sgf).game), want, "and so does the saved game");
 });
+
+await test("play review: a key moment with a story opens on the story's first five steps, so ← → go on stepping through it", async () => {
+  const { R, state, P, PM } = await loadControllers();
+  state.settings = { ...P.DEFAULT_SETTINGS, liveAnalysis: false };
+  state.profile = PM.newProfile();
+  const base = v5Review({ losses: { 25: 8 } });
+  R.openReview(base.game, { source: "record", humanColor: BLACK, points: base.points, startAt: 10 });
+  const r = state.review;
+  const pts = [[3, 3], [15, 15], [3, 15], [15, 3], [9, 9], [2, 2], [16, 16]];
+  const steps = pts.map(([x, y], i) => ({ move: { x, y }, color: i % 2 ? -BLACK : BLACK, n: i + 1 }));
+  const km = { index: 25, move: { x: 10, y: 10, color: BLACK }, loss: 8, best: { x: 3, y: 3 }, pv: pts.map(([x, y]) => ({ x, y })), story: { better: steps, played: [] } };
+  r.keyMoves = [km];
+  R.focusMistake(km);
+  assert.equal(r.variation.story, true, "the story, not a plain line");
+  assert.equal(r.variation.kind, "better");
+  assert.equal(r.variation.moves.length, 5, "its first five stones");
+  R.storyStep(1);
+  assert.equal(r.variation.moves.length, 6, "→ steps on");
+  R.storyStep(-1);
+  R.storyStep(-1);
+  assert.equal(r.variation.moves.length, 4, "← steps back");
+});

@@ -286,7 +286,9 @@ gh workflow run release.yml -f tag=v18.1.0 -f rehearse=true   # every gate and b
 
 The tag must be `v` + the version in `package.json`, its notes must exist
 as `.github/release-notes/<tag>.md`, and it must not be published
-already. Each build runs the packaged app's self-test in the real WebView
+already. Without the update public key (`UPDATE_PUBKEY`, see
+`docs/signing.md`) the run stops unless `-f unsigned_updates=true` says
+to publish unsigned updates anyway. Each build runs the packaged app's self-test in the real WebView
 with KataGo, the updater tests on the real OS and a screenshot tour; the
 Windows build also builds the installer (WiX, `packaging/windows/`) and
 installs, self-tests, updates, upgrades and uninstalls it

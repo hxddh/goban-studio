@@ -154,6 +154,8 @@ pub fn checkZip(io: std.Io, zip_path: []const u8, roots: []const []const u8, ext
         reader.seekTo(entry.header_zip_offset + @sizeOf(std.zip.CentralDirectoryFileHeader)) catch return error.Unpack;
         reader.interface.readSliceAll(name) catch return error.Unpack;
         if (isExtra(name, extras)) continue;
+        // `__MACOSX/` itself, the directory entry ditto writes before its copies.
+        if (sequestered and std.mem.eql(u8, name, sequestered_prefix)) continue;
         const root = entryRoot(name, roots, sequestered) orelse return error.Unpack;
         if (package_root) |r| {
             if (!std.mem.eql(u8, r, root)) return error.Unpack;
@@ -451,6 +453,10 @@ test "macOS packages get the same entry checks before ditto runs" {
         .{ .ok = true, .entries = &.{.{ "Goban Studio.app/Contents/Info.plist", "x" }} },
         // The release layout: ditto's archive, then the README added at the top (zip -g -j).
         .{ .ok = true, .entries = &.{ .{ "GobanStudio.app/Contents/MacOS/goban-studio", "x" }, .{ "__MACOSX/GobanStudio.app/._Contents", "r" }, .{ "README-macOS.txt", "read me" } } },
+        // ditto writes the bare directory entries of its copies too.
+        .{ .ok = true, .entries = &.{ .{ "GobanStudio.app/", "" }, .{ "__MACOSX/", "" }, .{ "__MACOSX/GobanStudio.app/", "" }, .{ "__MACOSX/GobanStudio.app/._Contents", "r" } } },
+        // But never only that.
+        .{ .ok = false, .entries = &.{.{ "__MACOSX/", "" }} },
         // Only that name, only at the top, and never alone.
         .{ .ok = false, .entries = &.{ .{ "GobanStudio.app/a", "x" }, .{ "README.txt", "x" } } },
         .{ .ok = false, .entries = &.{ .{ "GobanStudio.app/a", "x" }, .{ "sub/README-macOS.txt", "x" } } },
@@ -591,6 +597,14 @@ test "macOS: ditto unpacks a signed bundle that codesign and the checks accept" 
     var exe_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const exe = try std.fmt.bufPrint(&exe_buf, "{s}/Contents/MacOS/goban-studio", .{app_path});
     try testing.expect(runTool(io, &.{ "/bin/cp", self_buf[0..self_len], exe }));
+    // An extended attribute on a file the signature does not cover, so ditto
+    // writes its __MACOSX/ entries (the bare directories included), as a
+    // release would if packaging ever picked one up.
+    var note_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    try std.Io.Dir.cwd().createDirPath(io, try std.fmt.bufPrint(&note_buf, "{s}/Contents/Resources", .{app_path}));
+    const note = try std.fmt.bufPrint(&note_buf, "{s}/Contents/Resources/note.txt", .{app_path});
+    try writeTestFile(io, note, "x");
+    try testing.expect(runTool(io, &.{ "/usr/bin/xattr", "-w", "com.example.test", "1", note }));
     try testing.expect(runTool(io, &.{ "/usr/bin/codesign", "--force", "--deep", "--sign", "-", app_path }));
     var zip_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const zip_path = try std.fmt.bufPrint(&zip_buf, "{s}/pkg.zip", .{dir});

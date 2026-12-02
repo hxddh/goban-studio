@@ -14,6 +14,11 @@ on:
         type: boolean
         required: false
         default: false
+      unsigned_updates:
+        description: "Publish although UPDATE_PUBKEY is not set: the apps will install updates checked against SHA256SUMS only (docs/signing.md)"
+        type: boolean
+        required: false
+        default: false
 
 # Read-only by default; only the jobs that write a release get more.
 permissions:
@@ -32,6 +37,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
           REHEARSE: ${{ inputs.rehearse }}
+          UPDATE_PUBKEY: ${{ vars.UPDATE_PUBKEY }}
+          UNSIGNED_UPDATES: ${{ inputs.unsigned_updates }}
         run: |
           set -euo pipefail
           # The tag is created at the commit that was built ($GITHUB_SHA), so
@@ -54,6 +61,16 @@ jobs:
           # it. If it is missing there, nothing is published, and that job
           # can be re-run once the secret is in place (the packages are kept
           # as artifacts).
+          # Without UPDATE_PUBKEY the apps built here would trust any SHA256SUMS
+          # in a release of this repository: that is a choice, made each time.
+          if [ -z "$UPDATE_PUBKEY" ]; then
+            if [ "$UNSIGNED_UPDATES" = "true" ] || [ "$REHEARSE" = "true" ]; then
+              echo "::warning title=release::UPDATE_PUBKEY is not set: these apps will not require signed updates (docs/signing.md)"
+            else
+              echo "::error title=release::UPDATE_PUBKEY is not set, so these apps would install any update a release of this repository carries. Set up update signing (docs/signing.md), or run again with unsigned_updates=true to publish without it."
+              exit 1
+            fi
+          fi
           if [ "$REHEARSE" = "true" ]; then echo "rehearsal: nothing will be tagged"; exit 0; fi
           test -f ".github/release-notes/${TAG}.md" || { echo "missing .github/release-notes/${TAG}.md"; exit 1; }
           published=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
