@@ -32,15 +32,36 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     });
   }
 
+  /**
+   * Play the problem out to "won" with the solver's moves: at the easiest
+   * grades a capture is solved only when the stones are off the board
+   * (practice-ctl.js playToCapture), which can take another move or two.
+   */
+  async function playToWon(page, clickPoint) {
+    for (let n = 0; n < 10; n++) {
+      await page.waitForFunction(() => !window.__state.practice.problem.busy, null, { timeout: 8000 });
+      const next = await page.evaluate(() => {
+        const P = window.__state.practice.problem;
+        if (P.status !== "open") return null;
+        return window.__solver.winningMoves(P.pz, P.st)[0] || null;
+      });
+      if (!next) break;
+      await clickPoint(page, next.x, next.y);
+    }
+    await page.waitForFunction(() => window.__state.practice.problem.status === "won", null, { timeout: 8000 });
+  }
+
   await check("practice problems: a problem solved after a miss is marked solved (not clean)", async () => {
     const page = await fresh();
     await onboard(page, 1);
     const p = await openFirstProblem(page);
     assert(p, "no wrong move found");
+    // A first showing is not a review, whatever colour the seed chose for it.
+    assert(!(await page.textContent(".panel")).includes("Review: the board"), "a first showing called a review");
     await clickPoint(page, p.wrong.x, p.wrong.y);
     await page.waitForFunction(() => window.__state.practice.problem.feedback === "retry", null, { timeout: 5000 });
     await clickPoint(page, p.ok.x, p.ok.y);
-    await page.waitForFunction(() => window.__state.practice.problem.status === "won", null, { timeout: 8000 });
+    await playToWon(page, clickPoint);
     const rec = await page.evaluate((id) => window.__state.profile.problems[id], p.id);
     assert(rec.solved === true && rec.clean === false, `solved, not clean: ${JSON.stringify(rec)}`);
     assert(rec.streak === 0 && rec.tries === 1, `the miss still sets the schedule: ${JSON.stringify(rec)}`);

@@ -13,7 +13,7 @@ import { MESSAGES } from "../../src/web/js/messages.js";
 
 const KEYS = Object.keys(MESSAGES);
 
-export default async function ({ check, assert, fresh, onboard, audit }) {
+export default async function ({ check, assert, fresh, onboard, audit, origin }) {
   async function inspect(page, where) {
     await page.waitForTimeout(60);
     await audit(page, where);
@@ -33,16 +33,42 @@ export default async function ({ check, assert, fresh, onboard, audit }) {
   }
 
   /** A new player on Practice's home (onboarding "new" opens lesson one; Practice again is the home). */
+  /**
+   * A new player who has done the first lessons (the board, liberties,
+   * capturing): their day is the next lesson and the first problems. (Before
+   * capturing is taught the day is lessons only: "a brand-new player" below.)
+   * Capture Go is won already, so its bridge is not one of the rows.
+   */
   async function newPlayer(locale = "en-US", scheme = "light") {
     const page = await fresh(locale);
     // The scheme from the start: a switch half-way through the colours' transition would be audited mid-way.
     await page.emulateMedia({ colorScheme: scheme });
-    await onboard(page, 0);
-    await page.waitForFunction(() => window.__state.space === "practice" && window.__state.practice.view === "lesson");
+    const lang = locale.slice(0, 2);
+    await page.addInitScript((lang) => {
+      if (localStorage.getItem("goban9:settings.json")) return;
+      const at = Date.now() - 86400000;
+      const done = { done: true, step: 0, at };
+      localStorage.setItem("goban9:settings.json", JSON.stringify({ v: 13, onboarded: true, lang, experience: "new", playerRank: 30, opponentRank: 30, captureWins: 2 }));
+      localStorage.setItem("goban9:profile.json", JSON.stringify({ v: 13, rating: {}, history: [], games: [], problems: {}, mistakes: [], lessons: { "stones-board": done, "stones-liberties": done, "stones-capture": done }, classics: {}, week: null, placement: null, days: {}, marks: {}, seed: "path-test" }));
+    }, lang);
+    await page.goto(origin + "/");
+    await page.waitForFunction(() => window.__state?.ready);
     await page.keyboard.press("Control+3");
     await page.waitForSelector(".practice-path .path-row");
     return page;
   }
+
+  await check("practice path: a brand-new player's day is lessons only, in order — no problem before capturing is taught", async () => {
+    const page = await fresh();
+    await onboard(page, 0);
+    await page.waitForFunction(() => window.__state.space === "practice" && window.__state.practice.view === "lesson");
+    await page.keyboard.press("Control+3");
+    await page.waitForSelector(".practice-path .path-row");
+    const kinds = await page.evaluate(() => [...document.querySelectorAll(".practice-path .path-row")].map((r) => r.dataset.kind));
+    assert(kinds.length >= 1 && kinds.every((k) => k === "lesson"), `rows: ${kinds.join(", ")}`);
+    assert(page.errors.length === 0, page.errors.join("; "));
+    await page.close();
+  });
 
   await check("practice path: the home is one short list with one primary; each row says why; the catalog is one row away", async () => {
     const page = await newPlayer();

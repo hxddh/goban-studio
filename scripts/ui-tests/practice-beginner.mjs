@@ -401,7 +401,8 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
     assert(primary.length === 1 && primary[0] === "Continue", `after a win in the session: ${primary}`);
     await inspect(page, "capture Go won, in the session");
     await page.click(".result-card .btn.primary");
-    await page.waitForFunction(() => ["problem", "mistake"].includes(window.__state.practice.view) && window.__state.practice.daily?.done.includes("capture"));
+    // (Before capturing was taught the day was lessons: the next item is the next of them.)
+    await page.waitForFunction(() => ["problem", "mistake", "lesson"].includes(window.__state.practice.view) && window.__state.practice.daily?.done.includes("capture"));
     // Practice's home: the first two rows are checked, the primary goes on.
     await page.keyboard.press("Control+3");
     await page.waitForSelector(".practice-path .path-row.done");

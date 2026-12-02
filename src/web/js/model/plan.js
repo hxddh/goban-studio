@@ -213,10 +213,10 @@ export const THEME_LESSON = {
 /**
  * New problems a player may be given (app/practice-ctl.js dailyPool).
  * Someone still working through the beginner units only gets topics their
- * finished lessons have taught, and of capturing only the themes taught
- * (THEME_LESSON); before the lesson on capturing there are none at all,
- * and the day is lessons (model/path.js). Finishing the beginner units
- * opens the whole bank.
+ * finished lessons have taught. Someone who never played gets, of
+ * capturing, only the themes taught (THEME_LESSON); before the lesson on
+ * capturing there are none at all, and the day is lessons (model/path.js).
+ * Finishing the beginner units opens the whole bank.
  */
 export function taughtPool(profile, content) {
   const problems = content.problems || [];
@@ -226,13 +226,18 @@ export function taughtPool(profile, content) {
   const beginner = settings.experience === "new" || (settings.playerRank ?? 30) >= 25;
   if (!beginner || done.length >= lessons.length) return problems;
   const finished = (id) => !!profile.lessons[id]?.done;
+  // Someone who never played is taught everything here; someone who knows
+  // the rules already knows capturing, and may get the whole bank while
+  // their lessons have taught too little to fill a day.
+  const fresh = settings.experience === "new";
   const topics = new Set();
-  if (finished(THEME_LESSON.atari)) topics.add("capture");
+  if (!fresh || finished(THEME_LESSON.atari)) topics.add("capture");
   for (const { lesson } of done) for (const st of lesson.steps || []) for (const tp of GOAL_TOPICS[st.problem?.goal] || []) topics.add(tp);
   if (done.length >= lessons.length * 0.75) topics.add("race").add("technique");
-  const taught = (d) => topics.has(d.topic) && (d.topic !== "capture" || !THEME_LESSON[d.theme] || finished(THEME_LESSON[d.theme]));
-  // What is taught, even when that is little or nothing: never the whole bank in its place.
-  return problems.filter(taught);
+  const taught = (d) => topics.has(d.topic) && (!fresh || d.topic !== "capture" || !THEME_LESSON[d.theme] || finished(THEME_LESSON[d.theme]));
+  const pool = problems.filter(taught);
+  // A new player gets what is taught, even when that is little or nothing: never the whole bank in its place.
+  return fresh || pool.length >= 5 ? pool : problems;
 }
 
 /** Lessons whose completion offers capture Go (course.js, unit "stones"). */
