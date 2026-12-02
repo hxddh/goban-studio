@@ -64,6 +64,7 @@ export const LIBRARY = {
   "import.undone": m("已撤销导入的 {0} 盘棋", "Import undone: {0} games removed", "가져온 {0}판을 되돌렸습니다", "読み込んだ {0} 局を取り消しました"),
   "import.undone.one": m("已撤销导入的 {0} 盘棋", "Import undone: {0} game removed", "가져온 {0}판을 되돌렸습니다", "読み込んだ {0} 局を取り消しました"),
   "import.undo": m("撤销导入", "Undo import", "가져오기 취소", "読み込みを取り消す"),
+  "import.batchCut": m("一次最多导入 {0} 个文件，这次有 {1} 个：只导入了前 {0} 个。", "At most {0} files are imported at once; of these {1}, the first {0} were.", "한 번에 최대 {0}개 파일을 가져옵니다. {1}개 중 처음 {0}개만 가져왔습니다.", "一度に読み込めるのは {0} ファイルまでです。{1} 個のうち最初の {0} 個を読み込みました。"),
   "import.working": m("正在导入…", "Importing…", "가져오는 중…", "読み込み中…"),
   "import.unreadable": m("无法读取这个文件。", "This file could not be read.", "이 파일을 읽을 수 없습니다.", "このファイルを読めませんでした。"),
   "import.clipboardDenied": m("读不到剪贴板。请在棋谱页直接按粘贴快捷键。", "The clipboard could not be read. Press the paste shortcut on the Library page instead.", "클립보드를 읽을 수 없습니다. 기보 화면에서 붙여넣기 단축키를 눌러 주세요.", "クリップボードを読めませんでした。棋譜の画面で貼り付けのショートカットを押してください。"),

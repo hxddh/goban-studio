@@ -211,7 +211,9 @@ export function Async({ state: s, label, error, children }) {
   return s.slow ? <Loading label={label} /> : null;
 }
 
-/** Popover menu anchored to a "more" button. */
+/** Space kept between a menu and the window's edge, in px. */
+const MENU_MARGIN = 8;
+
 /**
  * A menu under a button: the "more" button of a row by default; with
  * `text`, a quiet button that says the choice in force (an order). An item
@@ -219,9 +221,6 @@ export function Async({ state: s, label, error, children }) {
  * check when it is the one.
  * @param {{ id: string, items: any[], label?: string, icon?: string, text?: any }} props
  */
-/** Space kept between a menu and the window's edge, in px. */
-const MENU_MARGIN = 8;
-
 export function MoreMenu({ id, items, label, icon = "more", text = null }) {
   const open = state.menu === id;
   const ref = useRef(null);

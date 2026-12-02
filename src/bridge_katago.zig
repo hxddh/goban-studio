@@ -86,6 +86,16 @@ const AnalyzePayload = struct {
     humanStyle: []const u8 = "raw",
 };
 
+/// The shortest search time passed on to KataGo, in seconds: below it a
+/// number such as 5e-324 needs more digits than `kata-set-param maxTime`'s
+/// buffer, and the request would fail inside KataGo's session.
+pub const min_max_time: f64 = 0.01;
+
+/// A page's maxTime (already checked to be in (0, 120]) as KataGo is told it.
+pub fn clampMaxTime(t: f64) f64 {
+    return @max(t, min_max_time);
+}
+
 fn parseAnalyzeRequest(self: *App, payload: []const u8, req: *engine_request.Request, job: *Job) !void {
     const parsed = std.json.parseFromSlice(AnalyzePayload, self.allocator, payload, .{ .ignore_unknown_fields = true }) catch return error.InvalidRequest;
     defer parsed.deinit();
@@ -110,7 +120,7 @@ fn parseAnalyzeRequest(self: *App, payload: []const u8, req: *engine_request.Req
     req.position.moves_len = try engine_request.parseMoves(p.moves, size, true, &req.position.moves);
     req.color = p.color[0];
     req.visits = p.visits;
-    req.max_time = p.maxTime;
+    req.max_time = clampMaxTime(p.maxTime);
     req.stream = p.stream;
     req.slot = engine_mod.Slot.parse(p.engine) orelse return error.InvalidRequest;
     job.slot = req.slot;
@@ -555,6 +565,13 @@ test "analyze payload rules default to japanese and accept only the three preset
         defer parsed.deinit();
         try std.testing.expectEqual(c.want, engine_request.Rules.parse(parsed.value.rules));
     }
+}
+
+test "a tiny maxTime is raised to the shortest KataGo is told, so its command always fits" {
+    try std.testing.expectEqual(min_max_time, clampMaxTime(5e-324));
+    try std.testing.expectEqual(@as(f64, 6), clampMaxTime(6));
+    var buf: [64]u8 = undefined;
+    _ = try std.fmt.bufPrint(&buf, "kata-set-param maxTime {d}", .{clampMaxTime(1e-30)});
 }
 
 test "request ids are checked, not cut" {

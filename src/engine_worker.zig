@@ -394,6 +394,14 @@ pub const Worker = struct {
             result.outcome = .failed;
             // Refused before anything reached KataGo: the process is fine.
             if (err == error.InvalidRequest and !self.touched) return;
+            // KataGo answered "?" (an illegal move in a record, say): it is
+            // alive and its GTP state is known, only the board is in flux.
+            // The next request rebuilds the position (clear_board); a full
+            // restart would reload the network for nothing, every time.
+            if (err == error.EngineRejected) {
+                self.states[@intFromEnum(req.slot)].invalidate();
+                return;
+            }
             result.outcome = .failed;
             // Unknown GTP state: start from a fresh process next time.
             self.engines[@intFromEnum(req.slot)].deinit(self.io);

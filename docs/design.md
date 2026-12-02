@@ -294,13 +294,15 @@ force; the table gives the light standard palette.
   shortcut pressed again confirms it. Later passes are played at once: the
   status line says who passed ("You passed · …") and Undo takes it back.
   A pass that answers a pass ends the game, so it is asked the same way;
-  the count is then one step away, and *Resume play* in the count undoes
+  the count is then one step away, and *Keep playing* in the count undoes
   it. In focus mode (no panel) the question floats over the board.
 * **The count.** The board shows the count itself: a small square of each
   side's colour on every point of its territory, dead stones faded; a
   click on a group marks it dead or alive. The card beside it has both
   totals with what they are made of, the result, one line saying what the
-  board shows, *Confirm* (the primary) and *Resume play*. After a game
+  board shows, *Accept result* (the primary) and *Keep playing*. Count
+  before the game is decided (Game → Count, with no offer to count on
+  screen) asks first, and a game ended that way is not rated. After a game
   that was counted, the review's result line has a small menu with *Count
   again*: the same card over the final position, with *Confirm the new
   count* and *Cancel*; the panel's own primary is hidden meanwhile. The

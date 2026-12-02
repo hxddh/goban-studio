@@ -122,7 +122,7 @@ pub fn openFileDialog(context: *anyopaque, invocation: native_sdk.bridge.Invocat
     return output[0..n];
 }
 
-/// `studio.saveFileDialog {title?, defaultName, defaultPath?}` → the chosen
+/// `studio.saveFileDialog {title?, defaultName}` → the chosen
 /// path, or null when cancelled. `defaultName` must end in one of the app's
 /// extensions (.sgf, .json, .png); if the user types a name without one,
 /// that extension is added, and if a file of that full name already exists
@@ -138,9 +138,12 @@ pub fn saveFileDialog(context: *anyopaque, invocation: native_sdk.bridge.Invocat
     const p = parsed.value;
     const ext = files_mod.allowedExtension(p.defaultName) orelse return error.InvalidRequest;
     var buffer: [native_sdk.platform.max_dialog_path_bytes]u8 = undefined;
+    // The folder is the system's choice (the last one used), never the
+    // page's: a page with an injected script could otherwise open the
+    // dialog on another app's settings folder and wait for "Replace".
     const chosen = (try runtime.showSaveDialog(.{
         .title = p.title,
-        .default_path = p.defaultPath,
+        .default_path = "",
         .default_name = p.defaultName,
     }, &buffer)) orelse return "null";
     var fixed_buf: [files_mod.max_path_bytes + 8]u8 = undefined;

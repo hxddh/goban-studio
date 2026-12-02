@@ -131,7 +131,7 @@ export const PLAY = {
 
   "score.title": m("数目", "Counting", "계가", "整地"),
   "score.judging": m("正在判断死活…", "Judging dead stones…", "사석을 판단하는 중…", "死に石を判定しています…"),
-  "score.engineMarked": m("KataGo 已标出死子。点一块棋可以改。", "KataGo marked the dead stones. Click a group to change it.", "KataGo가 사석을 표시했습니다. 돌을 눌러 바꿀 수 있습니다.", "KataGoが死に石を示しました。石をタップすると変更できます。"),
+  "score.engineMarked": m("KataGo 已标出死子。点一块棋可以改。", "KataGo marked the dead stones. Click a group to change it.", "KataGo가 사석을 표시했습니다. 돌을 눌러 바꿀 수 있습니다.", "KataGoが死に石を示しました。石をクリックすると変更できます。"),
   "score.manual": m("点死掉的棋子，把它们标为死子。", "Click the dead groups to mark them.", "죽은 돌을 눌러 사석으로 표시하세요.", "死んでいる石をクリックして死に石にします。"),
   "score.detail": m("地 {0} · 提子 {1}", "Territory {0} · captures {1}", "집 {0} · 사석 {1}", "地 {0} · アゲハマ {1}"),
   "score.detailKomi": m("地 {0} · 提子 {1} · 贴 {2}", "Territory {0} · captures {1} · komi {2}", "집 {0} · 사석 {1} · 덤 {2}", "地 {0} · アゲハマ {1} · コミ {2}"),
@@ -199,9 +199,9 @@ export const PLAY = {
   // The first count, once.
   "firstCount.note": m(
     "双方连续停一手，对局就结束了。逃不掉的棋子是死子，要从棋盘上拿掉；点一块棋可以改它的死活。胜负看双方围住的地（中国规则连活棋一起数），白棋后下，所以另有贴目。",
-    "The game ends when both players pass in a row. Stones that cannot escape are dead and come off the board; tap a group to mark it dead or alive. The score compares the points each side surrounds, and White adds komi for playing second.",
+    "The game ends when both players pass in a row. Stones that cannot escape are dead and come off the board; click a group to mark it dead or alive. The score compares the points each side surrounds, and White adds komi for playing second.",
     "두 사람이 연달아 패스하면 대국이 끝납니다. 살아날 수 없는 돌은 사석이 되어 판에서 들어내며, 돌 무리를 누르면 사석 여부를 바꿀 수 있습니다. 점수는 양쪽이 둘러싼 집을 비교하고, 백은 나중에 두므로 덤을 더합니다.",
-    "二人が続けてパスすると終局です。逃げられない石は死に石で盤から取り除き、石のかたまりをタップすると死活を切り替えられます。点数は双方が囲んだ地を比べ、白は後から打つのでコミを足します。",
+    "二人が続けてパスすると終局です。逃げられない石は死に石で盤から取り除き、石のかたまりをクリックすると死活を切り替えられます。点数は双方が囲んだ地を比べ、白は後から打つのでコミを足します。",
   ),
 
   // A free board.

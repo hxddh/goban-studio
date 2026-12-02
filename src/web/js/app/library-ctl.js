@@ -394,8 +394,14 @@ export function importFiles(files) {
 }
 
 /** Paths from the native dialog, a drop on the window or files opened with the app. */
+/** Paths one import takes, as many as the shell grants at once (files.zig max_open_batch). */
+export const OPEN_BATCH = 256;
+
 export function importPaths(paths) {
-  const all = [...(paths || [])];
+  const given = [...(paths || [])];
+  // The shell grants a drop's first OPEN_BATCH paths (the open dialog returns no more): the rest are said, not tried.
+  const all = given.slice(0, OPEN_BATCH);
+  if (given.length > all.length) toast(t("import.batchCut", [OPEN_BATCH, given.length]), "warn");
   const sgf = all.filter(isSgfName);
   if (all.length && !sgf.length) return toast(t("library.onlySgf"), "warn");
   return importSources(sgf.map((p) => ({ name: p, read: () => readFileBytes(p) })));

@@ -4,7 +4,7 @@
  * every game with its analysis is written and read back whole, however large.
  * The fake host keeps the same rules as store.zig writePath / readPath.
  */
-import { test, assert, fs, path, root } from "./helpers.mjs";
+import { test, assert, bundle, fs, path, root } from "./helpers.mjs";
 import { FILE_CHUNK_BYTES, installFlushHook, openFileDialog, readFileChunks, revealDataDir, saveFileDialog, writeFileChunks } from "../../src/web/js/host.js";
 import { INSTALL_ERRORS, installFallsBack, installMessageKey, interpretInstallStatus } from "../../src/web/js/update.js";
 import * as Sign from "../signing-notes.mjs";
@@ -335,4 +335,13 @@ await test("shell files: every file the shell commits by rename goes through dur
   const store = read("src/store.zig");
   assert.equal((store.match(/durable\.syncFile\(/g) || []).length, 2, "both store writes flush the file");
   assert.equal((store.match(/durable\.renameIn\(/g) || []).length, 1, "and rename through the one retrying helper");
+});
+
+await test("shell files: the page imports as many paths at once as the shell grants — one number on both sides", async () => {
+  const zig = fs.readFileSync(path.join(root, "src/files.zig"), "utf8");
+  const batch = Number(/pub const max_open_batch: usize = (\d+);/.exec(zig)?.[1]);
+  const { OPEN_BATCH } = await bundle(['export { OPEN_BATCH } from "./src/web/js/app/library-ctl.js";']);
+  assert.equal(OPEN_BATCH, batch);
+  // A drop grants that many and no more (events.zig), like the open dialog (bridge_files.zig).
+  assert.match(fs.readFileSync(path.join(root, "src/events.zig"), "utf8"), /drop\.paths\[0\.\.@min\(drop\.paths\.len, files_mod\.max_open_batch\)\]/);
 });

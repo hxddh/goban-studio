@@ -68,7 +68,7 @@ export function Onboarding({ step = 0 }) {
       <div class="drag" data-drag />
       <LangSwitch />
       <div class="ob-card">
-        <img class="ob-mark" src="icon.png" width="72" height="72" alt="" />
+        <img class="ob-mark" src="icon-144.png" width="72" height="72" alt="" />
         {step === 0 && (
           <>
             <p class="ob-welcome">

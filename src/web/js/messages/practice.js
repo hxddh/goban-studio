@@ -18,7 +18,6 @@ export const PRACTICE = {
   "today.goalTodo": m("今天有 {0} 项练习", "{0} things to practise today", "오늘 연습할 것 {0}개", "今日の練習は {0} 項目"),
   "today.goalTodo.one": m("今天有 {0} 项练习", "{0} thing to practise today", "오늘 연습할 것 {0}개", "今日の練習は {0} 項目"),
   "today.goalDone": m("今天的练习完成了。", "Today's practice is done.", "오늘의 연습을 마쳤습니다.", "今日の練習は終わりました。"),
-  "today.daysLabel": m("最近七天，做过练习或下过棋的日子", "The last seven days: days with practice or a game", "최근 7일: 연습하거나 대국한 날", "直近7日：練習か対局をした日"),
   "today.weekNone": m("这周还没有下棋或做题。", "No games or problems yet this week.", "이번 주에는 아직 대국이나 문제가 없습니다.", "今週はまだ対局も問題もありません。"),
   "today.recent": m("最近的对局", "Recent games", "최근 대국", "最近の対局"),
   "today.weekOne": m("{0}。", "{0}.", "{0}.", "{0}。"),

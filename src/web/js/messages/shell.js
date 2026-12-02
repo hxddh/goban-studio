@@ -56,7 +56,7 @@ export const SHELL = {
   "menu.help": m("帮助", "Help", "도움말", "ヘルプ"),
 
   "shortcuts.title": m("键盘快捷键", "Keyboard shortcuts", "단축키", "キーボードショートカット"),
-  "shortcuts.browse": m("前后翻手（对局中按 ← 进入复盘）", "Step through moves (← in a live game opens review)", "수 넘기기 (대국 중 ←는 복기로)", "手を進める・戻す（対局中の←で検討へ）"),
+  "shortcuts.browse": m("复盘时前后翻手（对局中不起作用）", "Step through moves in a review (not during a game)", "복기에서 수 넘기기 (대국 중에는 안 됨)", "検討で手を進める・戻す（対局中は無効）"),
   "shortcuts.continue": m("进入下一步或下一题", "Next step or problem", "다음 단계 또는 문제", "次のステップ・問題へ"),
   "shortcuts.board": m("用键盘在棋盘上移动并落子", "Move on the board and place a stone", "키보드로 판 위를 움직이고 착수", "キーボードで盤上を移動して打つ"),
   "shortcuts.close": m("关闭面板或退出专注模式", "Close a panel or leave focus mode", "창 닫기 또는 집중 모드 종료", "パネルを閉じる・集中モード終了"),
@@ -72,7 +72,7 @@ export const SHELL = {
   "onboarding.rankQuestion": m("你大概是什么棋力？", "Roughly how strong are you?", "기력이 대략 어느 정도인가요?", "棋力はどのくらいですか？"),
   "onboarding.howYouPlay": m("你平时下得怎么样？", "How do you usually play?", "평소 어느 정도 두시나요?", "ふだんはどのくらい打てますか？"),
   "onboarding.anchor.casual": m("偶尔下几盘", "Now and then", "가끔 둡니다", "ときどき打つ"),
-  "onboarding.anchor.casualHelp": m("会做眼、会数目，常被吃掉大块。", "I can make eyes and count, but often lose big groups.", "눈을 만들고 계가는 하지만, 큰 돌을 자주 잡힙니다.", "眼を作って数えられるが、大石をよく取られる。"),
+  "onboarding.anchor.casualHelp": m("会做眼、会算输赢，常被吃掉大块。", "I can make eyes and count, but often lose big groups.", "눈을 만들고 계가는 하지만, 큰 돌을 자주 잡힙니다.", "眼を作って数えられるが、大石をよく取られる。"),
   "onboarding.anchor.regular": m("经常下", "Regularly", "자주 둡니다", "よく打つ"),
   "onboarding.anchor.regularHelp": m("懂基本定式和死活，中盘常常算不清。", "I know basic joseki and life and death; fights still get away from me.", "기본 정석과 사활은 알지만, 중반 전투가 어렵습니다.", "基本定石と死活は分かるが、中盤の戦いで崩れる。"),
   "onboarding.anchor.club": m("棋社里的中坚", "A club player", "기원의 중급자", "碁会所の中堅"),

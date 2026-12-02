@@ -100,7 +100,7 @@ export const leadAfter = (m) => (m.c === "B" ? m.lead - m.loss : m.lead + m.loss
  */
 const SAYS = {
   zh: [
-    (x) => `KataGo 会下${x.where}的 ${x.best}；这一手让${x.who}损失约 ${x.loss} 目。`,
+    (x) => `KataGo 的选点是${x.where}的 ${x.best}；这一手让${x.who}损失约 ${x.loss} 目。`,
     (x) => `KataGo 更倾向${x.where}的 ${x.best}：这一手${x.who}亏了约 ${x.loss} 目。`,
     (x) => `按 KataGo 的计算，${x.who}这一手比${x.where}的 ${x.best} 差约 ${x.loss} 目。`,
   ],

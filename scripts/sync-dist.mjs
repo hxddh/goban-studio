@@ -37,6 +37,8 @@ for (const f of ["course.json", "problems.json", "classics.json", "strings-zh.js
 }
 if (fs.existsSync(path.join(root, "assets/icon.png"))) {
   fs.copyFileSync(path.join(root, "assets/icon.png"), path.join(dist, "icon.png"));
+  // What the page shows (onboarding's 72 px mark, the tab icon): the full icon is 1024 px and ~730 KB.
+  fs.copyFileSync(path.join(root, "assets/icon-144.png"), path.join(dist, "icon-144.png"));
 }
 // Generated stone sprites, sounds and the brand mark
 // (scripts/make-assets.mjs). The preview page is a development aid only.
