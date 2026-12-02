@@ -51,7 +51,7 @@
   --stone-fill-white: radial-gradient(circle at 35% 30%, #fff, #e9e6de 75%);
   --stone-edge-black: none;
   --stone-dot-black: var(--stone-fill-black);
-  --stone-edge-dot-black: none;
+  --stone-edge-dot: 0 0 0 0 transparent; /* (a shadow, not "none": it is one of a list on the white stone) */
   --stone-edge-white: inset 0 0 0 0.75px rgba(0, 0, 0, 0.22);
   --tile-black: #1b1a17;
   --tile-white: #fbf8f1;
@@ -157,7 +157,8 @@
   --stone-edge-black: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
   /* The move list's black dot: black, with a light hairline so it reads on the dark panel (the old grey #4a4844 was 1.5:1 on it). */
   --stone-dot-black: #050505;
-  --stone-edge-dot-black: 0 0 0 1px rgba(237, 235, 230, 0.42);
+  /* The move list's stones on the dark panel sit on a ring of the board's wood: a black disc reads as a stone, not a hole or a ring. */
+  --stone-edge-dot: 0 0 0 1.5px var(--board);
   --eval-black: #4a4843;
   /* The light board on the dark page: a hairline of darker wood, then a narrow warm-dark band that steps down to the
    * page, and a soft shadow under it — a board set on a table, not a light card pasted on black. */
@@ -655,10 +656,10 @@ button.group-row:hover { background: var(--fill); }
 .move-grid li.last button { color: var(--text); font-weight: 500; }
 .move-grid .mn { min-width: 22px; text-align: right; color: var(--text-3); }
 /* Two columns, a move pair a row: Black on the left, White on the right (play.jsx keeps the first cell empty when White starts).
- * At this size a lit disc reads as a grey third colour: the black stone is a flat dark disc, the white a bright one. On the dark
- * panel the black disc has a hairline; it is drawn 1 px smaller so that, hairline included, both stones are the same size. */
-.move-grid .stone.b { background: var(--stone-dot-black); box-shadow: var(--stone-edge-dot-black); }
-:root[data-theme="dark"] .move-grid .stone.b { width: 6px !important; height: 6px !important; margin: 1px; }
+ * At this size a lit disc reads as a grey third colour: the black stone is a flat dark disc, the white a bright one; on the
+ * dark panel both sit on the same thin ring of wood (--stone-edge-dot), so they are the same size and read as stones. */
+.move-grid .stone.b { background: var(--stone-dot-black); box-shadow: var(--stone-edge-dot); }
+.move-grid .stone.w { box-shadow: var(--stone-edge-dot), var(--stone-edge-white); }
 .move-grid li.gap { visibility: hidden; }
 .move-grid .v-dot { width: 5px; height: 5px; margin-left: auto; border-radius: var(--r-pill); background: var(--text-3); }
 .move-grid li.v-mistake .v-dot { background: var(--bad); }

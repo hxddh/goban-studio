@@ -103,7 +103,7 @@ await test("board palettes: the stylesheet's defaults are the light standard pal
   assert.ok(rootBlock.includes(`--thumb-line: ${light.thumb.line.replace(/, /g, ", ")};`), "the thumbnail line");
   // The dark and high-contrast colours are set by theme.js on the root element, not repeated in CSS.
   const darkBlock = css.slice(css.indexOf(':root[data-theme="dark"] {'), css.indexOf("}", css.indexOf(':root[data-theme="dark"] {')));
-  assert.ok(!/--board|--thumb-board/.test(darkBlock));
+  assert.ok(!/--board:|--thumb-board:/.test(darkBlock), "no board colour defined for the dark theme (using var(--board) is fine)");
   assert.ok(!css.toLowerCase().includes(boardPalette({ dark: true }).base.toLowerCase()));
   // The exported review image draws its small boards in the same wood.
   const image = fs.readFileSync(path.join(root, "src/web/js/play/review-image.js"), "utf8");

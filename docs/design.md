@@ -169,7 +169,7 @@ force; the table gives the light standard palette.
 | `--stone-fill-white` | radial-gradient(circle at 35% 30%, #FFF, #E9E6DE 75%) | radial-gradient(circle at 35% 30%, #FFF, #E9E6DE 75%) | the inline stone beside a name |
 | `--stone-edge-black` | none | inset 0 0 0 1px rgba(255,255,255,.3) | so a black stone shows on a dark ground |
 | `--stone-dot-black` | var(--stone-fill-black) | #050505 | the 8 px stone in the move list: flat black, not a grey that reads as a third colour |
-| `--stone-edge-dot-black` | none | 0 0 0 1px rgba(237,235,230,.42) | its hairline on the dark panel, so it does not sink into it |
+| `--stone-edge-dot` | 0 0 0 0 transparent | 0 0 0 1.5px var(--board) | the move list's two stones on the dark panel: a thin ring of the board's wood, so the black one is a stone, not a hole, and both are one size |
 | `--stone-edge-white` | inset 0 0 0 .75px rgba(0,0,0,.22) | inset 0 0 0 .75px rgba(0,0,0,.22) | so a white stone shows on a light ground |
 | `--tile-black` | #1B1A17 | #1B1A17 | stones on a problem's tile |
 | `--tile-white` | #FBF8F1 | #FBF8F1 | stones on a problem's tile |
