@@ -33,6 +33,9 @@
  */
 import { currentPalette } from "./theme.js";
 
+/** The largest board a thumbnail draws (SGF allows 25×25). */
+export const MAX_SIZE = 25;
+
 /** Cell sizes (device px) from which the grid and the star points are drawn. */
 export const GRID_MIN = 4;
 export const STAR_MIN = 8;
@@ -76,6 +79,9 @@ export function thumbPlan(cols, rows, pxDev) {
  * sides that cut the board are `open`, and their lines run off the picture.
  */
 export function fromString(thumb, size, crop = null) {
+  // Only real boards: a damaged record's size must not become a loop of billions of points.
+  if (!Number.isInteger(size) || size < 1 || size > MAX_SIZE || typeof thumb !== "string") return { cols: 1, rows: 1, at: () => null };
+  if (crop && !(Number.isInteger(crop.n) && crop.n >= 1 && crop.n <= size)) crop = null;
   const at = (x, y) => (thumb[y * size + x] === "b" ? "b" : thumb[y * size + x] === "w" ? "w" : null);
   if (!crop) return { cols: size, rows: size, at };
   const { x: cx, y: cy, n } = crop;

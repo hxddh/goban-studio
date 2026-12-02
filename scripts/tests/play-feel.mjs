@@ -546,6 +546,7 @@ export default async function ({ test, assert, root }) {
     const game = fromRows(A.Game, A.BLACK, A.WHITE, rows, { rules: "japanese" });
     state.game = Play.freshGameState(game, { opponent: "human" });
     respond = () => ({ info: infoOf(9, [{ pass: true, winrate: 0.3, lead: -5 }], own), play: "pass" });
+    state.game.proposal = true; // the engine judged it settled: the count starts at once
     Play.acceptCount();
     const g = state.game;
     assert.equal(g.scoring.source, "pending");

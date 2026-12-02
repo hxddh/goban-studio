@@ -335,6 +335,7 @@ async function countedGame() {
   state.review = null;
   state.space = "today"; // away from the board: the review is opened by the test
   C.persistCurrent();
+  state.game.proposal = true; // the engine judged it settled: the count starts at once
   C.acceptCount();
   for (let k = 0; k < 400 && state.game.scoring?.source === "pending"; k++) await sleep(5);
   C.confirmScore();
@@ -539,4 +540,62 @@ await test("play edits: the free board takes stones as the record itself, in tur
   C.openRecord(rec.id);
   assert.equal(state.review.meta.free, true);
   C.dropReview();
+});
+
+await test("play edits: counting a game that is not decided asks first, and a game ended that way is not rated; playing on makes it a normal game again", async () => {
+  clear();
+  state.profile = PM.newProfile();
+  const game = new Game({ size: 9 });
+  for (const [x, y] of [[2, 2], [6, 6], [2, 6], [6, 2], [4, 4], [4, 5], [3, 3], [5, 5], [3, 5], [5, 3], [2, 4], [6, 4]]) game.play(x, y);
+  state.game = C.freshGameState(game, { opponent: "ai", humanColor: BLACK, rated: true });
+  state.review = null;
+  state.space = "today";
+  const g = state.game;
+  assert.equal(g.proposal, false, "the engine never said the game was settled");
+  C.acceptCount();
+  assert.equal(state.sheet?.kind, "confirm", "it asks first");
+  assert.equal(g.game.phase, "playing", "nothing happened yet");
+  // Played on instead: nothing changed.
+  state.sheet = null;
+  // Asked again, and confirmed: counted, marked early.
+  C.acceptCount();
+  state.sheet.onConfirm();
+  state.sheet = null;
+  assert.ok(g.scoring, "the count starts");
+  assert.equal(g.early, true);
+  // Keep playing: the early count no longer stands.
+  C.resumePlay();
+  assert.equal(g.early, false, "played on: a normal game again");
+  // Counted early and accepted: a result, but no rating step and the reason said.
+  C.acceptCount();
+  state.sheet.onConfirm();
+  state.sheet = null;
+  for (let k = 0; k < 400 && g.scoring?.source === "pending"; k++) await sleep(5);
+  C.confirmScore();
+  assert.ok(g.game.current.result, "the game has a result");
+  assert.equal(state.profile.rating[9]?.games || 0, 0, "and it moved no rating");
+  assert.equal(state.profile.history.length, 0);
+  assert.match(C.unratedReason(g), /counted before the game was over/);
+  assert.match(C.unratedReason(Lib.getGame(g.recordId)), /counted before the game was over/, "the Library record says so too");
+});
+
+await test("play edits: a Resign confirmed after the game moved on to its count does nothing — no result on top of a count", async () => {
+  clear();
+  state.profile = PM.newProfile();
+  const game = new Game({ size: 9 });
+  for (const [x, y] of [[2, 2], [6, 6], [2, 6], [6, 2]]) game.play(x, y);
+  state.game = C.freshGameState(game, { opponent: "ai", humanColor: BLACK, rated: true });
+  state.review = null;
+  state.space = "today";
+  const g = state.game;
+  C.requestResign();
+  const sheet = state.sheet;
+  assert.equal(sheet?.kind, "confirm");
+  // Meanwhile both pass (the player passed before, the computer passes now): the count begins.
+  g.game.pass({ color: g.game.turn, force: true });
+  g.game.pass({ color: g.game.turn, force: true });
+  assert.equal(g.game.phase, "scoring");
+  sheet.onConfirm();
+  assert.equal(g.game.current.result ?? null, null, "no resignation written over the count");
+  assert.equal(state.profile.games.length, 0, "and nothing rated");
 });

@@ -461,9 +461,30 @@ export function cancelPass() {
 }
 
 /** "The game looks finished — count?" accepted: both sides pass. */
+/**
+ * Count now (the proposal's button, or Game → Count). When the engine has
+ * said the position is settled (the proposal is up), the count starts.
+ * Otherwise the game is not over yet: borders may be open and stones still
+ * in atari, so a count would not be a result. It asks first, and a game
+ * counted that way is not rated (g.early, unratedReason).
+ */
 export function acceptCount() {
   const g = state.game;
   if (!g || g.game.phase !== "playing" || gameOver(g)) return;
+  if (g.proposal) return countNow(g, { early: false });
+  confirmAction({
+    title: t("play.countEarlyTitle"),
+    body: g.opponent === "ai" ? t("play.countEarlyBody") : t("play.countEarlyBodyTwo"),
+    confirm: t("play.countAnyway"),
+    onConfirm: () => {
+      if (state.game !== g || g.game.phase !== "playing" || gameOver(g)) return;
+      countNow(g, { early: true });
+    },
+  });
+}
+
+function countNow(g, { early }) {
+  if (early) g.early = true;
   g.proposal = false;
   g.passAsk = null;
   g.redo = [];
@@ -493,6 +514,10 @@ export function requestResign() {
     confirm: t("common.resign"),
     danger: true,
     onConfirm: () => {
+      // While the sheet was up the game may have moved on: the computer
+      // passed and the count began, or it resigned. Resigning then would
+      // leave a result and a count at once.
+      if (state.game !== g || g.game.phase !== "playing" || gameOver(g) || g.scoring) return;
       const color = g.opponent === "ai" ? g.humanColor : g.game.turn;
       Engine.cancel();
       g.gen++;
@@ -540,6 +565,8 @@ export function resumePlay() {
   Engine.cancel();
   g.game.resumePlay();
   g.scoring = null;
+  // Played on: an early count no longer stands, the game can end properly.
+  g.early = false;
   persistCurrent();
   update();
   maybeComputerMove();

@@ -49,6 +49,7 @@ export function freshGameState(game, meta = {}) {
     scoring: null,
     undos: meta.undos || 0,
     hints: meta.hints || 0,
+    early: meta.early === true, // counted before the game was decided: not rated
     saved: !!meta.recordId,
     clock: meta.clock || null,
     eval: null, // latest analysis of the position on the board
@@ -79,6 +80,7 @@ export function persistCurrent() {
     name: g.name,
     undos: g.undos,
     hints: g.hints,
+    early: g.early || undefined,
     clock: g.clock,
     rated: g.rated,
   });
@@ -94,6 +96,7 @@ function recordMeta(g) {
     impl: g.opponent === "ai" ? g.impl : null,
     undos: g.undos,
     hints: g.hints,
+    early: g.early || undefined,
     source: "game",
   };
 }

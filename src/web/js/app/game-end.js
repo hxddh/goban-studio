@@ -102,6 +102,8 @@ export function finishGame() {
   const result = g.game.current.result;
   g.pending = null;
   g.proposal = false;
+  // A finished game has no count in progress (one could be left by a race).
+  g.scoring = null;
   const won = g.opponent === "ai" ? humanWon(g) : null;
   if (won === true) Audio.win();
   else if (won === false) Audio.lose();
@@ -111,7 +113,8 @@ export function finishGame() {
   // (model/player.js recordGame rates a game once, by its measured opponent).
   g.redo = [];
   g.passAsk = null;
-  if (g.opponent === "ai" && g.rated && g.game.moveNumber >= 12) {
+  // A game counted before it was decided (acceptCount) has no result to rate.
+  if (g.opponent === "ai" && g.rated && !g.early && g.game.moveNumber >= 12) {
     const handicap = g.humanColor === BLACK ? g.game.handicap : -g.game.handicap;
     // Against the implementation that played, by its measured strength
     // (the offline engine counts as the standard level of the rank).
@@ -150,10 +153,11 @@ function rate(g, { won, result, size, handicap, opponent }) {
 /**
  * Why a game against the computer was not rated, in a phrase ("Not rated:
  * you took back moves"), or "" when it has no undo and no hint. Takes the
- * game on the board or a Library record ({ opponent, undos, hints }).
+ * game on the board or a Library record ({ opponent, undos, hints, early }).
  */
 export function unratedReason(g) {
   if (!g || g.opponent !== "ai") return "";
+  if (g.early) return t("play.unrated.early");
   const undos = g.undos > 0;
   const hints = g.hints > 0;
   if (!undos && !hints) return "";

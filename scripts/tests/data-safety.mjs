@@ -436,3 +436,59 @@ await test("data settings: ranks and counts are clamped to their ranges on load;
   assert.deepEqual(normalizeSettings({}), DEFAULT_SETTINGS);
   void BLACK;
 });
+
+await test("data safety: a restored backup's game cannot claim a board the app does not have — its size and thumbnail are dropped, and thumbnails never loop past 25×25", async () => {
+  const { fromString, MAX_SIZE } = await import("../../src/web/js/thumb.js");
+  const s = createStore({ backend: localBackend(undefined, "evil:"), delay: 0 });
+  await s.open({ lazy: ["games/"] });
+  Games.useStore(s);
+  const evil = { v: STORE_V, id: "evil", createdAt: 1, updatedAt: 9e15, source: "import", sgf: "(;)", meta: { size: 200000, thumb: "b", moves: 1, name: "kept" } };
+  const odd = { v: STORE_V, id: "odd", createdAt: 1, updatedAt: 1, source: "import", sgf: "(;SZ[9])", meta: { size: 9, thumb: "bw", moves: 0 } };
+  const doc = { app: "goban-studio", v: STORE_V, at: 1, data: { "games/evil.json": evil, "games/odd.json": odd } };
+  assert.ok(B.checkBackup(doc).ok);
+  assert.ok((await B.importBackup(s, doc)).ok);
+  Games.useStore(s);
+  await Games.initIndex();
+  const byId = Object.fromEntries(Games.listGames().map((g) => [g.id, g]));
+  assert.equal(byId.evil.size, undefined, "no size of 200000");
+  assert.equal(byId.evil.thumb, undefined);
+  assert.equal(byId.evil.name, "kept", "the rest of the meta is kept");
+  assert.equal(byId.odd.size, 9);
+  assert.equal(byId.odd.thumb, undefined, "a thumbnail that is not 81 points is dropped");
+  // The renderer itself refuses a board past MAX_SIZE, whatever reaches it.
+  const spec = fromString("b", 200000);
+  assert.ok(spec.cols * spec.rows <= MAX_SIZE * MAX_SIZE);
+  assert.equal(fromString(".".repeat(81), 9).cols, 9);
+});
+
+await test("data safety: a file too large to write is reported once and dropped from the queue, so later flushes (and backup restores) still succeed", async () => {
+  const b = memBackend();
+  const write = b.write;
+  b.write = async (key, text) => {
+    if (key === "games/big.json") throw new Error("TooLarge");
+    return write(key, text);
+  };
+  const { store, errors } = await open(b);
+  store.put("games/big.json", { id: "big" });
+  assert.equal(await store.flush(), false, "the failed write is reported by its flush");
+  assert.equal(errors.length, 1);
+  store.put("profile.json", { v: 1 });
+  assert.equal(await store.flush(), true, "a later flush is not held up by the file that cannot be written");
+  assert.equal(errors.length, 1, "and the large file is not tried again");
+  assert.ok(b.files.has("profile.json"));
+});
+
+await test("data backups: a snapshot that cannot hold every key writes none of them — no partial snapshot is left for Undo restore", async () => {
+  const b = memBackend();
+  const { store } = await open(b);
+  // Valid where it is, too deep once under backups/pre-restore-<time>/.
+  store.put("profile.json", { v: 1 });
+  store.put("z/y/x.json", { deep: true }); // after profile.json, so the old code had already written that one
+  await store.flush();
+  const doc = { app: "goban-studio", v: STORE_V, at: 1, data: { "profile.json": { v: STORE_V } } };
+  const r = await B.importBackup(store, doc);
+  assert.equal(r.ok, false);
+  assert.equal(r.error, "snapshot");
+  assert.deepEqual(store.list("backups/"), [], "nothing half-made");
+  assert.equal(B.latestSnapshot(store), null);
+});

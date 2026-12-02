@@ -138,6 +138,23 @@ const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v)
 
 /* ------------------------------------------------------------- the index */
 
+/** Board sizes a record can have (sgf.js imports only these). */
+const SIZES = [9, 13, 19];
+
+/**
+ * A record's meta as the index keeps it: a size the app plays and a
+ * thumbnail of exactly size² points, or neither. A hand-made or damaged
+ * file (a restored backup, say) can claim anything; a size of 200000 would
+ * otherwise make every list that draws its thumbnail loop for minutes.
+ */
+function cleanMeta(meta) {
+  if (!isObject(meta)) return {};
+  const out = { ...meta };
+  if (!SIZES.includes(out.size)) delete out.size;
+  if (typeof out.thumb !== "string" || !out.size || out.thumb.length !== out.size * out.size) delete out.thumb;
+  return out;
+}
+
 /** What the index keeps of a file. */
 function entryOf(file) {
   if (!isObject(file) || typeof file.id !== "string" || !ID.test(file.id) || typeof file.sgf !== "string") return null;
@@ -148,7 +165,7 @@ function entryOf(file) {
     updatedAt: file.updatedAt ?? null,
     finishedAt: file.finishedAt ?? null,
     source: file.source ?? null,
-    meta: isObject(file.meta) ? file.meta : {},
+    meta: cleanMeta(file.meta),
     review: r ? { v: r.v ?? null, confidence: r.confidence ?? null, lineKey: r.lineKey ?? null, swing: swingOf(r) } : null,
     analyzed: Array.isArray(file.analysis) && file.analysis.length > 0,
   };
@@ -186,7 +203,7 @@ function index() {
   for (const key of store.list(GAMES_PREFIX)) {
     const id = idOfKey(key);
     if (!id) continue;
-    const e = store.isLoaded(key) ? entryOf(store.get(key)) : validEntry(games[id]) ? games[id] : null;
+    const e = store.isLoaded(key) ? entryOf(store.get(key)) : validEntry(games[id]) ? { ...games[id], meta: cleanMeta(games[id].meta) } : null;
     if (e) m.set(id, e);
   }
   indexes.set(store, m);

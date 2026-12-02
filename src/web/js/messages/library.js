@@ -108,6 +108,20 @@ export const LIBRARY = {
     "기보의 덤 \"{0}\"을(를) 알 수 없어 {1}집으로 처리했습니다.",
     "棋譜のコミ「{0}」を読み取れないため、{1} 目として読み込みました。",
   ),
+  // {0} is the largest file the app keeps, in MB.
+  "sgf.fileTooLarge": m(
+    "这个文件超过 {0} MB，没有导入。",
+    "This file is larger than {0} MB, so it was not imported.",
+    "이 파일은 {0}MB가 넘어 가져오지 않았습니다.",
+    "このファイルは {0} MB を超えるため、読み込みませんでした。",
+  ),
+  // {0} is the largest number of positions (moves and variations) a record may have.
+  "sgf.tooLarge": m(
+    "这个棋谱的变化太多（超过 {0} 个局面），没有导入。可以先在其他软件里拆分成几个文件。",
+    "This record has too many variations (more than {0} positions), so it was not imported. Split it into several files in another program first.",
+    "이 기보는 변화가 너무 많아(국면 {0}개 초과) 가져오지 않았습니다. 다른 프로그램에서 여러 파일로 나눈 뒤 가져오세요.",
+    "この棋譜は変化が多すぎる（{0} 局面を超える）ため、読み込みませんでした。ほかのソフトで複数のファイルに分けてから読み込んでください。",
+  ),
   // {0} is the board size the record names (e.g. "15" or "19:13").
   "sgf.unsupportedSize": m(
     "这个 SGF 是 {0} 路棋盘。Goban Studio 只支持 9 路、13 路和 19 路，因此没有导入。",
