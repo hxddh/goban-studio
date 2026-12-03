@@ -113,3 +113,12 @@ await test("play explorer: an empty corner offers no tenuki; symmetric images ar
   assert.equal(new Set(listed.map((c) => c.label)).size, listed.length, "one letter per listed move");
   for (const c of whole.filter((c) => c.image)) assert.ok(listed.some((l) => l.label === c.label), "an image belongs to a listed move");
 });
+
+await test("a finished game turning into its review is a new page (it cross-fades like one)", async () => {
+  const { placeKey } = await bundle(['export { placeKey } from "./src/web/js/app/store.js";']);
+  const s = { space: "play", play: { view: "game" }, review: null };
+  const playing = placeKey(s);
+  assert.notEqual(placeKey({ ...s, review: {} }), playing);
+  assert.equal(placeKey({ ...s, play: { view: "game", kind: "all" } }), playing);
+  assert.notEqual(placeKey({ ...s, space: "library", library: { view: "home" } }), playing);
+});

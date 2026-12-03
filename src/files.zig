@@ -49,6 +49,14 @@ fn extensionOf(name: []const u8, buf: []u8) []const u8 {
 }
 
 /// One of `allowed_extensions` (case-insensitive), or null.
+/// Whether an opened file goes on the system's recent documents (the
+/// Dock's and File menu's on macOS, the jump list on Windows): game
+/// records only, not backups or images.
+pub fn isRecentDocument(path: []const u8) bool {
+    const ext = allowedExtension(path) orelse return false;
+    return std.mem.eql(u8, ext, ".sgf");
+}
+
 pub fn allowedExtension(name: []const u8) ?[]const u8 {
     var buf: [8]u8 = undefined;
     const ext = extensionOf(name, &buf);
@@ -355,4 +363,12 @@ test "a completed save name never replaces a file nobody was asked about" {
     // returned as it is, and the shell does not call this at all.
     const full = try std.fmt.bufPrint(&typed_buf, "{s}{c}game.sgf", .{ dir, sep });
     try testing.expectEqualStrings(full, fixSavePath(full, ".sgf", &fixed_buf).?);
+}
+
+test "only game records go on the recent documents" {
+    try std.testing.expect(isRecentDocument("/Users/a/game.sgf"));
+    try std.testing.expect(isRecentDocument("C:\\games\\Honinbo.SGF"));
+    try std.testing.expect(!isRecentDocument("/Users/a/backup.json"));
+    try std.testing.expect(!isRecentDocument("/Users/a/board.png"));
+    try std.testing.expect(!isRecentDocument("/Users/a/notes.txt"));
 }

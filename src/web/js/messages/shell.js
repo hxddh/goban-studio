@@ -51,6 +51,7 @@ export const SHELL = {
 
   "list.comma": m("、", ", ", ", ", "、"),
 
+  "menu.app": m("菜单", "Menu", "메뉴", "メニュー"),
   "menu.game": m("对局", "Game", "대국", "対局"),
   "menu.view": m("显示", "View", "보기", "表示"),
   "menu.go": m("前往", "Go", "이동", "移動"),
@@ -159,6 +160,15 @@ export const SHELL = {
     "완전 오프라인: 계정도 추적도 없습니다. ‘업데이트 확인’이나 ‘다운로드’를 누를 때만 인터넷에 연결합니다.",
     "完全オフライン：アカウントも追跡もありません。「アップデートを確認」か「ダウンロード」を押したときだけ通信します。",
   ),
+  "settings.feedback": m("问题与建议", "Problems and ideas", "문제와 제안", "問題と提案"),
+  "settings.feedbackHelp": m(
+    "哪里卡住了、哪里不对，或者想要什么，都可以在 GitHub 上告诉我们。会在浏览器中打开，应用不会发送任何东西。",
+    "Tell us on GitHub where you got stuck, what looks wrong or what you'd like. It opens in your browser; the app sends nothing itself.",
+    "막힌 곳, 이상한 점, 바라는 점을 GitHub에서 알려 주세요. 브라우저에서 열리며, 앱은 아무것도 보내지 않습니다.",
+    "つまずいた所、おかしな所、欲しい機能を GitHub で教えてください。ブラウザーで開きます。アプリからは何も送信しません。",
+  ),
+  "settings.feedbackOpen": m("打开问题页", "Open the issue page", "이슈 페이지 열기", "Issue ページを開く"),
+  "settings.feedbackFailed": m("无法打开浏览器。地址是 {0}", "The browser couldn't be opened. The address is {0}", "브라우저를 열 수 없습니다. 주소: {0}", "ブラウザーを開けませんでした。アドレス：{0}"),
   "settings.licenses": m("开源许可", "Licences", "라이선스", "ライセンス"),
   "settings.clearData": m("清除所有数据", "Erase all data", "모든 데이터 지우기", "すべてのデータを消去"),
   "settings.clearConfirm": m("清除所有数据？", "Erase all data?", "모든 데이터를 지울까요?", "すべてのデータを消去しますか？"),

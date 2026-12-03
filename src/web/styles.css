@@ -235,6 +235,7 @@ kbd { font: 500 11px/1 var(--font); padding: 3px var(--s-15); border-radius: var
 .app.focus { grid-template-columns: minmax(0, 1fr); }
 .sidebar { display: flex; flex-direction: column; background: var(--sidebar); border-right: 1px solid var(--line); min-height: 0; }
 .sb-top { height: var(--tb); flex: none; display: flex; align-items: center; padding: 0 var(--s-4); }
+.sb-menu { margin-left: auto; }
 .sb-brand { display: flex; align-items: center; gap: var(--s-2); font: 600 13px/1 var(--font); color: var(--text); }
 :root[data-native-chrome="inset"] .sb-brand { display: none; }
 .sb-mark { display: block; flex: none; }
@@ -323,6 +324,7 @@ kbd { font: 500 11px/1 var(--font); padding: 3px var(--s-15); border-radius: var
   border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font: 500 13px/1 var(--font); cursor: pointer; white-space: nowrap;
   transition: background var(--dur-1), border-color var(--dur-1), opacity var(--dur-1), transform var(--dur-1);
 }
+a.btn { text-decoration: none; }
 .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--surface) 92%, var(--text)); }
 .btn:active:not(:disabled) { transform: scale(0.98); }
 .btn:disabled { opacity: 0.4; cursor: default; }
@@ -479,6 +481,7 @@ button.group-row:hover { background: var(--fill); }
 }
 /* Opened upwards when the window has no room below (parts.jsx MoreMenu); scrolls when it fits neither way. */
 .menu.up { top: auto; bottom: calc(100% + 4px); }
+.menu.left { right: auto; left: 0; }
 .menu[style*="max-height"] { overflow-y: auto; }
 .menu button {
   display: flex; align-items: center; gap: var(--s-25); width: 100%; height: 30px; padding: 0 var(--s-25); border: 0; border-radius: var(--r-1);
@@ -1074,6 +1077,8 @@ li.progress-row { padding-right: calc(var(--s-4) * 2 + 14px); }
 .lang-grid button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-raised); }
 :root[data-theme="dark"] .lang-grid button.on { background: var(--fill-2); }
 .about { display: flex; flex-direction: column; gap: var(--s-1); }
+.feedback-row { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-2); }
+.feedback-row p { flex: 1; min-width: 0; margin: 0; }
 .shortcuts { display: grid; grid-template-columns: 10em 1fr; gap: var(--s-2) var(--s-4); margin: 0; align-items: center; }
 .shortcuts dd { margin: 0; color: var(--text-2); }
 /* Settings as a two-pane window — a source list of panes, one pane shown. */
@@ -1243,4 +1248,14 @@ li.progress-row { padding-right: calc(var(--s-4) * 2 + 14px); }
   .menu, .sheet, .card, .toast, .error-card, .task-notice { border: 1px solid CanvasText; }
   .toast-action, .dismiss-btn { border: 1px solid ButtonText; }
   .board-frame { outline: 1px solid CanvasText; }
+  /* The stones beside the players' names and in the move list: their fill is a background, which the system drops. */
+  /* A switch is drawn with backgrounds: in system colours, an outlined track whose knob fills when on. */
+  .switch input, .switch input::after { forced-color-adjust: none; box-shadow: none; }
+  .switch input, .switch input:checked { background: Canvas; outline: 1px solid ButtonText; outline-offset: -1px; }
+  .switch input::after { background: ButtonText; }
+  .switch input:checked { background: Highlight; outline-color: Highlight; }
+  .switch input:checked::after { background: HighlightText; }
+  .stone { forced-color-adjust: none; box-shadow: none; }
+  .stone.b, .move-grid .stone.b { background: CanvasText; box-shadow: none; }
+  .stone.w, .move-grid .stone.w { background: Canvas; box-shadow: none; outline: 1.5px solid CanvasText; outline-offset: -1.5px; }
 }

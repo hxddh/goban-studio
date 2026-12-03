@@ -9,6 +9,7 @@ const bridge_update = @import("bridge_update.zig");
 const lifecycle = @import("lifecycle.zig");
 const shell = @import("shell.zig");
 const files_mod = @import("files.zig");
+const bridge_files = @import("bridge_files.zig");
 const App = shell.App;
 
 /// OS "open with" / document-open events. The page subscribes to the
@@ -91,6 +92,7 @@ pub fn appendOpenPath(self: *App, buf: []u8, n: *usize, count: *usize, path: []c
         return false;
     }
     _ = self.grants.grant(path, .read, false);
+    bridge_files.noteRecent(self, path);
     count.* += 1;
     return true;
 }
@@ -107,7 +109,10 @@ pub fn onEvent(context: *anyopaque, runtime: *native_sdk.Runtime, event: native_
         .files_dropped => |drop| {
             // At most one batch, as from the open dialog: the page imports
             // the same first max_open_batch paths (library-ctl.js).
-            for (drop.paths[0..@min(drop.paths.len, files_mod.max_open_batch)]) |path| _ = self.grants.grant(path, .read, false);
+            for (drop.paths[0..@min(drop.paths.len, files_mod.max_open_batch)]) |path| {
+                _ = self.grants.grant(path, .read, false);
+                bridge_files.noteRecent(self, path);
+            }
         },
         // A KataGo worker result or partial report is waiting (the worker
         // nudged the loop through PlatformServices.wake), or the fallback

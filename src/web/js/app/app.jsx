@@ -14,12 +14,13 @@ import * as Host from "../host.js";
 import { hasNative, normalizePaths, onDropFiles, onOpenFiles, setupChrome, takeOpenFiles } from "../host.js";
 import { AREA_SLICES, state, subscribe, update, useAppState, useSlice } from "./store.js";
 import { CrashProbe, ErrorBoundary, TaskNotice, Toasts, crashRender, installErrorHandlers } from "./feedback.jsx";
-import { matchShortcut, menuKey } from "./shortcuts.js";
+import { keyText, matchShortcut, menuKey, shortcutFor } from "./shortcuts.js";
 import { expose, renderCounter, testHandles } from "./debug.js";
 import { store } from "../data/store.js";
 import * as C from "./controller.js";
 import * as S from "../solver.js";
 import { Sidebar, isFocus } from "./chrome.jsx";
+import { MOD, SHIFT, isMac } from "./parts.jsx";
 import { PlayView } from "./play.jsx";
 import { ReviewView } from "./review.jsx";
 import { PracticeView } from "./practice.jsx";
@@ -94,7 +95,7 @@ function Shell({ s }) {
   return (
     <div class={`app ${focus ? "focus" : ""}`} data-space={s.space}>
       {/* Onboarding covers the app: what is under it can be neither focused nor read. */}
-      {!focus && <Sidebar inert={covered} />}
+      {!focus && <Sidebar inert={covered} menu={pageMenu() ? pageMenuItems : null} />}
       <main class="main" id="main" inert={covered || undefined}>
         {s.storeProblem && <ReadOnlyBanner />}
         <TaskNotice />
@@ -229,6 +230,37 @@ function menuSpec() {
       ],
     },
   ];
+}
+
+/**
+ * The same menus as one list for the page (Windows, which has no menu bar:
+ * chrome.jsx AppMenu): the native spec with its commands run here, its
+ * shortcuts written as the platform writes them, and a rule between menus.
+ */
+function pageMenuItems() {
+  const items = [];
+  for (const menu of menuSpec()) {
+    if (items.length) items.push("-");
+    for (const it of /** @type {any[]} */ (menu.items)) {
+      if (it.separator) {
+        if (items.length && items[items.length - 1] !== "-") items.push("-");
+        continue;
+      }
+      const sc = shortcutFor(it.command);
+      items.push({
+        label: it.label,
+        onClick: () => runCommand(it.command),
+        kbd: sc ? keyText(sc, MOD, SHIFT) : undefined,
+        toggle: it.checked === undefined ? undefined : !!it.checked,
+      });
+    }
+  }
+  return items;
+}
+
+/** The page shows the menus itself where the window has no menu bar: the packaged app on Windows. */
+function pageMenu() {
+  return hasNative() && !isMac;
 }
 
 function installMenus() {
@@ -405,4 +437,4 @@ export async function start() {
   });
 }
 
-export { COMMANDS, menuSpec };
+export { COMMANDS, menuSpec, pageMenuItems };

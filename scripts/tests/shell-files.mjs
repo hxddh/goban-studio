@@ -5,7 +5,7 @@
  * The fake host keeps the same rules as store.zig writePath / readPath.
  */
 import { test, assert, bundle, fs, path, root } from "./helpers.mjs";
-import { FILE_CHUNK_BYTES, installFlushHook, openFileDialog, readFileChunks, revealDataDir, saveFileDialog, writeFileChunks } from "../../src/web/js/host.js";
+import { FEEDBACK_URL, FILE_CHUNK_BYTES, installFlushHook, openFeedback, openFileDialog, readFileChunks, revealDataDir, saveFileDialog, writeFileChunks } from "../../src/web/js/host.js";
 import { INSTALL_ERRORS, installFallsBack, installMessageKey, interpretInstallStatus } from "../../src/web/js/update.js";
 import * as Sign from "../signing-notes.mjs";
 import { ENGINE_FILES, INSTALL_FILES, NET_FILES, SHELL_FILES, shellSource } from "../shell-source.mjs";
@@ -360,4 +360,18 @@ await test("shell files: the page reaches the shell only through studio.*; the S
   walk(path.join(root, "src/web/js"));
   const uses = files.filter((f) => /zero\.(window|webview|view|commands?|platform)\b|native-sdk\.(window|webview|view|command|platform)\./.test(fs.readFileSync(f, "utf8")));
   assert.deepEqual(uses.map((f) => path.relative(root, f)), [], "nothing in the page calls them");
+});
+
+await test("shell files: the issue page is opened by the host, which holds the only address", async () => {
+  const calls = [];
+  assert.equal(await openFeedback(async (command, payload) => (calls.push({ command, payload }), { ok: true })), true);
+  assert.deepEqual(calls, [{ command: "studio.openFeedback", payload: {} }]);
+  assert.equal(await openFeedback(async () => ({ ok: false })), false);
+  assert.equal(await openFeedback(async () => {
+    throw new Error("unknown command studio.openFeedback");
+  }), false);
+  // The page's copy of the address (shown when the browser cannot be opened) is the host's.
+  const zig = fs.readFileSync(new URL("../../src/bridge_files.zig", import.meta.url), "utf8");
+  assert.ok(zig.includes(`pub const feedback_url = "${FEEDBACK_URL}";`));
+  assert.match(zig, /openFixedPage\(self, feedback_url, output\)/);
 });

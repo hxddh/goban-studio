@@ -248,6 +248,25 @@ export async function revealDataDir(call = invoke) {
   }
 }
 
+/** The project's issue page (Settings → About); the host opens only this address. */
+export const FEEDBACK_URL = "https://github.com/hxddh/goban-studio/issues";
+
+/**
+ * Open the issue page in the default browser (`studio.openFeedback`). The
+ * host holds the address, the page names none. Resolves true when the
+ * browser was asked to open it; false without a host, on an older host
+ * or when the system refused.
+ */
+export async function openFeedback(call = invoke) {
+  if (call === invoke && !hasNative()) return false;
+  try {
+    const reply = await call("studio.openFeedback", {});
+    return !!(reply && reply.ok === true);
+  } catch (_) {
+    return false;
+  }
+}
+
 export function onDropFiles(handler) {
   if (!hasNative() || typeof global.zero.on !== "function") return () => {};
   try {

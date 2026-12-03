@@ -11,6 +11,7 @@ const store_mod = @import("store.zig");
 const files_mod = @import("files.zig");
 const json = @import("json.zig");
 const shell = @import("shell.zig");
+const bridge_update = @import("bridge_update.zig");
 const App = shell.App;
 
 /// The payload of the two user-file commands.
@@ -115,6 +116,7 @@ pub fn openFileDialog(context: *anyopaque, invocation: native_sdk.bridge.Invocat
         // A file the app does not read (a .txt, say) is still returned, so
         // the page can say it could not import it; it is just not granted.
         _ = self.grants.grant(path, .read, false);
+        noteRecent(self, path);
         count += 1;
     }
     if (count == 0) return "null";
@@ -159,6 +161,28 @@ pub fn saveFileDialog(context: *anyopaque, invocation: native_sdk.bridge.Invocat
     var n: usize = 0;
     if (!json.appendString(output, &n, path)) return error.HandlerFailed;
     return output[0..n];
+}
+
+/// A game record the user opened goes on the system's recent documents
+/// (files.zig isRecentDocument). Best effort: a platform without the
+/// service, or one that refuses, changes nothing.
+pub fn noteRecent(self: *App, path: []const u8) void {
+    if (!files_mod.isRecentDocument(path)) return;
+    const runtime = self.runtime orelse return;
+    runtime.options.platform.services.addRecentDocument(path) catch {};
+}
+
+/// The project's issue page, the only address `studio.openFeedback` opens.
+pub const feedback_url = "https://github.com/hxddh/goban-studio/issues";
+
+/// `studio.openFeedback` {}: open the issue page in the default browser
+/// (Settings → About). The address is fixed here; the page names none, so
+/// the shell's rule that the page never opens a link of its own still
+/// holds. Replies `{ok}`.
+pub fn openFeedback(context: *anyopaque, invocation: native_sdk.bridge.Invocation, output: []u8) anyerror![]const u8 {
+    _ = invocation;
+    const self: *App = @ptrCast(@alignCast(context));
+    return bridge_update.openFixedPage(self, feedback_url, output);
 }
 
 /// `studio.revealDataDir` {}: show the folder that holds the player's

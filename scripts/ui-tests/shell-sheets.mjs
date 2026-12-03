@@ -40,7 +40,8 @@ const SETTINGS_PANES_TESTED = {
   you: { ".level-row .level-now": 1, "[data-change-level]": 1, ".segmented.daily-size button": 3 },
   engines: { ".model-row": 2 },
   data: { ".btn": 4, "[data-reveal]": 1, ".btn.danger": 1 },
-  about: { ".about": 1, ".update-row .btn": 1, ".switch": 1, ".btn.ghost": 1 },
+  // Ghost buttons: the issue page (a link in the browser, a button in the app) and Shortcuts.
+  about: { ".about": 1, ".update-row .btn": 1, ".switch": 1, ".btn.ghost": 2 },
 };
 /** Every menu this file opens: the id it is given in the source → its items, in order. */
 const MENUS_TESTED = {
@@ -51,6 +52,8 @@ const MENUS_TESTED = {
   '"unf-" + g.id': ["Look at it", "Export SGF", "Delete"],
   '"lib-import"': ["Choose files…", "Paste SGF"],
   '"review-result"': ["Count again"],
+  // The sidebar's Menu (Windows, no menu bar): opened in shell-data.mjs with a host.
+  '"app-menu"': ["New game", "Import SGF", "Export SGF"],
 };
 
 /** A file of `n` small games, as one SGF text. */

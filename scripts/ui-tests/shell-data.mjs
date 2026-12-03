@@ -205,6 +205,47 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.close();
   });
 
+  await check("shell data: on Windows (no menu bar) the sidebar's Menu holds the menus, with Windows shortcuts and settings checked; About opens the issue page through the host", async () => {
+    const page = await fresh();
+    await page.context().addInitScript(failingExportHost);
+    await page.context().addInitScript(() => {
+      window.__feedback = 0;
+      const invoke = window.zero.invoke;
+      window.zero.invoke = async (command, p) => {
+        if (command === "studio.openFeedback") return (window.__feedback++, { ok: true });
+        return invoke(command, p);
+      };
+    });
+    await onboard(page, 1);
+    const button = page.locator(".sidebar .sb-menu [aria-haspopup=menu]");
+    assert((await button.getAttribute("aria-label")) === "Menu", "the button says what it is");
+    await button.click();
+    const menu = page.locator(".sidebar .menu");
+    await menu.waitFor();
+    const text = await menu.textContent();
+    assert(text.includes("New game") && text.includes("Ctrl+N") && text.includes("Check for updates"), text);
+    assert(!text.includes("⌘"), "Windows shortcuts");
+    // A setting is a checkbox item; choosing it turns it on and closes the menu.
+    const coords = menu.locator("[role=menuitemcheckbox]", { hasText: "Coordinates" });
+    const before = await page.evaluate(() => !!window.__state.settings.coords);
+    assert((await coords.getAttribute("aria-checked")) === String(before), "checked as set");
+    await coords.click();
+    await page.waitForFunction((b) => !!window.__state.settings.coords !== b, before);
+    assert((await page.locator(".sidebar .menu").count()) === 0, "closed after a choice");
+    // Keyboard: the menu opens on the first item and Esc gives the focus back.
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.activeElement?.closest?.(".sidebar .menu"));
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-haspopup") === "menu" && !document.querySelector(".sidebar .menu"));
+    // Settings → About → Problems and ideas: the host is asked, the page names no address.
+    await page.keyboard.press("Control+,");
+    await page.click(".settings-nav button:has-text('About')");
+    await page.click("button:has-text('Open the issue page')");
+    await page.waitForFunction(() => window.__feedback === 1);
+    await page.close();
+  });
+
   await check("shell data: the packaged page without its bridge is an error screen with Retry, and touches no browser storage", async () => {
     const page = await fresh();
     // The page as WebView2 serves it (https://native-sdk-app.localhost), with no window.zero.
