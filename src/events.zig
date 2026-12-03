@@ -109,7 +109,10 @@ pub fn onEvent(context: *anyopaque, runtime: *native_sdk.Runtime, event: native_
         .files_dropped => |drop| {
             // At most one batch, as from the open dialog: the page imports
             // the same first max_open_batch paths (library-ctl.js).
-            for (drop.paths[0..@min(drop.paths.len, files_mod.max_open_batch)]) |path| _ = self.grants.grant(path, .read, false);
+            for (drop.paths[0..@min(drop.paths.len, files_mod.max_open_batch)]) |path| {
+                _ = self.grants.grant(path, .read, false);
+                bridge_files.noteRecent(self, path);
+            }
         },
         // A KataGo worker result or partial report is waiting (the worker
         // nudged the loop through PlatformServices.wake), or the fallback

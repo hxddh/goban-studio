@@ -275,17 +275,16 @@ function AboutPane() {
           <span class="fine">{t("settings.offline")}</span>
           <span class="fine">{t("common.labelValue", [t("settings.licenses"), "Goban Studio (MIT) · KataGo (MIT) · KataGo networks (CC0; downloads: KataGo Neural Network License) · Moka (MIT) · @sabaki/go-board (MIT) · Preact (MIT)"])}</span>
         </p>
-      </section>
-      <section class="settings-group">
-        <h3>{t("settings.feedback")}</h3>
-        <p class="fine">{t("settings.feedbackHelp")}</p>
-        <div class="actions">
+        <div class="feedback-row">
+          <p class="fine">
+            <strong>{t("settings.feedback")}</strong> {t("settings.feedbackHelp")}
+          </p>
           {hasNative() ? (
-            <Button kind="ghost" icon="share" onClick={sendFeedback}>
+            <Button kind="ghost" size="sm" icon="share" onClick={sendFeedback}>
               {t("settings.feedbackOpen")}
             </Button>
           ) : (
-            <a class="btn ghost" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
+            <a class="btn ghost sm" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
               {t("settings.feedbackOpen")}
             </a>
           )}

@@ -254,3 +254,21 @@
 - Playwright 发布说明：https://playwright.dev/docs/release-notes
 - esbuild 变更记录：https://github.com/evanw/esbuild/blob/main/CHANGELOG.md
 - 原生 SDK：`node_modules/@native-sdk/cli`（0.11.1）；`npm pack @native-sdk/cli@0.20.0-next.5`
+
+---
+
+## 附录：v18.4 做了什么（2026-12-03）
+
+| # | 结论 | 说明 |
+| --- | --- | --- |
+| F1 反馈入口 | 已做 | 设置 → 关于 →“问题与建议”：`studio.openFeedback` 打开固定的 Issue 页面（与 `studio.openReleasePage` 共用打开逻辑和浏览器回退），页面不能指定地址 |
+| 依赖补丁 | 已做 | eslint 10.16.0、globals 17.15.0、playwright 1.65.2；`getByRole` 相关的界面检查全部通过 |
+| 最近打开的文件 | 已做 | 从对话框、Finder/资源管理器、双击或拖放打开的 `.sgf` 进入系统的最近文档（Dock、跳转列表）。在原生代码里直接调用 SDK 的平台服务，页面的窗口接口仍然关闭（N8 不变） |
+| 强网络换代 | **不换** | 在本机（4 核，Eigen AVX2，4 线程，每步 200 次访问）测速：b18c384nbt 每秒 14.5 次访问；`kata1-tf2-b10c384` 用了 b18 六倍以上的 CPU 时间仍没跑完 10 个局面。同样时间里分析会更弱，所以 CPU 版不换。Metal 版是否合适，要有 Mac 的人测（H1） |
+| Popover、`@starting-style` | 不做 | 菜单的进场动画用关键帧已经在 Safari 16 上生效；菜单关闭时直接卸载，用不到退场动画。Popover 进入顶层后，要保持菜单贴着按钮，需要锚点定位（Safari 26）或更多 JS，与“减少自制代码”相反 |
+| View Transitions | 已做（补全） | 切换页面的淡入淡出早已用上；补上对局结束、棋盘变成复盘的那一刻。只在完整动态效果下 |
+| 无障碍视觉基线 | 已做 | 新增“强制颜色”（Windows 高对比度）下 6 个页面的基线，并修掉它发现的两个问题：玩家名旁和手顺里的棋子点消失；设置里的开关看不见。“减少动态效果”对静态截图没有差别，不加基线 |
+| WebP 基线 | 不做 | 基线比较用 pngjs + pixelmatch；换 WebP 要多一个解码依赖，收益只是仓库体积 |
+| Windows 菜单按钮 | 已做 | 侧栏顶部的“菜单”：与 macOS 菜单栏同一份定义（`app.jsx` 的 `pageMenuItems`），显示 Ctrl 快捷键，开关项是 `menuitemcheckbox` |
+| 按一方设置 `allowMoves` | 不做（评估有误） | 应用的练习题由自带的解题器判定，“从这里再试一次”分析的就是该下的一方，没有需要限制候选点的地方。§3.4 里的建议是错的 |
+| Preact signals | 不做 | store 已经按“切片”只重渲用到的组件（`updateSlice`、`follow`），`play-perf` 的预算一直通过，没有可测的收益 |
