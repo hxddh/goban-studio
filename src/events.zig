@@ -9,6 +9,7 @@ const bridge_update = @import("bridge_update.zig");
 const lifecycle = @import("lifecycle.zig");
 const shell = @import("shell.zig");
 const files_mod = @import("files.zig");
+const bridge_files = @import("bridge_files.zig");
 const App = shell.App;
 
 /// OS "open with" / document-open events. The page subscribes to the
@@ -91,6 +92,7 @@ pub fn appendOpenPath(self: *App, buf: []u8, n: *usize, count: *usize, path: []c
         return false;
     }
     _ = self.grants.grant(path, .read, false);
+    bridge_files.noteRecent(self, path);
     count.* += 1;
     return true;
 }

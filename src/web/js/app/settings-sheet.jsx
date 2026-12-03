@@ -5,11 +5,11 @@
 import { useEffect, useState } from "preact/hooks";
 import { RULESETS, rulesetById } from "../rules.js";
 import { LANG_IDS, LANG_NAMES, t, tn } from "../i18n.js";
-import { hasNative } from "../host.js";
+import { FEEDBACK_URL, hasNative, openFeedback } from "../host.js";
 import { APP_VERSION } from "../version.js";
 import * as U from "../update.js";
 import * as Models from "../models.js";
-import { state } from "./store.js";
+import { state, toast } from "./store.js";
 import * as C from "./controller.js";
 import { estimateLabel, rankText } from "./estimate-label.js";
 import { Button, Icon, Segmented, Switch } from "./parts.jsx";
@@ -259,6 +259,11 @@ function DataPane() {
   );
 }
 
+/** About → Problems and ideas: the host opens the issue page; if it cannot, the address is shown to copy. */
+async function sendFeedback() {
+  if (!(await openFeedback())) toast(t("settings.feedbackFailed", [FEEDBACK_URL]), "warning");
+}
+
 function AboutPane() {
   const s = state.settings;
   return (
@@ -270,6 +275,21 @@ function AboutPane() {
           <span class="fine">{t("settings.offline")}</span>
           <span class="fine">{t("common.labelValue", [t("settings.licenses"), "Goban Studio (MIT) · KataGo (MIT) · KataGo networks (CC0; downloads: KataGo Neural Network License) · Moka (MIT) · @sabaki/go-board (MIT) · Preact (MIT)"])}</span>
         </p>
+      </section>
+      <section class="settings-group">
+        <h3>{t("settings.feedback")}</h3>
+        <p class="fine">{t("settings.feedbackHelp")}</p>
+        <div class="actions">
+          {hasNative() ? (
+            <Button kind="ghost" icon="share" onClick={sendFeedback}>
+              {t("settings.feedbackOpen")}
+            </Button>
+          ) : (
+            <a class="btn ghost" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
+              {t("settings.feedbackOpen")}
+            </a>
+          )}
+        </div>
       </section>
       <section class="settings-group">
         <h3>{t("settings.updatesGroup")}</h3>

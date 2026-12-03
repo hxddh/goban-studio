@@ -323,6 +323,7 @@ kbd { font: 500 11px/1 var(--font); padding: 3px var(--s-15); border-radius: var
   border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font: 500 13px/1 var(--font); cursor: pointer; white-space: nowrap;
   transition: background var(--dur-1), border-color var(--dur-1), opacity var(--dur-1), transform var(--dur-1);
 }
+a.btn { text-decoration: none; }
 .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--surface) 92%, var(--text)); }
 .btn:active:not(:disabled) { transform: scale(0.98); }
 .btn:disabled { opacity: 0.4; cursor: default; }

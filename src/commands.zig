@@ -35,6 +35,7 @@ pub const sync_commands = [_]SyncCommand{
     .{ .name = "studio.readTextFile", .invoke = bridge_files.readTextFile },
     .{ .name = "studio.takeOpenFiles", .invoke = bridge_files.takeOpenFiles },
     .{ .name = "studio.revealDataDir", .invoke = bridge_files.revealDataDir },
+    .{ .name = "studio.openFeedback", .invoke = bridge_files.openFeedback },
     // Window chrome and menus.
     .{ .name = "studio.windowDrag", .invoke = bridge_window.windowDrag },
     .{ .name = "studio.windowChrome", .invoke = bridge_window.windowChrome },
