@@ -1246,4 +1246,14 @@ li.progress-row { padding-right: calc(var(--s-4) * 2 + 14px); }
   .menu, .sheet, .card, .toast, .error-card, .task-notice { border: 1px solid CanvasText; }
   .toast-action, .dismiss-btn { border: 1px solid ButtonText; }
   .board-frame { outline: 1px solid CanvasText; }
+  /* The stones beside the players' names and in the move list: their fill is a background, which the system drops. */
+  /* A switch is drawn with backgrounds: in system colours, an outlined track whose knob fills when on. */
+  .switch input, .switch input::after { forced-color-adjust: none; box-shadow: none; }
+  .switch input, .switch input:checked { background: Canvas; outline: 1px solid ButtonText; outline-offset: -1px; }
+  .switch input::after { background: ButtonText; }
+  .switch input:checked { background: Highlight; outline-color: Highlight; }
+  .switch input:checked::after { background: HighlightText; }
+  .stone { forced-color-adjust: none; box-shadow: none; }
+  .stone.b, .move-grid .stone.b { background: CanvasText; box-shadow: none; }
+  .stone.w, .move-grid .stone.w { background: Canvas; box-shadow: none; outline: 1.5px solid CanvasText; outline-offset: -1.5px; }
 }
