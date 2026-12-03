@@ -11,6 +11,7 @@ const store_mod = @import("store.zig");
 const files_mod = @import("files.zig");
 const json = @import("json.zig");
 const shell = @import("shell.zig");
+const bridge_update = @import("bridge_update.zig");
 const App = shell.App;
 
 /// The payload of the two user-file commands.
@@ -180,11 +181,8 @@ pub const feedback_url = "https://github.com/hxddh/goban-studio/issues";
 /// holds. Replies `{ok}`.
 pub fn openFeedback(context: *anyopaque, invocation: native_sdk.bridge.Invocation, output: []u8) anyerror![]const u8 {
     _ = invocation;
-    _ = output;
     const self: *App = @ptrCast(@alignCast(context));
-    const runtime = self.runtime orelse return "{\"ok\":false}";
-    runtime.options.platform.services.openExternalUrl(feedback_url) catch return "{\"ok\":false}";
-    return "{\"ok\":true}";
+    return bridge_update.openFixedPage(self, feedback_url, output);
 }
 
 /// `studio.revealDataDir` {}: show the folder that holds the player's

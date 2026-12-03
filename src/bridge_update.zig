@@ -98,7 +98,13 @@ pub fn drainUpdate(self: *App) void {
 pub fn openReleasePage(context: *anyopaque, invocation: native_sdk.bridge.Invocation, output: []u8) anyerror![]const u8 {
     _ = invocation;
     const self: *App = @ptrCast(@alignCast(context));
-    const url = update_mod.releases_page_url;
+    return openFixedPage(self, update_mod.releases_page_url, output);
+}
+
+/// Open one of the app's fixed addresses in the system browser (the
+/// platform's open-URL service, else `spawnBrowser`) and reply `{ok}`.
+/// Callers pass a constant; nothing the page sends reaches `url`.
+pub fn openFixedPage(self: *App, comptime url: []const u8, output: []u8) anyerror![]const u8 {
     var opened = false;
     if (self.runtime) |runtime| {
         if (runtime.options.platform.services.openExternalUrl(url)) |_| {

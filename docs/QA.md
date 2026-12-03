@@ -276,11 +276,12 @@ marked *by hand* is in "What people have not verified" below.
 | KataGo (`studio.katago*`, `studio.katagoHumanPolicy`) | Metal or Eigen on macOS, AVX2 or plain on Windows, and the fallback | self-test (analysis, handicap move, async, stream, incremental, cancel); *by hand*: speed and fallback on real machines |
 | Optional networks (`studio.model*`) | download, resume, verify, remove | self-test with `GOBAN_SELFTEST_MODELS` |
 | Updates (`studio.updateStatus/Download/Cancel/Apply`, `studio.checkUpdate`) | swap and rollback per platform | updater tests in the release builds; update probe |
-| The native menu bar (`studio.setMenus`) | macOS only; Windows has none | self-test `menus` |
+| The native menu bar (`studio.setMenus`) | macOS only; on Windows the same menus sit behind the sidebar's Menu button | self-test `menus`; UI test of the page's menu |
 | Window chrome, theme and drag (`studio.windowChrome/Theme/Drag`) | macOS title bar, Windows frame | screenshot tour (looked at, not asserted); *by hand*: the title bar following light and dark |
 | Open and save dialogs (`studio.openFileDialog`, `studio.saveFileDialog`), reading and writing a chosen file | system dialogs | Zig tests of the file commands; *by hand*: a dialog cannot be driven on CI |
 | Opening a `.sgf` from the system (`studio.takeOpenFiles`, single instance) | Finder and Explorer hand-over | Zig tests; *by hand* |
-| Show data folder (`studio.revealDataDir`), release page (`studio.openReleasePage`) | Finder / Explorer, the default browser | Zig tests; *by hand* |
+| Show data folder (`studio.revealDataDir`), release page (`studio.openReleasePage`), issue page (`studio.openFeedback`) | Finder / Explorer, the default browser | Zig tests; *by hand* |
+| Recent documents (an opened `.sgf`) | the Dock and File menu on macOS, the jump list on Windows | Zig test of which files go there; *by hand* |
 | Paste SGF (`navigator.clipboard.readText`) | WebView permission prompts | *by hand* |
 | Sound (`AudioContext`) | WebView autoplay rules | self-test `localFiles` reads a sound; *by hand*: hearing it |
 | Light and dark (`matchMedia`) | follows the system | screenshot tour; *by hand* |

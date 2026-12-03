@@ -373,5 +373,5 @@ await test("shell files: the issue page is opened by the host, which holds the o
   // The page's copy of the address (shown when the browser cannot be opened) is the host's.
   const zig = fs.readFileSync(new URL("../../src/bridge_files.zig", import.meta.url), "utf8");
   assert.ok(zig.includes(`pub const feedback_url = "${FEEDBACK_URL}";`));
-  assert.match(zig, /openExternalUrl\(feedback_url\)/);
+  assert.match(zig, /openFixedPage\(self, feedback_url, output\)/);
 });
