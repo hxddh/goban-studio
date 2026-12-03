@@ -218,10 +218,13 @@ const MENU_MARGIN = 8;
  * A menu under a button: the "more" button of a row by default; with
  * `text`, a quiet button that says the choice in force (an order). An item
  * with `checked` (true or false) is one of a set of choices and shows a
- * check when it is the one.
- * @param {{ id: string, items: any[], label?: string, icon?: string, text?: any }} props
+ * check when it is the one; one with `toggle` (true or false) is a setting
+ * turned on or off, checked when on.
+ * With `left`, the menu lines up with the button's left edge (a button at
+ * the window's left, the sidebar's menu) instead of its right.
+ * @param {{ id: string, items: any[], label?: string, icon?: string, text?: any, left?: boolean }} props
  */
-export function MoreMenu({ id, items, label, icon = "more", text = null }) {
+export function MoreMenu({ id, items, label, icon = "more", text = null, left = false }) {
   const open = state.menu === id;
   const ref = useRef(null);
   useEffect(() => {
@@ -282,15 +285,15 @@ export function MoreMenu({ id, items, label, icon = "more", text = null }) {
         <IconButton icon={icon} label={label || t("common.more")} aria-haspopup="menu" aria-expanded={open} onClick={toggle} />
       )}
       {open && (
-        <div class="menu" role="menu">
+        <div class={`menu${left ? " left" : ""}`} role="menu">
           {items.filter(Boolean).map((it) =>
             it === "-" ? (
               <hr />
             ) : (
               <button
                 type="button"
-                role={it.checked === undefined ? "menuitem" : "menuitemradio"}
-                aria-checked={it.checked === undefined ? undefined : !!it.checked}
+                role={it.toggle !== undefined ? "menuitemcheckbox" : it.checked === undefined ? "menuitem" : "menuitemradio"}
+                aria-checked={it.toggle !== undefined ? !!it.toggle : it.checked === undefined ? undefined : !!it.checked}
                 class={it.danger ? "danger" : ""}
                 disabled={it.disabled}
                 onClick={() => {
@@ -301,7 +304,7 @@ export function MoreMenu({ id, items, label, icon = "more", text = null }) {
                   it.onClick();
                 }}
               >
-                {it.checked !== undefined && (it.checked ? <Icon name="check" size={16} /> : <span class="menu-blank" />)}
+                {(it.checked ?? it.toggle) !== undefined && (it.checked || it.toggle ? <Icon name="check" size={16} /> : <span class="menu-blank" />)}
                 {it.icon && <Icon name={it.icon} size={16} />}
                 <span>{it.label}</span>
                 {it.kbd && <kbd>{it.kbd}</kbd>}

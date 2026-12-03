@@ -99,10 +99,14 @@ function notify() {
   });
 }
 
-/** Which page is on screen: the place and its view (a lesson, a topic, the review…). */
+/**
+ * Which page is on screen: the place and its view (a lesson, a topic…),
+ * and whether a review is over the board, so a finished game turning into
+ * its review cross-fades like a new page.
+ */
 let shownPlace = "";
-function placeKey() {
-  return `${state.space}/${state[state.space]?.view || ""}`;
+export function placeKey(s = state) {
+  return `${s.space}/${s[s.space]?.view || ""}${s.review ? "/review" : ""}`;
 }
 function transitions() {
   return typeof document !== "undefined" && typeof document.startViewTransition === "function" && document.documentElement?.dataset?.motion === "full";

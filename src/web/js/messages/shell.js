@@ -51,6 +51,7 @@ export const SHELL = {
 
   "list.comma": m("、", ", ", ", ", "、"),
 
+  "menu.app": m("菜单", "Menu", "메뉴", "メニュー"),
   "menu.game": m("对局", "Game", "대국", "対局"),
   "menu.view": m("显示", "View", "보기", "表示"),
   "menu.go": m("前往", "Go", "이동", "移動"),

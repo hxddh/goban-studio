@@ -9,7 +9,7 @@ import { useEffect, useState } from "preact/hooks";
 import { t } from "../i18n.js";
 import { state } from "./store.js";
 import * as C from "./controller.js";
-import { Icon, IconButton, MOD } from "./parts.jsx";
+import { Icon, IconButton, MOD, MoreMenu } from "./parts.jsx";
 import { StatusChip } from "./status-chip.jsx";
 
 /** How each space looks in the sidebar; which spaces there are, and their order, is spaces.js SPACES (one list). */
@@ -73,7 +73,13 @@ export function NarrowFold({ label, children }) {
   );
 }
 
-export function Sidebar({ inert = false }) {
+/**
+ * The left column. `menu` (a function returning MoreMenu items) puts the
+ * app's menus behind a button at its top, for a window with no menu bar
+ * (the packaged app on Windows; app.jsx pageMenuItems).
+ * @param {{ inert?: boolean, menu?: (() => any[]) | null }} props
+ */
+export function Sidebar({ inert = false, menu = null }) {
   return (
     <nav class="sidebar" aria-label={t("nav.main")} inert={inert || undefined}>
       <div class="sb-top" data-drag>
@@ -81,6 +87,11 @@ export function Sidebar({ inert = false }) {
           <Mark size={18} />
           <span>Goban Studio</span>
         </span>
+        {menu && (
+          <div class="sb-menu">
+            <MoreMenu id="app-menu" items={menu()} label={t("menu.app")} icon="list" left />
+          </div>
+        )}
       </div>
       <ul class="sb-list">
         {SPACES.map((sp, i) => (
