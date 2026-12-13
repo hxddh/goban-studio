@@ -254,3 +254,16 @@ export function lose() {
   tone(330, 0.16, 0.05, "sine");
   tone(247, 0.22, 0.04, "sine", 0.11);
 }
+
+/** Quiet double tap when entering byo-yomi. */
+export function byoEnter() {
+  if (!context()) return;
+  tone(440, 0.06, 0.045, "triangle", 0);
+  tone(520, 0.07, 0.045, "triangle", 0.12);
+}
+
+/** Soft countdown tick in the final five seconds of a period. */
+export function byoTick(urgent = false) {
+  if (!context()) return;
+  tone(urgent ? 660 : 520, 0.045, urgent ? 0.05 : 0.035, "triangle");
+}

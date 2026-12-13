@@ -14,7 +14,7 @@ import { colorName } from "./game-view.js";
 import { countReady, resignStep, thinkTime } from "./feel.js";
 import { moveMade } from "./clock.js";
 import { hintReason, hintText, warningReason, warningText } from "./teach-why.js";
-import { gameOver, gameSignal, isComputerTurn, persistCurrent, playReviewing } from "./game-session.js";
+import { cacheEval, gameOver, gameSignal, isComputerTurn, persistCurrent, playReviewing } from "./game-session.js";
 import { moveLoss, teachingPause } from "../play/verdict.js";
 import { finishGame, startScoring, toggleDead } from "./game-end.js";
 
@@ -28,7 +28,7 @@ export function canPlayHere(x, y) {
 
 export function humanPlay(x, y) {
   const g = state.game;
-  if (!g || playReviewing()) return;
+  if (!g || playReviewing() || g.paused) return;
   if (g.scoring) return toggleDead(x, y);
   if (g.thinking || g.pending || g.game.phase !== "playing" || gameOver(g)) return;
   if (g.opponent === "ai" && g.game.turn !== g.humanColor) return;
@@ -45,6 +45,11 @@ export function humanPlay(x, y) {
     return;
   }
   g.ghost = null;
+  // Stop any stale pondering for the old position so the reply starts at once.
+  if (g.pondering) {
+    Engine.sched.cancelLanes(["live"]);
+    g.pondering = false;
+  }
   // A new move of the player's: what was taken back cannot be played again.
   g.redo = [];
   playOnGame(x, y, { human: true });
@@ -103,7 +108,7 @@ function afterMove({ human = false } = {}) {
  */
 export async function ponder() {
   const g = state.game;
-  if (!g || gameOver(g) || g.scoring || g.game.phase !== "playing" || playReviewing()) return;
+  if (!g || g.paused || gameOver(g) || g.scoring || g.game.phase !== "playing" || playReviewing()) return;
   if (!state.engine.available) return;
   const wants = teachingOn() || state.settings.showEval || g.opponent === "human";
   if (!wants) return;
@@ -117,6 +122,7 @@ export async function ponder() {
   if (state.game !== g || gen !== g.gen) return;
   g.pondering = false;
   if (!a || g.game.current !== node) return;
+  cacheEval(g, node, a);
   g.before = { nodeId: node.id, ...a };
   g.eval = a;
   checkProposal(a);
@@ -149,7 +155,7 @@ export const moveSources = {
 
 export async function maybeComputerMove({ afterHuman = false } = {}) {
   const g = state.game;
-  if (!g || g.thinking || !isComputerTurn() || playReviewing() || g.pending) return;
+  if (!g || g.paused || g.thinking || !isComputerTurn() || playReviewing() || g.pending) return;
   const gen = ++g.gen;
   g.thinking = true;
   g.engineFailed = false;
@@ -159,7 +165,7 @@ export async function maybeComputerMove({ afterHuman = false } = {}) {
   const node = g.game.current;
   let result = { move: null, analysis: null };
   try {
-    result = (await moveSources.decide(g.game, { rank: g.rank, impl: g.impl }, { signal: gameSignal(g), node })) || result;
+    result = (await moveSources.decide(g.game, { rank: g.rank, impl: g.impl, playStyle: g.playStyle }, { signal: gameSignal(g), node })) || result;
   } catch (_) {
     result = { move: null, analysis: null };
   }
@@ -170,7 +176,10 @@ export async function maybeComputerMove({ afterHuman = false } = {}) {
   if (!result.move && g.game.current === node) result = await offlineFallback(g, gen, result);
   if (!result || state.game !== g || gen !== g.gen) return;
   const a = result.analysis;
-  if (a) g.eval = a;
+  if (a) {
+    g.eval = a;
+    if (result.mode === "standard" || result.mode === "strong") cacheEval(g, node, a);
+  }
   if (result.mode) g.opponentMode = result.mode; // "human" | "strong" | "standard" | "offline"
   // What actually played (a standard level when an optional process
   // could not answer): its measured rank is shown, and the game is rated
@@ -192,7 +201,8 @@ export async function maybeComputerMove({ afterHuman = false } = {}) {
     const move = g.game.current.move;
     // One reason, from the two searches already made (no new search).
     const reason = warningReason({ signMapBefore: g.game.current.parent.board.signMap, move, mover: g.humanColor, loss, before: g.before, after: a });
-    g.pending = { loss: Math.round(loss * 2) / 2, move, best: best.pass ? null : { x: best.x, y: best.y }, result, reason };
+    const bestPv = best && !best.pass ? (best.pv?.length ? best.pv.slice(0, 5) : [{ x: best.x, y: best.y }]) : [];
+    g.pending = { loss: Math.round(loss * 2) / 2, move, best: best.pass ? null : { x: best.x, y: best.y }, bestPv, result, reason };
     announce(reason ? warningText(Math.round(loss), reason) : t("teach.warn", [Math.round(loss)]));
     updateSlice("game");
     return;

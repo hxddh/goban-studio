@@ -7,6 +7,7 @@ import { t } from "../i18n.js";
 import { state, update, toast, announce } from "./store.js";
 import { discardDraft, draftKeepable, gotoNode } from "./review-nav.js";
 import { attach, detach, inDraft, onMainLine, startLive } from "./review-position.js";
+import { stopReviewReply } from "./review-reply.js";
 import { edited, nodeOf, saveEdits } from "./review-analysis.js";
 
 /** Keep the line being tried: it becomes a variation of the record (and is saved with it). */
@@ -14,6 +15,8 @@ export function keepDraft() {
   const r = state.review;
   const d = r?.draft;
   if (!d || !draftKeepable(r)) return false;
+  stopReviewReply(r);
+  r.aiReply = false;
   r.draft = null;
   const index = d.from.children.indexOf(d.head);
   record(r, { kind: "keep", at: d.from, atRedo: d.head, undo: () => detach(r, d.from, d.head), redo: () => attach(d.from, d.head, index) });
@@ -67,16 +70,25 @@ function applyHistory(r, entry, dir) {
 /**
  * Undo the last edit of this review (⌘Z): a comment, a mark, marks
  * cleared, a variation kept, promoted or deleted, a stone of a free board.
- * While a line is being tried it takes back that line's last move.
+ * While a line is being tried it takes back that line's last move (with
+ * the AI's reply when AI reply is on).
  */
 export function reviewUndo() {
   const r = state.review;
   if (!r || r.trial || r.recount) return false;
   if (r.draft) {
+    stopReviewReply(r);
     const d = r.draft;
     const cur = r.game.current;
     if (cur === d.from || cur === d.head) return discardDraft();
-    detach(r, cur.parent, cur);
+    // When AI reply played the latest move, take back both the reply and the move before it.
+    if (r.aiReply && d.aiNodes?.has(cur) && cur.parent) {
+      const prev = cur.parent;
+      if (prev === d.head) return discardDraft();
+      detach(r, prev.parent, prev);
+    } else {
+      detach(r, cur.parent, cur);
+    }
     update();
     startLive();
     return true;

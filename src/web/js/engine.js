@@ -255,15 +255,16 @@ export { beginnerMove, humanMoveFromAnalysis, moveFromAnalysis, pickCandidate } 
 import { humanMoveFromAnalysis, moveFromAnalysis, toMove } from "./engine-pick.js";
 
 /** The human SL process's search request for a level (katago.js options). */
-export function humanRequest(human) {
+export function humanRequest(human, playStyle = "modern") {
   const style = human.style === "search" ? "search" : "raw";
-  return { engine: "human", profile: human.profile, humanStyle: style, visits: human.visits ?? HUMAN_VISITS };
+  const profile = playStyle === "classical" && /^rank_/.test(human.profile || "") ? "preaz_" + human.profile.slice(5) : human.profile;
+  return { engine: "human", profile, humanStyle: style, visits: human.visits ?? HUMAN_VISITS };
 }
 
 /**
  * The computer's move plus the search behind it, so the caller can judge
  * the position (teaching warnings, resignation, "shall we count?") and pace
- * its reply. `opponent` is `{ rank, impl }` (what the game was started
+ * its reply. `opponent` is `{ rank, impl, playStyle }` (what the game was started
  * with) or a bare rank. `analysis` is null when KataGo is not available.
  * `impl` names the implementation that chose the move, and `mode` its kind
  * ("human", "strong", "standard", or "offline" for the local fallback).
@@ -284,8 +285,9 @@ export async function decide(game, opponent, { signal, lane = "move", node = gam
   const inst = installed();
   let it = resolveOpponent(opponent, inst);
   const rank = opponent && typeof opponent === "object" && Number.isFinite(Number(opponent.rank)) ? Number(opponent.rank) : Number.isFinite(Number(opponent)) ? Number(opponent) : implLabel(it.id);
+  const playStyle = opponent && typeof opponent === "object" && opponent.playStyle === "classical" ? "classical" : "modern";
   if (it.kind === "human") {
-    const { analysis, cancelled, superseded } = await searchQ(game, { ...humanRequest(it.level.human), node, signal, lane });
+    const { analysis, cancelled, superseded } = await searchQ(game, { ...humanRequest(it.level.human, playStyle), node, signal, lane });
     if (cancelled) return { move: null, analysis: null, mode: "human", impl: it.id, cancelled, superseded };
     const move = analysis && humanMoveFromAnalysis(game, analysis, it.level.human);
     if (move) return { move, analysis, mode: "human", impl: it.id };

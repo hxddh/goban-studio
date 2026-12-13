@@ -23,30 +23,36 @@ const PRESETS = [
 
 export function NewGameSheet({ prefill }) {
   const s = state.settings;
+  const fromReview = !!prefill?.fromReview;
   const rec = C.recommendedGame();
   // The recommended board, like the opponent: the remembered one only with the suggestion off.
   const [size, setSize] = useState(prefill?.size || (s.autoStrength ? rec.size : s.boardSize || rec.size));
-  const [tc, setTc] = useState(s.timeControl || "none");
+  const [tc, setTc] = useState(fromReview ? "none" : s.timeControl || "none");
   const [opponent, setOpponent] = useState("ai");
-  const [color, setColor] = useState(BLACK);
+  const [color, setColor] = useState(prefill?.color ?? BLACK);
+  const [playStyle, setPlayStyle] = useState("modern");
   // One axis, the ranks of the ladder (opponents.js); each shows the
   // measured rank of what plays it with the networks installed.
+  const inst = installed();
   const ranks = currentLadder();
-  const startRank = nearest(prefill?.opponentRank ?? (s.autoStrength ? rec.opponentRank : s.opponentRank), installed()).rank;
+  const startRank = nearest(prefill?.opponentRank ?? (s.autoStrength ? rec.opponentRank : s.opponentRank), inst).rank;
   const [rankIdx, setRankIdx] = useState(Math.max(0, ranks.findIndex((e) => e.rank === startRank)));
   const choice = ranks[Math.min(rankIdx, ranks.length - 1)];
-  const suggested = opponent === "ai" ? suggestHandicap(rec.rank, choice.label, size) : 0;
+  const suggested = !fromReview && opponent === "ai" ? suggestHandicap(rec.rank, choice.label, size) : 0;
   const [advanced, setAdvanced] = useState(false);
   const [handicap, setHandicap] = useState(null);
   const [komi, setKomi] = useState(null);
   const [rules, setRules] = useState(prefill?.rules || C.defaultRules());
   const h = handicap ?? (color === BLACK ? suggested : 0);
   const k = komi ?? defaultKomi(rules, h);
+  const showStyle = opponent === "ai" && !!inst.human;
   const start = () =>
-    C.newGame({ size, opponent, color, opponentRank: opponent === "ai" ? choice.rank : undefined, handicap: h, komi: k, rules, timeControl: tc, rememberSize: true });
+    fromReview
+      ? C.playFromHere({ opponent, color, opponentRank: opponent === "ai" ? choice.rank : undefined, playStyle, timeControl: tc === "none" ? null : tc })
+      : C.newGame({ size, opponent, color, opponentRank: opponent === "ai" ? choice.rank : undefined, playStyle, handicap: h, komi: k, rules, timeControl: tc, rememberSize: true });
   return (
     <Modal
-      title={t("common.newGame")}
+      title={t(fromReview ? "review.playFromHere" : "common.newGame")}
       wide
       footer={
         <>
@@ -59,15 +65,17 @@ export function NewGameSheet({ prefill }) {
         </>
       }
     >
-      <div class="preset-row" role="radiogroup" aria-label={t("newGame.board")}>
-        {PRESETS.map((p) => (
-          <button type="button" role="radio" aria-checked={size === p.size} class={`preset ${size === p.size ? "on" : ""}`} onClick={() => setSize(p.size)}>
-            <MiniGrid size={p.size} />
-            <strong>{t("newGame.size", [p.size])}</strong>
-            <span>{t("newGame." + p.key)}</span>
-          </button>
-        ))}
-      </div>
+      {!fromReview && (
+        <div class="preset-row" role="radiogroup" aria-label={t("newGame.board")}>
+          {PRESETS.map((p) => (
+            <button type="button" role="radio" aria-checked={size === p.size} class={`preset ${size === p.size ? "on" : ""}`} onClick={() => setSize(p.size)}>
+              <MiniGrid size={p.size} />
+              <strong>{t("newGame.size", [p.size])}</strong>
+              <span>{t("newGame." + p.key)}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div class="form">
         <div class="row">
@@ -142,45 +150,69 @@ export function NewGameSheet({ prefill }) {
         {opponent === "ai" && choice.rank > 0 && <HumanHint />}
         {suggested > 0 && handicap == null && color === BLACK && <p class="note">{t("newGame.suggested", [suggested])}</p>}
 
-        <button type="button" class="disclosure" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
-          <Icon name={advanced ? "down" : "next"} size={14} /> {t("newGame.advanced")}
-          <span class="fine">
-            {t(rulesetById(rules).labelKey)} · {t("newGame.advancedSummary", [h || t("common.none"), formatPoints(k)])}
-          </span>
-        </button>
-        {advanced && (
+        {(!fromReview || showStyle) && (
           <>
-            <div class="row">
-              <span>{t("common.handicap")}</span>
-              <Stepper
-                label={t("common.handicap")}
-                value={h}
-                min={0}
-                max={size === 9 ? 5 : 9}
-                onChange={(v) => {
-                  setHandicap(v === 1 ? (h === 0 ? 2 : 0) : v);
-                  setKomi(null);
-                }}
-                format={(v) => (v ? v : t("common.none"))}
-              />
-            </div>
-            <div class="row">
-              <span>{t("common.komi")}</span>
-              <Stepper label={t("common.komi")} value={k} min={0} max={9.5} step={0.5} onChange={setKomi} format={formatPoints} />
-            </div>
-            <div class="row">
-              <span>{t("rules.title")}</span>
-              <Segmented
-                label={t("rules.title")}
-                value={rules}
-                onChange={(v) => {
-                  setRules(v);
-                  setKomi(null);
-                }}
-                options={RULESETS.map((r) => ({ value: r.id, label: t(r.labelKey) }))}
-              />
-            </div>
-            <p class="fine">{t(rulesetById(rules).noteKey)}</p>
+            <button type="button" class="disclosure" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
+              <Icon name={advanced ? "down" : "next"} size={14} /> {t("newGame.advanced")}
+              <span class="fine">
+                {fromReview
+                  ? t("newGame.style." + playStyle)
+                  : `${t(rulesetById(rules).labelKey)} · ${t("newGame.advancedSummary", [h || t("common.none"), formatPoints(k)])}${showStyle && playStyle === "classical" ? ` · ${t("newGame.style.classical")}` : ""}`}
+              </span>
+            </button>
+            {advanced && (
+              <>
+                {showStyle && (
+                  <div class="row">
+                    <span>{t("newGame.style")}</span>
+                    <Segmented
+                      label={t("newGame.style")}
+                      value={playStyle}
+                      onChange={setPlayStyle}
+                      options={[
+                        { value: "modern", label: t("newGame.style.modern") },
+                        { value: "classical", label: t("newGame.style.classical") },
+                      ]}
+                    />
+                  </div>
+                )}
+                {!fromReview && (
+                  <>
+                    <div class="row">
+                      <span>{t("common.handicap")}</span>
+                      <Stepper
+                        label={t("common.handicap")}
+                        value={h}
+                        min={0}
+                        max={size === 9 ? 5 : 9}
+                        onChange={(v) => {
+                          setHandicap(v === 1 ? (h === 0 ? 2 : 0) : v);
+                          setKomi(null);
+                        }}
+                        format={(v) => (v ? v : t("common.none"))}
+                      />
+                    </div>
+                    <div class="row">
+                      <span>{t("common.komi")}</span>
+                      <Stepper label={t("common.komi")} value={k} min={0} max={9.5} step={0.5} onChange={setKomi} format={formatPoints} />
+                    </div>
+                    <div class="row">
+                      <span>{t("rules.title")}</span>
+                      <Segmented
+                        label={t("rules.title")}
+                        value={rules}
+                        onChange={(v) => {
+                          setRules(v);
+                          setKomi(null);
+                        }}
+                        options={RULESETS.map((r) => ({ value: r.id, label: t(r.labelKey) }))}
+                      />
+                    </div>
+                    <p class="fine">{t(rulesetById(rules).noteKey)}</p>
+                  </>
+                )}
+              </>
+            )}
           </>
         )}
       </div>

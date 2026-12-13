@@ -8,7 +8,7 @@ import * as Engine from "../engine.js";
 import * as Games from "../data/games.js";
 import { store } from "../data/store.js";
 import { saveSettings } from "../data/settings.js";
-import { state, update } from "./store.js";
+import { state, update, updateSlice } from "./store.js";
 
 /** The saved game a review is of: its record, or the record of the game in play. */
 export function recordIdOf(r = state.review) {
@@ -81,10 +81,15 @@ export function dropDraft(r) {
   detach(r, d.from, d.head);
 }
 
-/** Leaving the review, or starting something else in it: nothing half done stays (the line tried, a recount). */
+/** Leaving the review, or starting something else in it: nothing half done stays (the line tried, a recount, AI reply). */
 export function leaveModes(r) {
   dropDraft(r);
   r.recount = null;
+  r.hover = null;
+  r.aiReply = false;
+  r.aiCtl?.abort();
+  r.aiCtl = null;
+  r.aiThinking = false;
 }
 
 /* ------------------------------------------------------ live analysis */
@@ -103,7 +108,10 @@ export function startLive() {
   stopLive();
   const r = state.review;
   if (!r || r.trial || r.recount || !state.settings.liveAnalysis || !state.engine.available) {
-    if (r) r.live = null;
+    if (r) {
+      r.live = null;
+      r.hover = null;
+    }
     return;
   }
   const node = r.game.current;
@@ -113,7 +121,7 @@ export function startLive() {
     const apply = (a) => {
       if (!a || state.review !== r || r.game.current !== node) return;
       r.live = { nodeId: node.id, moves: a.moves, winrate: a.winrate, scoreLead: a.scoreLead, ownership: a.ownership, visits: a.visits, done: false };
-      update();
+      updateSlice(["analysis", "review"]);
     };
     let a = null;
     try {
@@ -122,7 +130,7 @@ export function startLive() {
     if (ctl.signal.aborted) return;
     apply(a);
     if (r.live && r.live.nodeId === node.id) r.live.done = true;
-    update();
+    updateSlice(["analysis", "review"]);
   }, 140);
 }
 
@@ -133,7 +141,10 @@ export function toggleLive() {
   if (on) startLive();
   else {
     stopLive();
-    if (state.review) state.review.live = null;
+    if (state.review) {
+      state.review.live = null;
+      state.review.hover = null;
+    }
   }
   update();
 }

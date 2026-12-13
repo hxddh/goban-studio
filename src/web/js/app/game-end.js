@@ -13,8 +13,9 @@ import { t } from "../i18n.js";
 import * as Audio from "../audio.js";
 import { hasFileDialogs, hasNative, normalizePaths, revealPath, saveFileDialog, writeTextFile } from "../host.js";
 import { state, update, toast, announce, clockChanged } from "./store.js";
-import { changeProfile, resultText } from "./ctl-core.js";
+import { changeProfile, resultText, resumeLive } from "./ctl-core.js";
 import { tick } from "./clock.js";
+import { openBoundaries } from "../play/scoring-check.js";
 import { dropReview, openReview } from "./review-session.js";
 import { recordIdOf } from "./review-position.js";
 import { boardShown, gameOver, gameSignal, saveToLibrary } from "./game-session.js";
@@ -27,7 +28,7 @@ export function clockTick() {
   const dt = lastTick ? (now - lastTick) / 1000 : 0;
   lastTick = now;
   const g = state.game;
-  if (!g?.clock || dt <= 0 || dt > 2) return;
+  if (!g?.clock || g.paused || dt <= 0 || dt > 2) return;
   // Only while the game is on screen: not on Play's home, in the explorer or in Practice.
   if (!boardShown() || (typeof document !== "undefined" && document.hidden)) return;
   if (gameOver(g) || g.scoring || g.pending || g.game.phase !== "playing" || state.sheet) return;
@@ -44,8 +45,29 @@ export function clockTick() {
     finishGame();
     return;
   }
+  if (r.enteredByo) Audio.byoEnter();
+  else if (r.tickSecond) Audio.byoTick(r.tickSecond <= 3);
   // Only the clocks re-render (store.js clockChanged), not the app.
   clockChanged();
+}
+
+/** Pause or resume a timed game. Rated games veil the board while paused. */
+export function togglePause() {
+  const g = state.game;
+  if (!g?.clock || gameOver(g) || g.scoring || g.game.phase !== "playing") return;
+  g.paused = !g.paused;
+  if (g.paused) {
+    Engine.cancel();
+    g.gen++;
+    g.thinking = false;
+    g.pondering = false;
+    g.ghost = null;
+    update();
+  } else {
+    lastTick = performance.now();
+    update();
+    resumeLive();
+  }
 }
 
 /* ---------------------------------------------------------- scoring */
@@ -56,14 +78,16 @@ export async function startScoring() {
   // first count's late answer is not this one's.
   const token = {};
   const node = g.game.current;
-  g.scoring = { dead: [], score: g.game.score([]), source: "pending", at: performance.now(), token };
+  g.scoring = { dead: [], score: g.game.score([]), open: null, source: "pending", at: performance.now(), token };
   update();
   let dead = { stones: [], source: "manual" };
   try {
     dead = await Engine.deadStones(g.game, { node, signal: gameSignal(g) });
   } catch (_) {}
   if (state.game !== g || g.scoring?.token !== token || g.game.current !== node) return;
-  g.scoring = { dead: dead.stones, score: g.game.score(dead.stones), source: dead.source, at: performance.now(), token };
+  const score = g.game.score(dead.stones);
+  const open = openBoundaries(node.board, dead.stones, score.seki);
+  g.scoring = { dead: dead.stones, score, open, source: dead.source, at: performance.now(), token };
   update();
 }
 
@@ -77,7 +101,9 @@ export function toggleDead(x, y) {
   const isDead = g.scoring.dead.some((d) => d.x === x && d.y === y);
   let dead = g.scoring.dead.filter((d) => !chain.some((c) => c.x === d.x && c.y === d.y));
   if (!isDead) dead = dead.concat(chain);
-  g.scoring = { ...g.scoring, dead, score: g.game.score(dead) };
+  const score = g.game.score(dead);
+  const open = openBoundaries(g.game.current.board, dead, score.seki);
+  g.scoring = { ...g.scoring, dead, score, open };
   update();
 }
 
@@ -102,6 +128,7 @@ export function finishGame() {
   const result = g.game.current.result;
   g.pending = null;
   g.proposal = false;
+  g.paused = false;
   // A finished game has no count in progress (one could be left by a race).
   g.scoring = null;
   const won = g.opponent === "ai" ? humanWon(g) : null;
@@ -164,13 +191,22 @@ export function unratedReason(g) {
   return t(undos && hints ? "play.unrated.both" : undos ? "play.unrated.undos" : "play.unrated.hints");
 }
 
+/** Positions already evaluated by KataGo during play, aligned to the main line. */
+function cachedLine(g) {
+  const map = g?.evals;
+  if (!map) return null;
+  const line = g.game.mainLine();
+  const pts = line.map((n) => map[n.id] || null);
+  return pts.some(Boolean) ? pts : null;
+}
+
 /** The finished game on the board as its review: the result, the balance, the key moments. */
 export function openPostGame(g = state.game, { inPlace = true } = {}) {
   if (!g || !g.game.mainLine().at(-1).result || g.game.mainLine().length < 2) return;
   Engine.cancel();
   g.gen++;
   g.thinking = false;
-  openReview(g.game, { source: "current", humanColor: g.opponent === "ai" ? g.humanColor : null, points: g.analysis || null, inPlace, autoJump: true, space: "play" });
+  openReview(g.game, { source: "current", humanColor: g.opponent === "ai" ? g.humanColor : null, points: g.analysis || null, existing: cachedLine(g), inPlace, autoJump: true, space: "play" });
 }
 
 /**
@@ -217,7 +253,7 @@ export function reviewCurrentGame() {
   Engine.cancel();
   g.gen++;
   g.thinking = false;
-  openReview(g.game, { source: "current", humanColor: g.opponent === "ai" ? g.humanColor : null, points: g.analysis || null });
+  openReview(g.game, { source: "current", humanColor: g.opponent === "ai" ? g.humanColor : null, points: g.analysis || null, existing: cachedLine(g) });
 }
 
 export async function exportSGF(game = state.game?.game, name = state.game?.name) {

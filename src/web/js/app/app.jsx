@@ -158,7 +158,10 @@ const COMMANDS = {
   "game.save": () => state.space === "play" && !!state.game && C.saveToLibrary(),
   "view.focus": () => C.toggleFocus(),
   "view.coords": () => C.setSetting("coords", !state.settings.coords),
-  "view.numbers": () => C.setSetting("numbers", !state.settings.numbers),
+  "view.numbers": () => {
+    const cur = state.settings.numbers;
+    C.setSetting("numbers", !cur || cur === "off" ? "last5" : cur === "last5" ? "all" : "off");
+  },
   "view.eval": () => C.setSetting("showEval", !state.settings.showEval),
   "view.live": () => C.toggleLive(),
   "view.largeText": () => C.setSetting("largeText", !state.settings.largeText),
@@ -201,7 +204,7 @@ function menuSpec() {
       items: [
         { label: t("play.focus"), command: "view.focus", ...menuKey("view.focus"), checked: !!s.focus },
         { label: t("settings.coordinates"), command: "view.coords", checked: !!s.coords },
-        { label: t("settings.moveNumbers"), command: "view.numbers", checked: !!s.numbers },
+        { label: t("settings.moveNumbers"), command: "view.numbers", checked: !!s.numbers && s.numbers !== "off" },
         { label: t("settings.showEval"), command: "view.eval", checked: !!s.showEval },
         { label: t("settings.liveAnalysis"), command: "view.live", checked: !!s.liveAnalysis },
         { separator: true },

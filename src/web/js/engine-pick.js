@@ -78,15 +78,16 @@ export function beginnerMove(game, rnd = Math.random) {
         }
       }
       if (last && Math.max(Math.abs(last.x - x), Math.abs(last.y - y)) <= 2) w = 4;
-      if (w && (x === 0 || y === 0 || x === size - 1 || y === size - 1)) w *= 0.3;
+      if (w && (x === 0 || y === 0 || x === size - 1 || y === size - 1)) w *= 0.15;
       weights[y * size + x] = w;
     }
   }
-  // Sample, then check legality (cheaper than testing every point for ko).
-  for (let tries = 0; tries < 12; tries++) {
+  // Sample, preferring legal moves that do not put themselves in immediate atari.
+  let fallback = null;
+  for (let tries = 0; tries < 16; tries++) {
     let total = 0;
     for (const w of weights) total += w;
-    if (!(total > 0)) return null;
+    if (!(total > 0)) return fallback;
     let r = rnd() * total;
     let i = 0;
     for (; i < weights.length - 1; i++) {
@@ -95,10 +96,23 @@ export function beginnerMove(game, rnd = Math.random) {
     }
     const x = i % size;
     const y = Math.floor(i / size);
-    if (weights[i] > 0 && game.canPlay(x, y).ok) return { x, y };
+    if (weights[i] > 0 && game.canPlay(x, y).ok) {
+      if (!isSelfAtari(board, x, y, color)) return { x, y };
+      if (!fallback) fallback = { x, y };
+    }
     weights[i] = 0;
   }
-  return null;
+  return fallback;
+}
+
+/** True when placing `color` at (x, y) captures nothing and leaves its own chain with 1 liberty. */
+function isSelfAtari(board, x, y, color) {
+  try {
+    const next = board.makeMove(color, [x, y]);
+    return next.getLiberties([x, y]).length <= 1;
+  } catch (_) {
+    return false;
+  }
 }
 
 /** A point whose every neighbour is the player's own stone or the edge. */

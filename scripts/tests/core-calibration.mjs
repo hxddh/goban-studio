@@ -217,7 +217,7 @@ export default async function ({ test, assert, root }) {
     }
     // Each label is the measured 19×19 rank (the 30-kyu floor aside).
     for (const e of entries) {
-      const measured = Math.round((2100 - thetaToGoR(implTheta(e.impl, 19))) / 100);
+      const measured = Math.round((2100 - thetaToGoR(implTheta(e.impl, 19))) / 100) || 0;
       assert.equal(e.label, Math.min(30, measured), e.impl);
     }
     assert.ok(implLabel("LS:2d") <= implLabel("HL:2d"));

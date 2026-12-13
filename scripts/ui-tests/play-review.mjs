@@ -75,7 +75,7 @@ function reviewHost() {
   };
 }
 
-export default async function ({ check, assert, fresh, onboard, clickPoint, audit }) {
+export default async function ({ check, assert, fresh, onboard, clickPoint, pointOf, audit }) {
   /** A 9×9 game against the computer (Black), `n` moves of yours, then resigned: the board becomes its review. */
   async function playAndResign(page, n = 4) {
     // No teaching pause: the fake makes Black's third move a big mistake on purpose.
@@ -420,4 +420,80 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
       await page.close();
     });
   }
+
+  await check("play review: hovering a live candidate previews its PV; toggling AI reply answers inside the draft", async () => {
+    const page = await fresh("en-US");
+    await page.addInitScript(reviewHost);
+    await onboard(page, 1);
+    await page.waitForFunction(() => window.__state.engine?.available === true, null, { timeout: 3000 });
+    await playAndResign(page, 2);
+    // Step back from the resigned end node so the position is live and playable.
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForFunction(() => window.__state.review?.live?.moves?.length >= 2 && window.__state.review.live.nodeId === window.__state.review.game.current.id, null, { timeout: 5000 });
+    // Hover the first live candidate and confirm PV variation renders on the board.
+    const [mx, my] = await page.evaluate(() => {
+      const m = window.__state.review.live.moves[0];
+      return [m.x, m.y];
+    });
+    const cand = await pointOf(page, mx, my);
+    await page.mouse.move(cand.x, cand.y);
+    await page.waitForFunction(() => !!window.__state.review?.hover && (window.__board?.model?.variation?.length || 0) >= 1, null, { timeout: 3000 });
+    const liveText = await page.textContent(".eval-bar");
+    assert(liveText.includes("visits"), `live line shows hovered candidate stats: ${liveText}`);
+    // Moving off the board clears the hover preview.
+    await page.mouse.move(4, 4);
+    await page.waitForFunction(() => !window.__state.review?.hover && !window.__board?.model?.variation, null, { timeout: 3000 });
+    // Play a stone to start a draft, toggle AI reply, and confirm AI adds a move.
+    const pt = await page.evaluate(() => {
+      const g = window.__state.review.game;
+      const cur = g.current;
+      for (let y = 1; y < 8; y++) {
+        for (let x = 1; x < 8; x++) {
+          if (g.canPlay(x, y).ok && !cur.children.some((c) => c.move && !c.move.pass && c.move.x === x && c.move.y === y)) return [x, y];
+        }
+      }
+      return [4, 4];
+    });
+    await clickPoint(page, pt[0], pt[1]);
+    await page.waitForSelector(".draft-bar .ai-reply");
+    const depthBefore = await page.evaluate(() => window.__state.review.game.path.length);
+    await page.click(".draft-bar .ai-reply");
+    await page.waitForFunction((d) => window.__state.review.game.path.length === d + 1 && !window.__state.review.aiThinking, depthBefore, { timeout: 5000 });
+    await page.keyboard.press("Escape");
+    await page.waitForSelector(".draft-bar", { state: "detached" });
+    assert(page.errors.length === 0, page.errors.join("; "));
+    await page.close();
+  });
+
+  await check("play feel: pausing a rated timed game veils the board and resumes cleanly; Last 5 numbers only the latest five stones", async () => {
+    const page = await fresh("en-US");
+    await onboard(page, 1);
+    await page.evaluate(() => (window.__state.settings = { ...window.__state.settings, teaching: false, confirmMove: false }));
+    // Start a timed 9x9 rated game against AI (byo-yomi).
+    await page.keyboard.press("Control+n");
+    await page.click(".preset >> nth=2");
+    await page.click(".sheet .segmented >> nth=2 >> button >> nth=2");
+    await page.click(".sheet-foot .btn.primary");
+    await page.waitForSelector(".clock-pause");
+    assert(await page.evaluate(() => window.__state.game.clock.b.left === 180), "9x9 byo-yomi starts with 3 minutes");
+    await page.click(".clock-pause");
+    await page.waitForSelector(".paused-veil");
+    await page.click(".paused-veil .btn.primary");
+    await page.waitForSelector(".paused-veil", { state: "detached" });
+    // Switch to two-player 9x9, play 7 moves, set Move numbers to Last 5, and verify only moves 3..7 are numbered.
+    await page.keyboard.press("Control+n");
+    await page.click(".preset >> nth=2");
+    await page.click(".sheet .segmented >> nth=0 >> button >> nth=1");
+    await page.click(".sheet-foot .btn.primary");
+    await page.waitForFunction(() => window.__state.game.opponent === "human" && window.__state.game.game.moveNumber === 0);
+    for (const [x, y] of [[2, 2], [6, 6], [6, 2], [2, 6], [4, 4], [4, 2], [4, 6]]) await clickPoint(page, x, y);
+    await page.keyboard.press("Control+,");
+    await page.click('.settings-nav [data-pane="board"]');
+    await page.click(".segmented.move-numbers button >> nth=1");
+    await page.keyboard.press("Escape");
+    const nums = await page.evaluate(() => Object.values(window.__board.model.moveNumbers || {}).sort((a, b) => a - b));
+    assert(JSON.stringify(nums) === JSON.stringify([3, 4, 5, 6, 7]), `expected [3,4,5,6,7], got ${JSON.stringify(nums)}`);
+    assert(page.errors.length === 0, page.errors.join("; "));
+    await page.close();
+  });
 }

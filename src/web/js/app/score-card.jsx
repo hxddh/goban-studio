@@ -53,6 +53,7 @@ export function ScoreCard({ sc, komi, title, confirm, cancel, onConfirm, onCance
         </div>
       </div>
       {!pending && s.seki?.length > 0 && <p class="fine">{t(s.method === "area" ? "score.sekiArea" : "score.sekiTerritory")}</p>}
+      {!pending && sc.open && <p class="score-open fine">{t("score.openBoundary", [t("area." + sc.open.area), sc.open.count])}</p>}
       {!pending && <p class="score-result enter-fade">{C.resultText(s.result)}</p>}
       {/* One line says what to do; what the marks on the board mean is one click away. */}
       <details class="score-legend fine">

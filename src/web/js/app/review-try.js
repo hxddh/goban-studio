@@ -13,6 +13,7 @@ import * as Audio from "../audio.js";
 import { state, update, toast, announce } from "./store.js";
 import { changeProfile, resultText } from "./ctl-core.js";
 import { drillOf, judgeTry, tryMoments } from "../play/review-model.js";
+import { openBoundaries } from "../play/scoring-check.js";
 import { leaveModes, ownGame, recordIdOf, startLive, stopLive } from "./review-position.js";
 import { momentAt } from "./review-insight.js";
 import { persist, refreshModel, saveEdits } from "./review-analysis.js";
@@ -223,7 +224,7 @@ export async function startRecount() {
   const node = game.mainLine().at(-1);
   game.goto(node);
   const token = {};
-  r.recount = { dead: [], score: game.score([]), source: "pending", token };
+  r.recount = { dead: [], score: game.score([]), open: null, source: "pending", token };
   update();
   let dead = { stones: [], source: "manual" };
   try {
@@ -232,7 +233,9 @@ export async function startRecount() {
     /* marked by hand */
   }
   if (state.review !== r || r.recount?.token !== token || game.current !== node) return;
-  r.recount = { dead: dead.stones, score: game.score(dead.stones), source: dead.source, token };
+  const score = game.score(dead.stones);
+  const open = openBoundaries(node.board, dead.stones, score.seki);
+  r.recount = { dead: dead.stones, score, open, source: dead.source, token };
   update();
 }
 
@@ -247,7 +250,9 @@ export function recountToggle(x, y) {
   const isDead = rc.dead.some((d) => d.x === x && d.y === y);
   let dead = rc.dead.filter((d) => !chain.some((c) => c.x === d.x && c.y === d.y));
   if (!isDead) dead = dead.concat(chain);
-  r.recount = { ...rc, dead, score: r.game.score(dead) };
+  const score = r.game.score(dead);
+  const open = openBoundaries(board, dead, score.seki);
+  r.recount = { ...rc, dead, score, open };
   update();
 }
 

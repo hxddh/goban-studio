@@ -94,6 +94,10 @@ export const PLAY = {
     "コンピューターが着手できませんでした。",
   ),
   "play.retryMove": m("重试", "Retry", "다시 시도", "再試行"),
+  "play.pause": m("暂停计时", "Pause clock", "시간 일시정지", "時計を一時停止"),
+  "play.resume": m("继续对局", "Resume", "다시 시작", "対局を再開"),
+  "play.paused": m("已暂停", "Paused", "일시정지됨", "一時停止中"),
+  "play.pausedRated": m("计入棋力的对局暂停时会遮挡棋盘。", "The board is hidden while a rated game is paused.", "기력에 반영되는 대국은 일시정지 중 바둑판을 가립니다.", "棋力に反映される対局では、一時停止中は盤面を隠します。"),
   // Plural forms (i18n.js tn): the base key is the "other" form; only
   // English has a separate "one". The other languages repeat the base
   // string (they never pick "one"), so the review sheet shows a full row.
@@ -114,6 +118,9 @@ export const PLAY = {
   "newGame.suggested": m("按你的棋力，建议让 {0} 子。可以在“更多选项”里修改。", "Suggested for your level: {0} handicap stones. Change it under More options.", "기력에 맞춰 {0}점 접바둑을 권합니다. 추가 옵션에서 바꿀 수 있습니다.", "棋力差から{0}子局をおすすめします。詳細設定で変更できます。"),
   "newGame.advanced": m("更多选项", "More options", "추가 옵션", "詳細設定"),
   "newGame.advancedSummary": m("让子 {0} · 贴目 {1}", "Handicap {0} · komi {1}", "접바둑 {0} · 덤 {1}", "置き石 {0} · コミ {1}"),
+  "newGame.style": m("棋风", "Style", "기풍", "棋風"),
+  "newGame.style.modern": m("现代", "Modern", "현대", "現代"),
+  "newGame.style.classical": m("古谱", "Classical", "고전", "古典"),
   "newGame.start": m("开始", "Start", "시작", "開始"),
   "newGame.time": m("用时", "Clock", "시간", "持ち時間"),
   "newGame.fromRating": m("对手棋力按你的棋力自动推荐。", "The opponent's strength follows your rating.", "상대 기력은 내 기력에 맞춰 추천합니다.", "相手の棋力はあなたの棋力から推奨しています。"),
@@ -121,7 +128,7 @@ export const PLAY = {
 
   "time.none": m("不计时", "No clock", "시간 없음", "時間なし"),
   "time.move30": m("每手 30 秒", "30 s per move", "한 수 30초", "一手30秒"),
-  "time.byoyomi": m("10 分 + 3×30 秒", "10 min + 3×30 s", "10분 + 3×30초", "10分 + 3×30秒"),
+  "time.byoyomi": m("读秒（3×30 秒）", "Byo-yomi (3×30 s)", "초읽기 (3×30초)", "秒読み（3×30秒）"),
 
   "result.points": m("{0}胜 {1} 目", "{0} wins by {1}", "{0} {1}집 승", "{0}の{1}目勝ち"),
   "result.resign": m("{0}中盘胜", "{0} wins by resignation", "{0} 불계승", "{0}の中押し勝ち"),
@@ -143,6 +150,7 @@ export const PLAY = {
   "score.detailAreaHandicap": m("棋子 {0} · 地 {1} · 贴 {2} · 让子补偿 {3}", "Stones {0} · territory {1} · komi {2} · handicap {3}", "돌 {0} · 집 {1} · 덤 {2} · 치석 보상 {3}", "石 {0} · 地 {1} · コミ {2} · 置き石の補正 {3}"),
   "score.sekiTerritory": m("双活中的空点不算地。", "Points inside a seki are not territory.", "빅 안의 빈 점은 집이 아닙니다.", "セキの中の空点は地になりません。"),
   "score.sekiArea": m("双活的棋子和眼位都算，公气双方都不算。", "Stones in seki and their eyes count; the shared liberties count for neither side.", "빅의 돌과 눈은 세고, 공동 공배는 어느 쪽도 세지 않습니다.", "セキの石とその眼は数え、内ダメはどちらにも数えません。"),
+  "score.openBoundary": m("{0}还有 {1} 处边界没封好。点“继续下”补完再数更准。", "The border {0} still looks open ({1} points). Keep playing to close it for an accurate count.", "{0} 경계가 아직 열려 있습니다({1}곳). 계속 두어 막은 뒤 계가하면 더 정확합니다.", "{0}の境界がまだ開いています（{1}点）。対局を続けて閉じると正確に数えられます。"),
   "score.legendShow": m("棋盘上的标记是什么意思？", "What do the marks on the board mean?", "판 위의 표시는 무슨 뜻인가요?", "盤上の印の意味は？"),
   "score.legend": m("棋盘上的小方块是双方的地，变淡的棋子是死子。", "On the board, small squares mark each side's territory and faded stones are dead.", "바둑판의 작은 네모는 양쪽의 집이고, 흐려진 돌은 사석입니다.", "盤上の小さな四角は双方の地、薄くなった石は死に石です。"),
 

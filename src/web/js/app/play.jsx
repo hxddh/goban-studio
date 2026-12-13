@@ -9,6 +9,7 @@ import { t, tn } from "../i18n.js";
 import { state, useClockTicks } from "./store.js";
 import * as C from "./controller.js";
 import { ataris } from "./insight.js";
+import { simulate } from "./story.js";
 import { hintText, warningText } from "./teach-why.js";
 import { formatClock } from "./clock.js";
 import { tallyVerdicts, verdictOf } from "../play/verdict.js";
@@ -25,6 +26,21 @@ export { classicYear, rankLabel };
 
 /* ------------------------------------------------------------------ play */
 
+/** Teaching "Show better": simulate the better continuation over the position before the blunder. */
+function teachPreview(g, node) {
+  const pv = g.pending?.showBest ? g.pending.bestPv : null;
+  if (!pv || pv.length < 2 || !node.parent) return null;
+  const steps = simulate(node.parent.board.signMap, g.humanColor, pv);
+  const gone = new Set(steps.flatMap((st) => (st.captured || []).map((p) => p.x + "," + p.y)));
+  const stones = steps.filter((st) => !st.pass && st.move).map((st) => ({ x: st.move.x, y: st.move.y, c: st.color, n: st.n }));
+  const lastAt = new Map();
+  stones.forEach((m, i) => lastAt.set(m.x + "," + m.y, i));
+  const moves = stones.filter((m, i) => lastAt.get(m.x + "," + m.y) === i && !steps.slice(m.n).some((st) => (st.captured || []).some((p) => p.x === m.x && p.y === m.y)));
+  const base = node.parent.board.signMap;
+  const board = gone.size ? base.map((row, y) => row.map((v, x) => (gone.has(x + "," + y) ? 0 : v))) : base;
+  return { board, moves };
+}
+
 export function PlayView() {
   const s = state;
   if (C.playReviewing()) return <ReviewView />;
@@ -34,31 +50,41 @@ export function PlayView() {
   const node = game.current;
   const scoring = g.scoring;
   const marks = [];
+  const tp = teachPreview(g, node);
   if (g.hint) marks.push({ ...g.hint, type: "circle", tone: "accent" });
-  if (g.pending?.showBest && g.pending.best) marks.push({ ...g.pending.best, type: "circle", tone: "good" });
+  if (tp) {
+    if (g.pending.move) marks.push({ ...g.pending.move, type: "cross", tone: "bad" });
+  } else if (g.pending?.showBest && g.pending.best) {
+    marks.push({ ...g.pending.best, type: "circle", tone: "good" });
+  }
+  if (scoring && scoring.source !== "pending" && scoring.open) {
+    for (const p of scoring.open.points) marks.push({ ...p, type: "area", tone: "bad" });
+  }
   // Teaching: stones in atari carry a small warning triangle.
-  if (C.teachingOn() && !scoring && !node.result && g.opponent === "ai") {
+  if (C.teachingOn() && !scoring && !node.result && g.opponent === "ai" && !tp) {
     for (const ch of ataris(node.board.signMap)) {
       const s0 = ch.stones[0];
       marks.push({ ...s0, type: "triangle", tone: ch.color === g.humanColor ? "bad" : "good" });
     }
   }
   const myTurn = g.opponent === "human" || game.turn === g.humanColor;
+  const paused = !!g.paused && !scoring && !node.result && game.phase === "playing";
+  const veil = paused && g.rated && g.opponent === "ai";
   const model = {
     size: game.size,
-    board: node.board.signMap,
-    lastMove: node.move,
+    board: tp ? tp.board : node.board.signMap,
+    lastMove: tp ? null : node.move,
     marks,
     ownership: null,
     territory: scoring ? scoring.score.territory : null,
     deadStones: scoring ? scoring.dead : [],
-    variation: null,
-    moveNumbers: moveNumbers(game),
+    variation: tp ? tp.moves : null,
+    moveNumbers: tp ? null : moveNumbers(game),
     showCoords: s.settings.coords, coordsAround: s.settings.coordsAround, tall: s.settings.tallBoard,
     view: null,
     ghost: g.ghost ? { ...g.ghost, color: game.turn } : null,
-    hoverColor: scoring ? null : game.turn,
-    interactive: !g.thinking && !g.pending && (scoring ? true : game.phase === "playing" && !node.result && myTurn),
+    hoverColor: scoring || paused || tp ? null : game.turn,
+    interactive: !paused && !g.thinking && !g.pending && (scoring ? true : game.phase === "playing" && !node.result && myTurn),
   };
   return (
     <>
@@ -74,8 +100,25 @@ export function PlayView() {
       <div class={`workspace ${focus ? "focus" : ""} ${scoring ? "is-scoring" : ""} ${node.result ? "is-over" : ""}`}>
         <section class="stage" aria-label={t("nav.play")}>
           <Board model={model} onPlay={C.humanPlay} onHover={(v) => (v ? C.canPlayHere(v.x, v.y) : true)} />
-          {g.proposal && !scoring && !node.result && !g.passAsk && <ProposalBar />}
-          {focus && g.passAsk && <PassAsk float />}
+          {veil && (
+            <div class="paused-veil enter-fade" role="status">
+              <strong>{t("play.paused")}</strong>
+              <p class="fine">{t("play.pausedRated")}</p>
+              <Button kind="primary" icon="resume" onClick={C.togglePause}>
+                {t("play.resume")}
+              </Button>
+            </div>
+          )}
+          {paused && !veil && (
+            <div class="float-bar enter-up" role="status">
+              <span>{t("play.paused")}</span>
+              <Button kind="primary" size="sm" icon="resume" onClick={C.togglePause}>
+                {t("play.resume")}
+              </Button>
+            </div>
+          )}
+          {g.proposal && !scoring && !node.result && !g.passAsk && !paused && <ProposalBar />}
+          {focus && g.passAsk && !paused && <PassAsk float />}
         </section>
         {!focus && <PlayPanel />}
       </div>
@@ -134,6 +177,7 @@ function turnText(g) {
   const game = g.game;
   if (g.scoring) return t("play.scoring");
   if (game.current.result) return C.resultText(game.current.result);
+  if (g.paused) return t("play.paused");
   if (g.pending) return t("teach.paused");
   if (g.engineFailed && C.isComputerTurn()) return t("play.engineFailed");
   if (g.thinking && C.isComputerTurn()) return t("play.thinking");
@@ -152,12 +196,14 @@ function turnText(g) {
 
 function FocusTools() {
   const g = state.game;
+  const timed = !!g.clock && !g.scoring && !g.game.current.result && g.game.phase === "playing";
   return (
     <div class="focus-tools" role="toolbar" aria-label={t("play.focus")}>
       <span class="focus-status">
         <Stone color={g.game.turn} size={12} /> {statusText(g)}
       </span>
       {g.clock && <ClockFace color={g.game.turn} mini />}
+      {timed && <IconButton icon={g.paused ? "resume" : "pause"} label={t(g.paused ? "play.resume" : "play.pause")} active={!!g.paused} onClick={C.togglePause} />}
       <IconButton icon="pass" label={t("common.pass")} onClick={C.requestPass} />
       <IconButton icon="undo" label={t("common.undo")} onClick={C.undo} />
       <IconButton icon="focus" label={t("play.exitFocus")} active onClick={C.toggleFocus} />
@@ -224,7 +270,7 @@ function PlayerRow({ color }) {
         {caps > 0 ? t("play.capturesN", [caps]) : ""}
         {fx && <em class="cap-fx">+{fx.n}</em>}
       </span>
-      {g.clock && <ClockFace color={color} active={active} />}
+      {g.clock && <ClockFace color={color} active={active && !g.paused} />}
       {active && g.thinking && C.isComputerTurn() && (
         <span class="thinking" aria-hidden="true">
           <i />
@@ -407,19 +453,20 @@ function PlayPanel() {
         {playing && g.passAsk && <PassAsk />}
         {playing && !g.pending && !g.passAsk && (
           <div class="actions">
-            <Button icon="pass" onClick={C.requestPass} disabled={!myTurn || g.thinking}>
+            <Button icon="pass" onClick={C.requestPass} disabled={g.paused || !myTurn || g.thinking}>
               {t("common.pass")}
             </Button>
-            <Button icon="undo" onClick={C.undo} disabled={!canUndo} title={`${t("common.undo")} (${MOD}Z)`}>
+            <Button icon="undo" onClick={C.undo} disabled={g.paused || !canUndo} title={`${t("common.undo")} (${MOD}Z)`}>
               {t("common.undo")}
             </Button>
+            {g.clock && <IconButton icon={g.paused ? "resume" : "pause"} label={t(g.paused ? "play.resume" : "play.pause")} active={!!g.paused} class="clock-pause" onClick={C.togglePause} />}
             <MoreMenu
               id="play-more"
               items={[
-                { icon: "redo", label: t("common.redo"), kbd: `${SHIFT}${MOD}Z`, onClick: C.redo, disabled: !C.canRedo() },
-                { icon: "bulb", label: t("common.hint"), kbd: `${SHIFT}${MOD}H`, onClick: C.askHint, disabled: !myTurn || g.thinking },
+                { icon: "redo", label: t("common.redo"), kbd: `${SHIFT}${MOD}Z`, onClick: C.redo, disabled: g.paused || !C.canRedo() },
+                { icon: "bulb", label: t("common.hint"), kbd: `${SHIFT}${MOD}H`, onClick: C.askHint, disabled: g.paused || !myTurn || g.thinking },
                 { icon: "chart", label: t("play.reviewSoFar"), onClick: C.reviewCurrentGame, disabled: game.mainLine().length < 2 },
-                { icon: "check", label: t("play.countNow"), onClick: C.acceptCount, disabled: game.moveNumber < game.size * 2 },
+                { icon: "check", label: t("play.countNow"), onClick: C.acceptCount, disabled: g.paused || game.moveNumber < game.size * 2 },
                 "-",
                 { icon: "save", label: g.saved ? t("play.saveAgain") : t("play.save"), onClick: () => C.saveToLibrary(), disabled: game.moveNumber === 0 },
                 { icon: "share", label: t("common.exportSgf"), onClick: () => C.exportSGF() },

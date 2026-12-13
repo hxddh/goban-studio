@@ -20,7 +20,7 @@ export const DEFAULT_SETTINGS = {
   tallBoard: false, // a traditional board: rows a little further apart than columns (board-surface.js TALL_RATIO)
   coordsAround: false, // coordinates on all four sides of the board, not only below and on the left
   volume: "normal", // off | quiet | normal | loud (audio.js VOLUME_LEVELS)
-  numbers: false,
+  numbers: "off", // off | last5 | all
   lastMoveMark: true, // the mark on the last stone played
   boardStyle: "standard", // standard | contrast (theme.js boardPalette)
   opponentRank: 30, // the opponent, a rank of the ladder (opponents.js)
@@ -66,6 +66,7 @@ const ONE_OF = {
   boardSize: [9, 13, 19],
   defaultRules: [null, "japanese", "chinese", "korean"],
   volume: ["off", "quiet", "normal", "loud"],
+  numbers: ["off", "last5", "all"],
   boardStyle: ["standard", "contrast"],
   timeControl: ["none", "move30", "byoyomi"],
   experience: [null, "new", "rules", "player"],
@@ -94,12 +95,15 @@ export function normalizeSettings(raw) {
   // Sound was a switch before it was a volume: off stays off.
   if (s.volume === undefined && s.sound === false) out.volume = "off";
   delete out.sound;
+  // Move numbers was a switch before it offered Last 5: true stays all, false stays off.
+  if (out.numbers === true) out.numbers = "all";
+  else if (out.numbers === false) out.numbers = "off";
   // A settings file from before the rules followed the language always
   // carried the rules in use; one of an onboarded player without them
   // (older still) played Japanese rules. Only a new profile has none.
   if (s.defaultRules === undefined && s.onboarded === true) out.defaultRules = "japanese";
   for (const [k, allowed] of Object.entries(ONE_OF)) if (!allowed.includes(out[k])) out[k] = DEFAULT_SETTINGS[k];
-  for (const k of ["coords", "coordsAround", "tallBoard", "numbers", "lastMoveMark", "onboarded", "focus", "largeText", "confirmMove", "confirmProblemMove", "showEval", "liveAnalysis", "autoStrength", "autoUpdateCheck", "firstCountSeen", "humanHintDismissed"]) {
+  for (const k of ["coords", "coordsAround", "tallBoard", "lastMoveMark", "onboarded", "focus", "largeText", "confirmMove", "confirmProblemMove", "showEval", "liveAnalysis", "autoStrength", "autoUpdateCheck", "firstCountSeen", "humanHintDismissed"]) {
     if (typeof out[k] !== "boolean") out[k] = DEFAULT_SETTINGS[k];
   }
   if (out.teaching !== true && out.teaching !== false) out.teaching = null;

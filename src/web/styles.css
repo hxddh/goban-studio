@@ -682,6 +682,14 @@ button.group-row:hover { background: var(--fill); }
 .score-pair > div > .stone { margin-bottom: calc(var(--s-05) * -1); }
 .score-pair span { font: var(--t-small); color: var(--text-3); }
 .score-result { font: var(--t-head); }
+.score-open { color: var(--bad); margin: 0; }
+.paused-veil {
+  position: absolute; inset: var(--s-4); z-index: var(--z-tip); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--s-2); padding: var(--s-6); border-radius: var(--r-2); background: var(--surface); border: 1px solid var(--line);
+  box-shadow: var(--shadow-pop); text-align: center;
+}
+.paused-veil strong { font: var(--t-title); }
+.paused-veil p { margin: 0 0 var(--s-2); max-width: 300px; }
 .result-card { align-items: stretch; text-align: left; }
 /* The one quiet line that offers the human-style model (app/human-hint.jsx). */
 .human-hint { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-1) var(--s-2); margin: 0; padding: var(--s-2) var(--s-1) var(--s-2) var(--s-3); border-radius: var(--r-1); background: var(--fill); color: var(--text-2); text-align: left; }
@@ -807,8 +815,14 @@ button.group-row:hover { background: var(--fill); }
 .mark-btn:hover { color: var(--text); }
 .mark-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .mark-tools .link { margin-left: auto; font-size: 12px; }
-.draft-bar { margin-bottom: var(--s-1); }
+.draft-bar { margin-bottom: var(--s-1); flex-wrap: wrap; }
 .draft-bar > span { flex: 1; min-width: 0; font-weight: 500; }
+.draft-bar .ai-reply {
+  padding: var(--s-05) var(--s-2); border: 1px solid var(--line-2); border-radius: var(--r-pill); background: transparent;
+  color: var(--text-2); font: var(--t-small); cursor: pointer; white-space: nowrap;
+}
+.draft-bar .ai-reply:hover { color: var(--text); border-color: var(--text-3); }
+.draft-bar .ai-reply.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .edit-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
 .edit-head .slot-title { margin-bottom: 0; }
 .edit-history { display: inline-flex; gap: var(--s-05); }
@@ -1232,17 +1246,17 @@ li.progress-row { padding-right: calc(var(--s-4) * 2 + 14px); }
  * what told focus, buttons and the selected choice apart comes back as
  * system-coloured outlines and borders. */
 @media (forced-colors: active) {
-  .tool-tip, .pass-ask, .draft-bar { border: 1px solid CanvasText; }
+  .tool-tip, .pass-ask, .draft-bar, .paused-veil { border: 1px solid CanvasText; }
   .row-continue { color: LinkText; }
   .tile, .mastery-bar i, .day-dots i { forced-color-adjust: none; }
   .mastery-bar .unseen, .day-dots i { outline: 1px solid CanvasText; outline-offset: -1px; }
   .spark polyline { stroke: CanvasText; }
   .spark circle { fill: CanvasText; }
   :focus-visible, .board:focus-visible, .comment-box:focus { outline: 2px solid Highlight; outline-offset: 2px; }
-  .btn, .icon-btn, .chip, .segmented button, .preset, .lang-grid button, .ob-lang button, .mark-btn, .seg-mini button, .settings-tab { border: 1px solid ButtonText; }
+  .btn, .icon-btn, .chip, .segmented button, .preset, .lang-grid button, .ob-lang button, .mark-btn, .seg-mini button, .settings-tab, .draft-bar .ai-reply { border: 1px solid ButtonText; }
   .btn.primary { background: ButtonText; color: ButtonFace; forced-color-adjust: none; }
   .btn:disabled, .icon-btn:disabled { border-color: GrayText; color: GrayText; }
-  .chip.on, .segmented button.on, .preset.on, .lang-grid button.on, .ob-lang button.on, .mark-btn.on, .seg-mini button.on, .settings-tab.on, .sb-item.on, .icon-btn.on, .story button.on, .key-move.on {
+  .chip.on, .segmented button.on, .preset.on, .lang-grid button.on, .ob-lang button.on, .mark-btn.on, .seg-mini button.on, .settings-tab.on, .sb-item.on, .icon-btn.on, .story button.on, .key-move.on, .draft-bar .ai-reply.on {
     outline: 2px solid Highlight; outline-offset: -2px; color: HighlightText; background: Highlight; forced-color-adjust: none;
   }
   .menu, .sheet, .card, .toast, .error-card, .task-notice { border: 1px solid CanvasText; }

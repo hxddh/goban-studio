@@ -175,6 +175,7 @@ export function newGame(opts = {}) {
   if (opts.opponentRank != null) setSetting("opponentRank", opts.opponentRank);
   const tc = opts.timeControl ?? state.settings.timeControl;
   if (opts.timeControl) setSetting("timeControl", opts.timeControl);
+  const playStyle = opts.playStyle === "classical" ? "classical" : "modern";
   // The game in progress is not lost (it goes to the Library as unfinished).
   parkCurrent();
   Engine.cancel();
@@ -183,7 +184,7 @@ export function newGame(opts = {}) {
   if (state.review) dropReview();
   if (state.game) state.game.gen++;
   update((s) => {
-    s.game = freshGameState(game, { opponent, humanColor, rank: opponentRank, clock: newClock(tc), rated: opponent === "ai" });
+    s.game = freshGameState(game, { opponent, humanColor, rank: opponentRank, playStyle, clock: newClock(tc, size), rated: opponent === "ai" });
     s.space = "play";
     s.play = { ...s.play, view: "game", explorer: null };
     s.sheet = null;
@@ -215,8 +216,15 @@ export function openNewGame(prefill = null) {
 
 /* ---------------------------------------------------- play from here */
 
-/** A new game against the computer from the position on the review's board. */
-export function playFromHere() {
+/** Open New game locked to the review's current position so colour, strength and clock can be chosen. */
+export function openPlayFromHere() {
+  const r = state.review;
+  if (!r) return;
+  openNewGame({ fromReview: true, size: r.game.size, color: r.game.current.turn, rules: r.game.rules });
+}
+
+/** A new game from the position on the review's board (defaults to playing the side to move vs AI). */
+export function playFromHere(opts = {}) {
   const r = state.review;
   if (!r) return;
   // The record's rules and handicap carry over (the handicap is what
@@ -227,10 +235,16 @@ export function playFromHere() {
   dropReview(r);
   if (state.game) state.game.gen++;
   remember();
-  const humanColor = game.turn;
+  const opponent = opts.opponent === "human" ? "human" : "ai";
+  let humanColor = opts.color === WHITE ? WHITE : opts.color === BLACK ? BLACK : game.turn;
+  if (opts.color === "random") humanColor = Math.random() < 0.5 ? BLACK : WHITE;
+  const opponentRank = opts.opponentRank ?? state.settings.opponentRank;
+  const playStyle = opts.playStyle === "classical" ? "classical" : "modern";
+  const clock = opts.timeControl ? newClock(opts.timeControl, game.size) : null;
   update((s) => {
-    s.game = freshGameState(game, { opponent: "ai", humanColor });
+    s.game = freshGameState(game, { opponent, humanColor, rank: opponentRank, playStyle, clock });
     s.review = null;
+    s.sheet = null;
     s.space = "play";
     s.play = { ...s.play, view: "game", explorer: null };
   });

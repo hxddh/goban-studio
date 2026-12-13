@@ -5,6 +5,7 @@
 import { t } from "../i18n.js";
 import { state, update, announce } from "./store.js";
 import { dropDraft, inDraft, startLive } from "./review-position.js";
+import { stopReviewReply } from "./review-reply.js";
 
 export function reviewGoto(index) {
   const r = state.review;
@@ -19,8 +20,13 @@ export function gotoNode(node) {
   if (!r || !node) return;
   r.autoJump = false;
   r.trial = null;
+  r.hover = null;
+  stopReviewReply(r);
   // Moving anywhere outside the line being tried drops it; a recount is left.
-  if (r.draft && !inDraft(r, node)) dropDraft(r);
+  if (r.draft && !inDraft(r, node)) {
+    dropDraft(r);
+    r.aiReply = false;
+  }
   r.recount = null;
   r.game.goto(node);
   r.variation = null;
@@ -69,6 +75,9 @@ export function discardDraft() {
   const r = state.review;
   const d = r?.draft;
   if (!d) return false;
+  stopReviewReply(r);
+  r.aiReply = false;
+  r.hover = null;
   dropDraft(r);
   r.game.goto(d.from);
   r.variation = null;

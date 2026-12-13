@@ -16,14 +16,18 @@ export function classicYear(date) {
 export const rankLabel = rankText;
 
 export function moveNumbers(game) {
-  if (!state.settings.numbers) return null;
+  const mode = state.settings.numbers;
+  if (!mode || mode === "off") return null;
   const numbers = {};
   const path = game.path;
+  const entries = [];
   for (let i = 1; i < path.length; i++) {
     const m = path[i].move;
     if (!m || m.pass) continue;
-    if (game.current.board.get([m.x, m.y]) === m.color) numbers[m.x + "," + m.y] = i;
+    if (game.current.board.get([m.x, m.y]) === m.color) entries.push([m.x + "," + m.y, i]);
   }
+  const shown = mode === "last5" ? entries.slice(-5) : entries;
+  for (const [k, i] of shown) numbers[k] = i;
   return numbers;
 }
 

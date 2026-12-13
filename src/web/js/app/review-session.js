@@ -14,13 +14,14 @@ import { analyzeReview, editTarget, edited, jumpToFirst, keyMovesOf, persist, re
 import { recountToggle, tryMove } from "./review-try.js";
 import { record, toggleMark } from "./review-edit.js";
 import { gotoNode } from "./review-nav.js";
+import { replyInDraft } from "./review-reply.js";
 
 /* ------------------------------------------------------------- open */
 
 /**
  * Open the review of a game. meta: { source: "current" | "record" |
  * "classic", recordId, classic, classicId, name, humanColor, space, back,
- * startAt, autoJump, points, inPlace }. A saved game brings its stored
+ * startAt, autoJump, points, existing, inPlace }. A saved game brings its stored
  * analysis (or the positions a stopped pass had); `inPlace` (the game just
  * ended) turns the board into its review without a history step.
  */
@@ -56,6 +57,10 @@ export function openReview(game, meta = {}) {
     focus: null, // highlighted key move
     live: null,
     hover: null,
+    // Interactive AI replies inside a trial variation (review-reply.js).
+    aiReply: false,
+    aiThinking: false,
+    aiCtl: null,
     // The review owns its searches; leaving it aborts this (scheduler.js).
     ctl: new AbortController(),
     // Deeper analyses after the top mistakes (index → analysis), and
@@ -90,6 +95,9 @@ export function openReview(game, meta = {}) {
   if (!points && id) {
     takeOver(id);
     existing = knownPoints(id, game);
+  }
+  if (!points && Array.isArray(meta.existing) && meta.existing.length === line.length && meta.existing.some(Boolean)) {
+    existing = line.map((_, i) => existing?.[i] || meta.existing[i] || null);
   }
   if (points) {
     review.points = points.slice();
@@ -202,13 +210,18 @@ export function dropReview(r = state.review, { resume = true } = {}) {
  */
 export function reviewPlay(x, y) {
   const r = state.review;
-  if (!r) return;
+  if (!r || r.aiThinking) return;
+  r.hover = null;
   if (r.recount) return recountToggle(x, y);
   if (r.trial) return tryMove(x, y);
   if (r.markTool) return toggleMark(r.markTool, x, y);
   const cur = r.game.current;
   const existing = cur.children.find((c) => c.move && !c.move.pass && c.move.x === x && c.move.y === y);
-  if (existing) return gotoNode(existing);
+  if (existing) {
+    gotoNode(existing);
+    if (r.draft && r.aiReply && !r.meta.free) replyInDraft(r);
+    return;
+  }
   const before = r.game.mainLine();
   const res = r.game.play(x, y);
   if (!res.ok) {
@@ -226,10 +239,14 @@ export function reviewPlay(x, y) {
     edited(r, { mainBefore: before });
   } else {
     if (!r.draft) {
-      r.draft = { from: cur, head: node };
+      r.draft = { from: cur, head: node, aiNodes: new Set() };
       announce(t("review.draft"));
     }
     update();
+    if (r.aiReply) {
+      replyInDraft(r);
+      return;
+    }
   }
   startLive();
 }

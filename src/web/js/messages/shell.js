@@ -207,6 +207,9 @@ export const SHELL = {
     "ハイコントラストの碁盤は無地で線が太く、石の縁がはっきりしています。明るい場所や暗い場所でも見やすくなります。",
   ),
   "settings.lastMove": m("标出最后一手", "Mark the last move", "마지막 수 표시", "最後の一手に印を付ける"),
+  "settings.numbers.off": m("关", "Off", "끔", "オフ"),
+  "settings.numbers.last5": m("近 5 手", "Last 5", "최근 5수", "直近5手"),
+  "settings.numbers.all": m("全部", "All", "전체", "すべて"),
   "settings.placing": m("落子", "Placing stones", "착수", "着手"),
   "settings.level.change": m("修改…", "Change…", "변경…", "変更…"),
   "settings.level.fromYou": m(

@@ -156,13 +156,13 @@ export function createScheduler() {
 
   /**
    * Stop the running search for one queued in lane `li`, when it gives way
-   * (a background search to a move, a yielding one to any higher lane); it
-   * runs again later.
+   * (a live or background search to a move, a yielding one to any higher lane);
+   * it runs again later.
    */
   function preempt(li) {
     const e = running;
     if (!e || !e.preemptible || e.preempted || !e.run || e.lane <= li) return;
-    if (!(e.yields || (li === 0 && e.lane === LANES.length - 1))) return;
+    if (!(e.yields || (li === 0 && e.lane >= 2))) return;
     e.preempted = true;
     preemptions++;
     e.run.abort("preempted");

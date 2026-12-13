@@ -22,6 +22,7 @@ import { BookExitNote } from "./explorer.jsx";
 import { classicYear, colorName, moveNumbers } from "./game-view.js";
 import { rankText } from "./estimate-label.js";
 import { Chart } from "./review-chart.jsx";
+import { hoverPreview, liveCandidates } from "./review-reply.js";
 
 export function ReviewView() {
   const s = state;
@@ -37,22 +38,20 @@ export function ReviewView() {
     const km = r.keyMoves.find((k) => k.index === r.variation.index);
     if (km?.best && !km.best.pass && r.variation.kind === "played") marks.push({ ...km.best, type: "circle", tone: "good" });
   }
-  // Live candidates on the board (not while a line is shown).
-  const live = r.live && r.live.nodeId === node.id ? r.live : null;
-  if (live && !r.variation) {
-    const total = live.moves.reduce((a, m) => a + (m.visits || 0), 0) || 1;
-    live.moves
-      .filter((m) => !m.pass && (m.visits || 0) / total >= 0.03)
-      .slice(0, 5)
-      .forEach((m, i) => {
-        const wr = node.turn === BLACK ? m.winrate : 1 - m.winrate;
-        marks.push({ x: m.x, y: m.y, type: "candidate", rank: i, label: String(Math.round(wr * 100)) });
-      });
+  const hv = hoverPreview(r);
+  // Live candidates on the board (hidden while a line or a hovered PV is shown).
+  if (!r.variation && !hv) {
+    liveCandidates(r).forEach((m, i) => {
+      const wr = node.turn === BLACK ? m.winrate : 1 - m.winrate;
+      marks.push({ x: m.x, y: m.y, type: "candidate", rank: i, label: String(Math.round(wr * 100)) });
+    });
   }
-  // A story step hides the stones its moves have captured.
+  // A story step or hovered candidate PV hides stones captured in its line.
   let board = node.board.signMap;
-  let varMoves = r.variation ? r.variation.moves : null;
-  if (r.variation?.story) {
+  let varMoves = r.variation ? r.variation.moves : hv ? hv.moves : null;
+  if (hv?.gone?.size) {
+    board = board.map((row, y) => row.map((v, x) => (hv.gone.has(x + "," + y) ? 0 : v)));
+  } else if (r.variation?.story) {
     const km = r.keyMoves.find((k) => k.index === r.variation.index);
     const steps = (km?.story?.[r.variation.kind] || []).slice(0, r.variation.step + 1);
     const gone = new Set(steps.flatMap((st) => (st.captured || []).map((p) => p.x + "," + p.y)));
@@ -66,7 +65,12 @@ export function ReviewView() {
   }
   const rc = r.recount;
   // Counting again: the final position with the count on it, and nothing else.
-  if (rc) marks.length = 0;
+  if (rc) {
+    marks.length = 0;
+    if (rc.source !== "pending" && rc.open) {
+      for (const p of rc.open.points) marks.push({ ...p, type: "area", tone: "bad" });
+    }
+  }
   const tr = r.trial;
   if (tr) {
     // Trying a moment again: the position before it, the move tried, and
@@ -84,11 +88,11 @@ export function ReviewView() {
     territory: rc ? rc.score.territory : null,
     deadStones: rc ? rc.dead : [],
     variation: rc ? null : varMoves,
-    moveNumbers: r.variation || tr || rc ? null : moveNumbers(game),
+    moveNumbers: r.variation || hv || tr || rc ? null : moveNumbers(game),
     showCoords: s.settings.coords, coordsAround: s.settings.coordsAround, tall: s.settings.tallBoard,
     view: null,
-    hoverColor: rc ? null : tr ? tr.color : game.turn,
-    interactive: !tr || tr.status === "open",
+    hoverColor: rc || hv ? null : tr ? tr.color : game.turn,
+    interactive: !r.aiThinking && (!tr || tr.status === "open"),
   };
   const h = reviewHeading(r);
   return (
@@ -98,7 +102,7 @@ export function ReviewView() {
       </Toolbar>
       <div class="workspace review-layer">
         <section class="stage" aria-label={t("review.title")}>
-          <Board model={model} onPlay={C.reviewPlay} />
+          <Board model={model} onPlay={C.reviewPlay} onHover={C.reviewHover} />
           <ReviewNav />
         </section>
         {r.meta.free ? <FreeBoardPanel /> : <ReviewPanel />}
@@ -277,16 +281,19 @@ function LiveLine() {
   if (!e || !Number.isFinite(e.winrate)) return null;
   const b = Math.round(e.winrate * 100);
   const live = r.live && r.live.nodeId === r.game.current.id;
+  const hv = hoverPreview(r);
+  const hvDelta = hv?.delta != null && Math.abs(hv.delta) >= 0.05 ? ` · ${hv.delta >= 0 ? "+" : "−"}${formatPoints(Math.round(Math.abs(hv.delta) * 10) / 10)}` : "";
   return (
     <div class="eval-bar">
       <div class="eval-track">
         <i style={{ width: `${b}%` }} />
       </div>
       <span class="fine">
-        {t("review.estimateAt", [Math.max(0, C.reviewIndex())])} · {t("play.evalText", [e.scoreLead >= 0 ? t("common.black") : t("common.white"), formatPoints(Math.round(Math.abs(e.scoreLead) * 2) / 2)])}
-        {live && !r.live.done ? ` · ${t("review.liveSearching")}` : ""}
+        {hv
+          ? t("review.candidateHover", [coordLabel(hv.cand.x, hv.cand.y, r.game.size), Math.round((hv.winrate ?? 0.5) * 100), hvDelta, hv.visits])
+          : `${t("review.estimateAt", [Math.max(0, C.reviewIndex())])} · ${t("play.evalText", [e.scoreLead >= 0 ? t("common.black") : t("common.white"), formatPoints(Math.round(Math.abs(e.scoreLead) * 2) / 2)])}${live && !r.live.done ? ` · ${t("review.liveSearching")}` : ""}`}
       </span>
-      {live && !r.variation && <span class="fine">{t("review.candidatesLegend")}</span>}
+      {live && !r.variation && !hv && <span class="fine">{t("review.candidatesLegend")}</span>}
     </div>
   );
 }
@@ -368,14 +375,18 @@ function ResultLine() {
   );
 }
 
-/** A line being tried on the board: say so, and offer to keep it or drop it. */
+/** A line being tried on the board: say so, offer AI reply, and offer to keep or drop it. */
 function DraftBar() {
+  const r = state.review;
   // From the last move of a game still in play a line can be tried, not kept: the game goes on from there.
   const keepable = C.draftKeepable();
   return (
     <div class="var-bar draft-bar enter-up" role="group" aria-label={t("review.draft")}>
       <Icon name="branch" size={15} />
-      <span>{t(keepable ? "review.draft" : "review.draftLive")}</span>
+      <span>{r.aiThinking ? t("review.aiReplying") : t(keepable ? "review.draft" : "review.draftLive")}</span>
+      <button type="button" class={`ai-reply ${r.aiReply ? "on" : ""}`} aria-pressed={!!r.aiReply} onClick={C.toggleReviewReply}>
+        {t("review.aiReply")}
+      </button>
       {keepable && (
         <button type="button" class="link" onClick={C.keepDraft}>
           {t("review.draftKeep")}
@@ -407,7 +418,7 @@ function ReviewFoot() {
         <Button kind="primary" icon="plus" class="block" onClick={() => C.openNewGame()}>
           {t("common.newGame")}
         </Button>
-        <Button kind="ghost" icon="resume" onClick={C.playFromHere}>
+        <Button kind="ghost" icon="resume" onClick={C.openPlayFromHere}>
           {t("review.playFromHere")}
         </Button>
       </div>
@@ -420,7 +431,7 @@ function ReviewFoot() {
         <Button kind="primary" icon="back" class="block back-to-game" onClick={C.closeReview}>
           {t("review.backToGame")}
         </Button>
-        <Button kind="ghost" onClick={C.playFromHere}>
+        <Button kind="ghost" onClick={C.openPlayFromHere}>
           {t("review.playFromHere")}
         </Button>
       </div>
@@ -433,14 +444,14 @@ function ReviewFoot() {
         <Button kind="primary" icon="resume" class="block continue-game" onClick={() => C.resumeRecord(r.meta.recordId)}>
           {t("library.continue")}
         </Button>
-        <Button kind="ghost" onClick={C.playFromHere}>
+        <Button kind="ghost" onClick={C.openPlayFromHere}>
           {t("review.playFromHere")}
         </Button>
       </div>
     );
   }
   return (
-    <Button kind="primary" icon="resume" class="block" onClick={C.playFromHere}>
+    <Button kind="primary" icon="resume" class="block" onClick={C.openPlayFromHere}>
       {t("review.playFromHere")}
     </Button>
   );
@@ -468,7 +479,7 @@ function FreeBoardPanel() {
       <TreeView />
       <div class="panel-foot">
         {saved ? (
-          <Button kind="primary" icon="resume" class="block" onClick={C.playFromHere}>
+          <Button kind="primary" icon="resume" class="block" onClick={C.openPlayFromHere}>
             {t("review.playFromHere")}
           </Button>
         ) : (
@@ -476,7 +487,7 @@ function FreeBoardPanel() {
             <Button kind="primary" icon="save" class="block save-board" onClick={C.saveFreeBoard} disabled={empty}>
               {t("board.save")}
             </Button>
-            <Button kind="ghost" icon="resume" onClick={C.playFromHere} disabled={empty}>
+            <Button kind="ghost" icon="resume" onClick={C.openPlayFromHere} disabled={empty}>
               {t("review.playFromHere")}
             </Button>
           </div>

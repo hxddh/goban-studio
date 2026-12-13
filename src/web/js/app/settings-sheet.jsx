@@ -154,7 +154,19 @@ function BoardPane() {
         <Switch label={t("settings.coordinates")} checked={s.coords} onChange={(v) => set("coords", v)} />
         {s.coords && <Switch label={t("settings.coordsAround")} checked={!!s.coordsAround} onChange={(v) => set("coordsAround", v)} />}
         <Switch label={t("settings.tallBoard")} checked={!!s.tallBoard} onChange={(v) => set("tallBoard", v)} />
-        <Switch label={t("settings.moveNumbers")} checked={s.numbers} onChange={(v) => set("numbers", v)} />
+        <Row label={t("settings.moveNumbers")}>
+          <Segmented
+            class="move-numbers"
+            label={t("settings.moveNumbers")}
+            value={s.numbers === true ? "all" : s.numbers || "off"}
+            onChange={(v) => set("numbers", v)}
+            options={[
+              { value: "off", label: t("settings.numbers.off") },
+              { value: "last5", label: t("settings.numbers.last5") },
+              { value: "all", label: t("settings.numbers.all") },
+            ]}
+          />
+        </Row>
         <Switch label={t("settings.lastMove")} checked={s.lastMoveMark !== false} onChange={(v) => set("lastMoveMark", v)} />
       </section>
       <section class="settings-group">

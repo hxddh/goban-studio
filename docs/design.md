@@ -275,8 +275,11 @@ force; the table gives the light standard palette.
   toolbar shares the row with the traffic lights and drags the window.
 * **Play.** Board left, panel right. Panel slots from top: players (two
   rows: stone, name, level, captures, clock), status (one line), actions
-  (Pass, Undo, More), the move list (fills the rest), never empty space.
-  Game facts (size, komi, handicap, time) live in the toolbar subtitle.
+  (Pass, Undo, Pause when timed, More), the move list (fills the rest),
+  never empty space. Pausing a rated timed game veils the board until
+  resumed; byo-yomi scales main time by board size (3 / 5 / 10 min) with
+  a subtle countdown in the last five seconds. Game facts (size, komi,
+  handicap, time) live in the toolbar subtitle.
   *More* holds Redo, Hint, Review so far, Count, Save, Export SGF, Focus
   mode and Resign. ← and → do nothing during a game: looking back is
   *Review so far*, chosen from the menu, and that review's one primary is
@@ -298,7 +301,10 @@ force; the table gives the light standard palette.
   it. In focus mode (no panel) the question floats over the board.
 * **The count.** The board shows the count itself: a small square of each
   side's colour on every point of its territory, dead stones faded; a
-  click on a group marks it dead or alive. The card beside it has both
+  click on a group marks it dead or alive. When an unsealed border leaves
+  neutral points outside seki touching both colours, those points are
+  tinted on the board and one quiet line in the card names the area so
+  the player can resume and close it. The card beside it has both
   totals with what they are made of, the result, one line saying what the
   board shows, *Accept result* (the primary) and *Keep playing*. Count
   before the game is decided (Game → Count, with no offer to count on
@@ -313,7 +319,9 @@ force; the table gives the light standard palette.
   turns into its review on the same page; a game opened from the history
   opens in the same view. Board left, panel right: the result line (the
   result, the game's facts, the change of the estimate or why the game
-  was not rated), then the balance chart (the hero) and the analysis line;
+  was not rated), then the balance chart (the hero) and the analysis line
+  (hovering a live candidate previews its continuation on the board and
+  shows its win rate, score delta and visits in the live line);
   below them three tabs (segmented control): *Analysis* (up to three key
   moments, each expandable into its explained line — opening one puts
   the recommended line on the board at once, its first five moves as
@@ -332,7 +340,8 @@ force; the table gives the light standard palette.
   action is *New game* after a game
   you just played, *Back to the game* in "Review so far", *Continue* for
   an unfinished game looked at from the Library, *Play from here*
-  otherwise. A record opens on its final position and moves to the first
+  otherwise (opening the setup sheet to pick opponent, colour, strength
+  and clock for the branch). A record opens on its final position and moves to the first
   key moment when the analysis is there, unless the player has already
   moved. A classic opens on its famous move when it has one written for
   it; under its note, those moves are rows in the key-moment style (stone,
@@ -340,8 +349,11 @@ force; the table gives the light standard palette.
   move on the board.
 * **Review: a line being tried.** A stone played on the review board is
   not an edit: it starts a line being tried, and one quiet bar in the
-  panel says so — "Trying a variation · Keep · Discard" (accent-soft, the
-  variation bar's look). ← and → stay inside the line, from the position
+  panel says so — "Trying a variation · AI reply · Keep · Discard"
+  (accent-soft, the variation bar's look). Turning on *AI reply* lets
+  KataGo answer each move in the draft variation so a player can test a
+  sequence live; ⌘Z takes back both the reply and the move before it.
+  ← and → stay inside the line, from the position
   it left to its last move; Esc, Discard or moving anywhere else returns
   to that position and drops it. Keep makes it a variation of the record,
   saved at once. A line that was not kept is never saved. Outside a line

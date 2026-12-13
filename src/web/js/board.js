@@ -87,6 +87,7 @@ export class BoardView {
     canvas.addEventListener("pointerleave", () => {
       if (this.model.hover) {
         this.model.hover = null;
+        this.onHover(null);
         this.draw();
       }
     });

@@ -9,8 +9,28 @@ import * as Games from "../data/games.js";
 import { t } from "../i18n.js";
 import { state, update, toast } from "./store.js";
 import { saveEdits } from "./review-analysis.js";
+import { visitsFor } from "../play/analysis.js";
 
 /* ------------------------------------------------------------ state */
+
+/** Cache a strong-enough KataGo search from play so post-game review opens with it ready. */
+export function cacheEval(g, node, a) {
+  if (!g || !node || !a?.moves?.length) return;
+  if (a.engine && a.engine !== "standard" && a.engine !== "strong") return;
+  const top = a.moves[0];
+  if (!Number.isFinite(top?.winrate) || !Number.isFinite(top?.scoreLead)) return;
+  const need = Engine.scaledVisits(visitsFor(g.game.size), a.engine || "standard");
+  if ((a.visits || 0) < need) return;
+  (g.evals ||= {})[node.id] = {
+    source: "katago",
+    winrate: top.winrate,
+    scoreLead: top.scoreLead,
+    best: top.pass ? { pass: true } : { x: top.x, y: top.y },
+    pv: top.pv || [],
+    moves: a.moves,
+    ownership: a.ownership,
+  };
+}
 
 /** The signal of everything a game queued (cancelled when it is replaced). */
 export const gameSignal = (g) => Engine.sched.ownerSignal(g?.owner);
@@ -41,9 +61,11 @@ export function freshGameState(game, meta = {}) {
     // The opponent is a rank; `impl` is what plays it (opponents.js),
     // `rank` the measured rank of that implementation, as shown.
     ...opponentOf(meta),
+    playStyle: meta.playStyle === "classical" ? "classical" : "modern",
     thinking: false,
     engineFailed: false, // The computer could not move; the panel offers Retry
     pondering: false,
+    paused: false,
     gen: 0,
     hint: null,
     scoring: null,
@@ -53,6 +75,7 @@ export function freshGameState(game, meta = {}) {
     saved: !!meta.recordId,
     clock: meta.clock || null,
     eval: null, // latest analysis of the position on the board
+    evals: {}, // node.id → KataGo review point cached during play
     before: null, // analysis of the position before the player's move (teaching)
     pending: null, // teaching warning waiting for the player's choice
     proposal: false, // "the game looks finished — count?"
@@ -77,6 +100,7 @@ export function persistCurrent() {
     opponent: g.opponent,
     rank: g.rank,
     impl: g.impl,
+    playStyle: g.playStyle === "classical" ? "classical" : undefined,
     name: g.name,
     undos: g.undos,
     hints: g.hints,

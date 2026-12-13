@@ -32,6 +32,7 @@ export { keepDraft, canUndoEdit, canRedoEdit, reviewUndo, reviewRedo, deleteVari
 export { showVariation, showStory, storyStep, focusMistake, momentAt } from "./review-insight.js";
 export { canTry, triable, gameAt, tryAgain, tryMove, tryRetry, tryNext, closeTrial, canRecount, startRecount, recountToggle, cancelRecount, confirmRecount } from "./review-try.js";
 export { openReview, closeReview, dropReview, reviewPlay } from "./review-session.js";
+export { reviewHover, toggleReviewReply } from "./review-reply.js";
 export { openFreeBoard, freeBoardEmpty, setFreeBoardSize, saveFreeBoard, exportReviewImage } from "./review-board.js";
 export { lossesOf } from "./explain.js";
 export { describeMistakes } from "./explain.js";

@@ -41,6 +41,7 @@ export const REVIEW = {
   "review.branchAt": m("第 {0} 手有 {1} 个变化", "Variations at move {0}: {1}", "{0}수째 변화 {1}개", "{0}手目に変化 {1}"),
   "review.liveToggle": m("实时分析", "Live analysis", "실시간 분석", "リアルタイム解析"),
   "review.liveSearching": m("计算中", "searching", "계산 중", "計算中"),
+  "review.candidateHover": m("{0} · 胜率 {1}%{2} · {3} 次访问", "{0} · {1}%{2} · {3} visits", "{0} · 승률 {1}%{2} · {3}회", "{0} · 勝率 {1}%{2} · {3} 探索"),
   "review.candidatesLegend": m("棋盘上的数字：各候选点下一手后的胜率（%）。", "Numbers on the board: each candidate's win rate (%) for the side to move.", "판 위 숫자: 각 후보 수의 승률(%)입니다.", "盤上の数字：各候補手の勝率（%）です。"),
   "review.noKeyMovesBehind": m("没有哪一手特别大的失误，差距是一点点拉开的。点曲线找到转折点。", "No single big mistake — the lead slipped away gradually. Click the chart to find where.", "결정적인 실수 하나는 없습니다. 차이가 조금씩 벌어졌습니다. 그래프를 눌러 전환점을 찾아보세요.", "大きな悪手はありませんが、差は少しずつ開きました。グラフをクリックして転機を探しましょう。"),
   "review.noKeyMovesNeutral": m("这盘棋没有超过 2 目的单手损失。", "No single move in this game lost more than 2 points.", "이 대국에서 2집 넘게 손해 본 수는 없습니다.", "この対局で2目以上損をした手はありません。"),
@@ -53,6 +54,8 @@ export const REVIEW = {
   // Review: a line being tried, the edit history, counting again.
   "review.draft": m("正在试下变化", "Trying a variation", "변화를 두어 보는 중", "変化を試しています"),
   "review.draftLive": m("正在试下（这盘还没下完，不能保留）", "Trying a move (the game is still in play, so it is not kept)", "두어 보는 중(아직 두는 대국이라 남길 수 없습니다)", "試し打ち中（対局が続いているので残せません）"),
+  "review.aiReply": m("AI 应手", "AI reply", "AI 응수", "AI応手"),
+  "review.aiReplying": m("AI 正在应手…", "AI is replying…", "AI가 응수하는 중…", "AIが応手を考えています…"),
   "review.draftKeep": m("保留", "Keep", "남기기", "残す"),
   "review.draftDiscard": m("丢弃", "Discard", "버리기", "破棄"),
   "review.draftKept": m("变化已保留", "Variation kept", "변화를 남겼습니다", "変化を残しました"),

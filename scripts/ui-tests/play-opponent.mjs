@@ -29,7 +29,7 @@ export default async function ({ check, assert, fresh, onboard, audit }) {
       seen.push(out);
     }
     assert(JSON.stringify(seen) === JSON.stringify(want.map((e) => label(e.label))), seen.join(", "));
-    assert(seen[0] === "≈ 29 kyu" && seen.at(-1) === "≈ 4 dan", seen.join(", "));
+    assert(seen[0] === "≈ 29 kyu" && seen.at(-1) === "≈ 5 dan", seen.join(", "));
     assert(!MODE_WORDS.test(await page.textContent(".sheet")), "mode wording in New game");
     await audit(page, "new game, opponent rank");
     // 12 kyu: the rank is remembered and the game is played (and shown) at it.

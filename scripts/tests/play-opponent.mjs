@@ -22,10 +22,10 @@ const name = (i) => JSON.stringify(i);
 
 export default async function ({ test, assert, root }) {
   await test("play opponent: the ladder is short, evenly spaced, and each label is the measured rank", () => {
-    assert.deepEqual(O.RANKS, [30, 24, 18, 15, 12, 10, 7, 4, 1, -3, -6]);
+    assert.deepEqual(O.RANKS, [30, 24, 18, 15, 12, 10, 7, 4, 1, 0, -3, -4, -6]);
     for (const inst of INSTALLS) {
       const l = O.ladder(inst);
-      assert.ok(l.length >= 10 && l.length <= O.RANKS.length, name(inst));
+      assert.ok(l.length >= 11 && l.length <= O.RANKS.length, name(inst));
       for (let i = 0; i < l.length; i++) {
         const e = l[i];
         assert.deepEqual(Object.keys(e).sort(), ["impl", "label", "rank"]);
@@ -36,7 +36,7 @@ export default async function ({ test, assert, root }) {
         assert.ok(Math.abs(e.label - e.rank) <= 1, `${name(inst)} ${e.rank}: plays ${e.label} (${e.impl})`);
         if (i) {
           const gap = l[i - 1].label - e.label;
-          assert.ok(gap >= 2 && gap <= 6, `${name(inst)}: ${l[i - 1].label} → ${e.label}`);
+          assert.ok(gap >= 1 && gap <= 6, `${name(inst)}: ${l[i - 1].label} → ${e.label}`);
           assert.ok(O.implTheta(e.impl, 19) > O.implTheta(l[i - 1].impl, 19), "stronger up the ladder");
         }
       }
@@ -45,8 +45,8 @@ export default async function ({ test, assert, root }) {
 
   await test("play opponent: each rank maps to the closest measured implementation, human-style where it measured well", () => {
     const table = (inst) => O.ladder(inst).map((e) => `${e.rank}:${e.impl}:${e.label}`);
-    assert.deepEqual(table({}), ["30:L:25k:29", "24:L:20k:23", "18:L:15k:18", "15:C:b40:15", "12:L:10k:12", "10:C:b18:10", "7:L:5k:7", "4:C:b0:5", "1:L:1k:2", "-3:L:2d:-3"]);
-    assert.deepEqual(table({ human: true }), ["30:HL:25k:30", "24:HL:20k:24", "18:HL:15k:18", "15:CH:r20k:15", "12:HL:10k:12", "10:C:b18:10", "7:HL:5k:7", "4:CH:s7k24:3", "1:HL:1k:1", "-3:L:2d:-3", "-6:HL:2d:-6"]);
+    assert.deepEqual(table({}), ["30:L:25k:29", "24:L:20k:23", "18:L:15k:18", "15:C:b40:15", "12:L:10k:12", "10:C:b18:10", "7:L:5k:7", "4:C:b0:5", "1:L:1k:2", "-3:L:2d:-3", "-4:C:v400:-4"]);
+    assert.deepEqual(table({ human: true }), ["30:HL:25k:30", "24:HL:20k:24", "18:HL:15k:18", "15:CH:r20k:15", "12:HL:10k:12", "10:C:b18:10", "7:HL:5k:7", "4:CH:s7k24:3", "1:HL:1k:1", "0:CH:s2k64:0", "-3:L:2d:-3", "-4:C:v400:-4", "-6:HL:2d:-6"]);
     // The stronger network alone reaches the top; with both, the human-style 2d (it measured closer to 7 dan).
     assert.deepEqual(table({ strong: true }).at(-1), "-6:LS:2d:-7");
     assert.deepEqual(table({ human: true, strong: true }), table({ human: true }));
@@ -67,15 +67,15 @@ export default async function ({ test, assert, root }) {
         if (it.kind === "human") assert.ok(d(got.impl) <= 1, `${got.impl} within one rank of ${r}`);
       }
     }
-    // Without the optional networks the 7-dan rank is the 4-dan level: one entry, not two.
-    assert.equal(O.levelFor(-6, {}).impl, "L:2d");
-    assert.equal(O.ladder({}).filter((e) => e.impl === "L:2d").length, 1);
-    assert.equal(O.ladder({}).at(-1).rank, -3);
+    // Without the optional networks the 7-dan rank falls back to C:v400 (5 dan): one entry, not two.
+    assert.equal(O.levelFor(-6, {}).impl, "C:v400");
+    assert.equal(O.ladder({}).filter((e) => e.impl === "C:v400").length, 1);
+    assert.equal(O.ladder({}).at(-1).rank, -4);
     // Any rank has an answer (a stored one, or one from the estimate).
     for (const r of [35, 30, 21, 8, 0, -9, "x", null]) assert.ok(O.impl(O.levelFor(r, { human: true }).impl), `${r}`);
     assert.equal(O.nearest(29, {}).rank, 30);
     assert.equal(O.nearest(5, {}).rank, 4, "by the rank it plays at");
-    assert.equal(O.nearest(-6, {}).rank, -3, "a rank the ladder cannot reach: the nearest it can");
+    assert.equal(O.nearest(-6, {}).rank, -4, "a rank the ladder cannot reach: the nearest it can");
     assert.equal(O.nearest(15, { human: true }).rank, 15);
   });
 
@@ -125,6 +125,7 @@ export default async function ({ test, assert, root }) {
     const play = (id) => O.impl(id).level;
     assert.deepEqual(play("CH:r20k").human, v7.r20k.human);
     assert.deepEqual(play("CH:s7k24").human, v7.s7k24.human);
+    assert.deepEqual(play("CH:s2k64").human, v7.s2k64.human);
     const { local, ...b40 } = play("C:b40");
     assert.deepEqual(b40, v8.b40);
     // C:bNN: the 8-visit base level with blunder 0.NN (docs/strength.md, v4).
@@ -156,7 +157,7 @@ export default async function ({ test, assert, root }) {
       const players = [...new Set(gs.flatMap((g) => [g.black, g.white]))];
       const fixed = Object.fromEntries(O.STRENGTHS.map((s) => [`L:${s.id}`, O.MEASURED.standard[s.id][size]]));
       const { theta } = fitBT(gs, players, { fixed });
-      for (const id of ["CH:r20k", "CH:s7k24"]) assert.ok(Math.abs(theta[id] - O.impl(id).theta[size]) < 0.01, `${size}×${size} ${id}: ${theta[id]}`);
+      for (const id of ["CH:r20k", "CH:s7k24", "CH:s2k64"]) assert.ok(Math.abs(theta[id] - O.impl(id).theta[size]) < 0.01, `${size}×${size} ${id}: ${theta[id]}`);
     }
   });
 
@@ -232,6 +233,11 @@ export default async function ({ test, assert, root }) {
       assert.equal(r.mode, "human");
       assert.equal(searches[0].engine, "human");
       assert.equal(searches[0].profile, "rank_12k");
+      // Classical style maps rank_* profiles to preaz_* for the human-style network.
+      searches.length = 0;
+      r = await Engine.decide(fresh(), { rank: 12, playStyle: "classical" });
+      assert.equal(r.impl, "HL:10k");
+      assert.equal(searches[0].profile, "preaz_12k");
       // The human process does not answer: the standard level nearest what was asked.
       failing.add("human");
       searches.length = 0;
@@ -243,7 +249,7 @@ export default async function ({ test, assert, root }) {
       // An implementation that cannot play any more (the network was removed) is replaced by what plays its rank.
       Engine.setModels({ human: false, strong: false });
       r = await Engine.decide(fresh(), { rank: -7, impl: "LS:2d" });
-      assert.equal(r.impl, "L:2d");
+      assert.equal(r.impl, "C:v400");
       // The stronger network plays the top when installed; its failure falls back too.
       Engine.setModels({ human: false, strong: true });
       r = await Engine.decide(fresh(), -6);
@@ -251,7 +257,7 @@ export default async function ({ test, assert, root }) {
       assert.equal(r.mode, "strong");
       failing.add("strong");
       r = await Engine.decide(fresh(), -6);
-      assert.equal(r.impl, "L:2d");
+      assert.equal(r.impl, "C:v400");
       failing.clear();
       // Without KataGo: the local fallback, for the standard level of the rank.
       assert.deepEqual(Engine.installed({ human: true, strong: true, strongUsable: false }), { human: true, strong: false });

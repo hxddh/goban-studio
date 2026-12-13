@@ -18,9 +18,9 @@ export { t } from "../i18n.js";
 
 // Play: the game on the board
 export { opponentOf, freshGameState, persistCurrent, saveToLibrary, unfinishedGame, parkCurrent, playReviewing, boardShown, playShowsBoard, isComputerTurn } from "./game-session.js";
-export { clockTick, toggleDead, confirmScore, unratedReason, openPostGame, showFinished, ratingChange, reviewUnrated, resultHeadline, reviewCurrentGame, exportSGF, saveText } from "./game-end.js";
+export { clockTick, togglePause, toggleDead, confirmScore, unratedReason, openPostGame, showFinished, ratingChange, reviewUnrated, resultHeadline, reviewCurrentGame, exportSGF, saveText } from "./game-end.js";
 export { canPlayHere, humanPlay, clearGhost, ponder, moveSources, maybeComputerMove, retryComputerMove, teachTakeBack, teachKeep, teachShowBest, undo, canRedo, redo, requestPass, passAskText, passNow, cancelPass, acceptCount, dismissProposal, requestResign, askHint, resumePlay } from "./game-turn.js";
-export { restoreCurrent, resumeRecord, suggestedOpponent, BEGINNER_RANK, firstRunOffer, recommendedGame, newGame, continueCurrent, openNewGame, playFromHere } from "./game-start.js";
+export { restoreCurrent, resumeRecord, suggestedOpponent, BEGINNER_RANK, firstRunOffer, recommendedGame, newGame, continueCurrent, openNewGame, openPlayFromHere, playFromHere } from "./game-start.js";
 export { thinkTime } from "./feel.js";
 
 // Review
@@ -31,6 +31,7 @@ export { keepDraft, canUndoEdit, canRedoEdit, reviewUndo, reviewRedo, deleteVari
 export { showVariation, showStory, storyStep, focusMistake } from "./review-insight.js";
 export { canTry, triable, tryAgain, tryMove, tryRetry, tryNext, closeTrial, canRecount, startRecount, cancelRecount, confirmRecount } from "./review-try.js";
 export { openReview, closeReview, dropReview, reviewPlay } from "./review-session.js";
+export { reviewHover, toggleReviewReply } from "./review-reply.js";
 export { openFreeBoard, freeBoardEmpty, setFreeBoardSize, saveFreeBoard, exportReviewImage } from "./review-board.js";
 export { lossesOf, describeMistakes } from "./explain.js";
 

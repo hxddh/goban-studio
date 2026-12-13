@@ -91,6 +91,11 @@ await test("settings: the board style and the last-move mark fall back per setti
   assert.equal(normalizeSettings({ boardStyle: "ink" }).boardStyle, "standard", "a board that no longer exists is the standard one");
   assert.equal(normalizeSettings({ lastMoveMark: "no" }).lastMoveMark, true);
   assert.equal(normalizeSettings({ lastMoveMark: false }).lastMoveMark, false);
+  assert.equal(DEFAULT_SETTINGS.numbers, "off");
+  assert.equal(normalizeSettings({ numbers: false }).numbers, "off");
+  assert.equal(normalizeSettings({ numbers: true }).numbers, "all");
+  assert.equal(normalizeSettings({ numbers: "last5" }).numbers, "last5");
+  assert.equal(normalizeSettings({ numbers: "bogus" }).numbers, "off");
 });
 
 await test("language: a Traditional Chinese system gets the Chinese interface, not English; the first supported language wins", () => {

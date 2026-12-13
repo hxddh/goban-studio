@@ -138,7 +138,8 @@ export default async function ({ test, assert, root }) {
     assert.equal(s.snapshot().preemptions, 1);
 
     // Lanes other than "move" never pre-empt; nor does a move pre-empt a
-    // search that is not pre-emptible, or one of a higher lane.
+    // search that is not pre-emptible or an interactive search; a move DOES
+    // pre-empt a running "live" search (pondering / review analysis).
     log.length = 0;
     const a = s.search(slow(log, "a", 40), { lane: "background" });
     await sleep(2);
@@ -149,12 +150,21 @@ export default async function ({ test, assert, root }) {
     await sleep(2);
     await s.search(slow(log, "m", 1), { lane: "move" });
     await b;
-    const c = s.search(slow(log, "c", 30), { lane: "live" });
+    const i1 = s.search(slow(log, "i1", 30), { lane: "interactive" });
     await sleep(2);
     await s.search(slow(log, "m2", 1), { lane: "move" });
-    await c;
-    assert.deepEqual(log, ["a", "look", "live", "b", "m", "c", "m2"]);
+    await i1;
+    assert.deepEqual(log, ["a", "look", "live", "b", "m", "i1", "m2"]);
     assert.equal(s.snapshot().preemptions, 1);
+
+    log.length = 0;
+    const pond = s.search(slow(log, "pond", 100), { lane: "live" });
+    await sleep(2);
+    const mLive = s.search(slow(log, "mLive", 5), { lane: "move" });
+    assert.equal(await mLive, "mLive");
+    assert.equal(await pond, "pond");
+    assert.deepEqual(log, ["pond", "mLive", "pond"]);
+    assert.equal(s.snapshot().preemptions, 2);
 
     // Cancelling the pre-empted search while it waits to run again: it never runs.
     log.length = 0;
