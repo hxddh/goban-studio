@@ -16,22 +16,29 @@ The app has four places and opens on the first.
   history, the problems you have mastered, the last four weeks as dots
   (no streaks), recent milestones and your last three games.
 - **Play** (⌘2) — the board. The opponent is one choice: a rank from
-  30 kyu to 7 dan, played by the KataGo setting that measured closest to
-  it. Teaching mode stops only for a move that changes the game (a
-  blunder, or a mistake that turns a won game into a lost one) and says
-  why; smaller slips wait for the review. A hint gives
-  its reason; each of your moves gets a quiet verdict (good, slack or a
-  mistake, with the points) when the game teaches or the balance is shown.
-  Undo and redo, pass, count; a game that used undo or hints
-  is not rated, and says so. A beginner is offered 9×9, then 13×13, then
-  19×19.
-- **The review** — when a game ends, the same board becomes its review:
-  the result, the balance of the game, up to three key moments with their
-  explained lines, the game in three phases (with KataGo), comments,
-  marks and variations with undo. A key moment of your own game can be
-  tried again from the position; a miss comes back in Practice. A stone
-  tried on the board is a trial line you keep or discard. A counted game
-  can be counted again.
+  30 kyu to 7 dan (including calibrated 1 dan and 5 dan rungs, plus
+  Modern or Classical style with the human-style network), played by the
+  KataGo setting that measured closest to it. Teaching mode stops only
+  for a move that changes the game (a blunder, or a mistake that turns a
+  won game into a lost one), says why, and can show the better five-move
+  continuation on the board; smaller slips wait for the review. A hint
+  gives its reason; each of your moves gets a quiet verdict (good, slack
+  or a mistake, with the points) when the game teaches or the balance is
+  shown. Size-aware byo-yomi with countdown audio and pause (veiling the
+  board in rated games), undo and redo, pass, count with open-boundary
+  warnings; a game that used undo or hints is not rated, and says so. A
+  beginner is offered 9×9, then 13×13, then 19×19.
+- **The review** — when a game ends, the same board becomes its review
+  (reusing KataGo evaluations cached during play): the result, the
+  balance of the game, live analysis where hovering any candidate previews
+  its principal variation on the board, up to three key moments with
+  their explained lines, the game in three phases (with KataGo),
+  comments, marks and variations with undo. A key moment of your own game
+  can be tried again from the position; a miss comes back in Practice. A
+  stone tried on the board is a trial line with optional **AI reply**
+  that you keep or discard, and **Play from here** lets you pick
+  opponent, colour, strength and clock to play out any branch. A counted
+  game can be counted again.
 - **Practice** (⌘3) — one short path for today (the next lesson, reviews
   that are due, this week's focus, one stretch problem, new problems at
   your level; 3, 5 or 10 items), and on the same page the whole course —
@@ -45,10 +52,11 @@ The app has four places and opens on the first.
   image.
 - **Settings** (⌘, / Ctrl+,) — seven panes: General, Board, Playing, You,
   Engines, Data, About. Language, appearance, larger text, a
-  high-contrast board, coordinates (on two or all four sides), traditional board proportions, sound volume, teaching, rules, your
-  level, the optional KataGo networks, which KataGo build runs (Metal,
-  AVX2 or CPU) with Measure speed, backup and restore, the data folder,
-  updates.
+  high-contrast board, coordinates (on two or all four sides), move
+  numbers (Off, Last 5, or All), traditional board proportions, sound
+  volume, teaching, rules, your level, the optional KataGo networks,
+  which KataGo build runs (Metal, AVX2 or CPU) with Measure speed, backup
+  and restore, the data folder, updates.
 
 The board is playable with Tab, the arrow keys and Space, and with a
 screen reader. ⌘/ (Ctrl+/ on Windows) lists every shortcut.
@@ -280,8 +288,8 @@ three packages on the CPUs they ship for, and only then creates the tag
 and the GitHub release:
 
 ```bash
-gh workflow run release.yml --ref main -f tag=v18.4.0
-gh workflow run release.yml -f tag=v18.4.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
+gh workflow run release.yml --ref main -f tag=v18.5.0
+gh workflow run release.yml -f tag=v18.5.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
 ```
 
 The tag must be `v` + the version in `package.json`, its notes must exist

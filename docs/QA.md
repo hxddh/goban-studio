@@ -14,8 +14,8 @@ disagrees with the content.
 | --- | --- | --- |
 | Static checks | `npm run lint` | 0 warnings allowed |
 | Type checking | `npm run typecheck` | 0 errors allowed |
-| Unit and data tests | `npm test` | 661 checks in 75 files |
-| Interface tests | `npm run ui-test` | 160 checks, 30 visual baselines |
+| Unit and data tests | `npm test` | 668 checks in 76 files |
+| Interface tests | `npm run ui-test` | 162 checks, 30 visual baselines |
 | Zig tests | `npm run test:native` | 92 pass on Linux, 3 more are skipped there |
 | Content | `npm run release-check` | 23 units · 104 lessons · 377 steps · 543 problems in 30 themes · 20 classics |
 <!-- /counts -->
