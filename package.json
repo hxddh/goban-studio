@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@sabaki/go-board": "1.4.3",
-    "preact": "^11.2.0"
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@native-sdk/cli": "0.11.1",
