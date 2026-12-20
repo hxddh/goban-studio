@@ -106,6 +106,12 @@ pub const Session = struct {
     }
 };
 
+/// Should `err` from `Tunnel.create` disable the proxy for the rest of the session?
+/// Transient target/TLS failures fall back direct for one exchange only.
+pub fn shouldDropProxy(err: anyerror) bool {
+    return err == error.ProxyUnreachable or err == error.ProxyRefused;
+}
+
 /// The text of the CONNECT request for `host:port`.
 pub fn connectRequest(out: []u8, host: []const u8, port: u16, user_agent: []const u8, authorization: []const u8) ?[]const u8 {
     var n: usize = 0;
@@ -292,4 +298,11 @@ test "a redirect to another host chooses its proxy again (NO_PROXY per host)" {
     other.dropProxy();
     other.useHost("api.github.com");
     try std.testing.expect(other.proxy == null);
+
+    // Only unreachable/refused proxy errors disable the session proxy;
+    // transient TLS or allocation errors leave it intact for later retries.
+    try std.testing.expect(shouldDropProxy(error.ProxyUnreachable));
+    try std.testing.expect(shouldDropProxy(error.ProxyRefused));
+    try std.testing.expect(!shouldDropProxy(error.Network));
+    try std.testing.expect(!shouldDropProxy(error.OutOfMemory));
 }

@@ -10,7 +10,7 @@ const std = @import("std");
 
 /// Append `text` as it is (punctuation, numbers, literals).
 pub fn append(buf: []u8, n: *usize, text: []const u8) bool {
-    if (n.* + text.len > buf.len) return false;
+    if (n.* > buf.len or text.len > buf.len - n.*) return false;
     @memcpy(buf[n.*..][0..text.len], text);
     n.* += text.len;
     return true;

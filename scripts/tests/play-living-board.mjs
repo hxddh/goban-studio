@@ -13,6 +13,7 @@ const loadApp = () =>
     'export { hoverPreview, liveCandidates } from "./src/web/js/app/review-reply.js";',
     'export * as Play from "./src/web/js/app/play-ctl.js";',
     'export { moveNumbers } from "./src/web/js/app/game-view.js";',
+    'export { resolvePane } from "./src/web/js/app/settings-sheet.jsx";',
     'export { state } from "./src/web/js/app/store.js";',
     'export * as P from "./src/web/js/data/settings.js";',
     'export * as PM from "./src/web/js/model/player.js";',
@@ -142,3 +143,110 @@ await test("gameplay feel: togglePause pauses and resumes timed games and blocks
   Play.humanPlay(4, 4);
   assert.equal(g.game.moveNumber, 1, "board accepts moves after resuming");
 });
+
+await test("pause isolation: paused game blocks pass, undo, redo, hint, count and mid-game review", async () => {
+  const { Play, state, P, PM } = await loadApp();
+  state.settings = { ...P.DEFAULT_SETTINGS, teaching: false, confirmMove: false };
+  state.profile = PM.newProfile();
+  Play.newGame({ size: 9, opponent: "human", timeControl: "byoyomi" });
+  Play.humanPlay(4, 4);
+  Play.humanPlay(2, 2);
+  const g = state.game;
+  const movesBefore = g.game.moveNumber;
+  Play.togglePause();
+  assert.equal(g.paused, true);
+  Play.requestPass();
+  assert.equal(g.passAsk, null, "pass request blocked while paused");
+  Play.passNow();
+  assert.equal(g.game.moveNumber, movesBefore, "passNow blocked while paused");
+  Play.undo();
+  assert.equal(g.game.moveNumber, movesBefore, "undo blocked while paused");
+  Play.reviewCurrentGame();
+  assert.equal(state.review, null, "reviewCurrentGame blocked while paused");
+  Play.acceptCount();
+  assert.equal(state.sheet, null, "acceptCount blocked while paused");
+  await Play.askHint();
+  assert.equal(g.hint, null, "askHint blocked while paused");
+  Play.togglePause();
+  assert.equal(g.paused, false);
+});
+
+await test("clock fairness: clockTick freezes during passAsk and end-of-game proposal", async () => {
+  const { Play, state, P, PM } = await loadApp();
+  state.settings = { ...P.DEFAULT_SETTINGS, teaching: false, confirmMove: false };
+  state.profile = PM.newProfile();
+  state.space = "play";
+  Play.newGame({ size: 9, opponent: "human", timeControl: "byoyomi" });
+  const g = state.game;
+  // Prime lastTick
+  Play.clockTick();
+  await new Promise((res) => setTimeout(res, 30));
+  const beforePassAsk = g.clock.b.left;
+  g.passAsk = "first";
+  Play.clockTick();
+  assert.equal(g.clock.b.left, beforePassAsk, "clock does not run while pass confirmation is open");
+  g.passAsk = null;
+  await new Promise((res) => setTimeout(res, 30));
+  const beforeProposal = g.clock.b.left;
+  g.proposal = true;
+  Play.clockTick();
+  assert.equal(g.clock.b.left, beforeProposal, "clock does not run while scoring proposal is open");
+  g.proposal = false;
+});
+
+await test("rated integrity: opening Review so far mid-game cancels rating eligibility", async () => {
+  const { Play, R, state, P, PM } = await loadApp();
+  state.settings = { ...P.DEFAULT_SETTINGS, teaching: false, confirmMove: false, liveAnalysis: false };
+  state.profile = PM.newProfile();
+  Play.newGame({ size: 9, opponent: "ai", color: BLACK, timeControl: "byoyomi" });
+  const g = state.game;
+  g.game.play(4, 4);
+  g.game.play(6, 6);
+  assert.equal(g.rated, true);
+  assert.equal(g.reviewed, false);
+  Play.reviewCurrentGame();
+  assert.ok(state.review, "review opened");
+  assert.equal(g.rated, false, "rated flag cleared on mid-game review");
+  assert.equal(g.reviewed, true, "reviewed assistance recorded");
+  assert.ok(Play.unratedReason(g).length > 0, "unratedReason explains mid-game review");
+  R.dropReview();
+});
+
+await test("draft AI reply: clicking an existing AI child node does not trigger AI to play for the user", async () => {
+  const { R, state, P, PM } = await loadApp();
+  state.settings = { ...P.DEFAULT_SETTINGS, liveAnalysis: false };
+  state.profile = PM.newProfile();
+  const g = new Game({ size: 9 });
+  g.play(2, 2);
+  g.play(6, 6);
+  R.openReview(g, { source: "record", startAt: 2 });
+  const r = state.review;
+  R.reviewPlay(6, 2);
+  const afterHuman = r.game.current;
+  R.toggleReviewReply();
+  for (let i = 0; i < 60 && r.aiThinking; i++) await new Promise((res) => setTimeout(res, 15));
+  const aiNode = r.game.current;
+  assert.ok(r.draft.aiNodes.has(aiNode), "AI reply node tracked");
+  // Step back one move to human's move, then click on the AI's existing stone.
+  R.reviewStep(-1);
+  assert.equal(r.game.current, afterHuman);
+  R.reviewPlay(aiNode.move.x, aiNode.move.y);
+  assert.equal(r.game.current, aiNode, "navigated to existing AI node");
+  assert.equal(r.aiThinking, false, "AI does not reply to its own stone");
+  assert.equal(aiNode.children.length, 0, "no spurious move played for the user's colour");
+  R.dropReview();
+});
+
+await test("settings panes: legacy pane aliases resolve cleanly to the four consolidated panes", async () => {
+  const { resolvePane } = await loadApp();
+  assert.equal(resolvePane("general"), "general");
+  assert.equal(resolvePane("you"), "general");
+  assert.equal(resolvePane("board"), "board");
+  assert.equal(resolvePane("playing"), "playing");
+  assert.equal(resolvePane("engines"), "playing");
+  assert.equal(resolvePane("engine"), "playing");
+  assert.equal(resolvePane("data"), "about");
+  assert.equal(resolvePane("about"), "about");
+  assert.equal(resolvePane("unknown"), "general");
+});
+

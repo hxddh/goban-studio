@@ -269,7 +269,8 @@ pub fn checkStaged(io: std.Io, platform: install_mod.Platform, root_path: []cons
             const plist = std.fmt.bufPrint(&path_buf, "{s}/Contents/Info.plist", .{root_path}) catch return false;
             var plist_buf: [16 * 1024]u8 = undefined;
             const text = readHead(io, plist, &plist_buf) orelse return false;
-            if (std.mem.indexOf(u8, text, "<string>" ++ bundle_id ++ "</string>") == null) return false;
+            const id = install_verify.plistBundleId(text) orelse return false;
+            if (!std.mem.eql(u8, id, bundle_id)) return false;
         },
         .windows_x64 => {
             const sep = std.fs.path.sep;

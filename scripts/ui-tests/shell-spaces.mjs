@@ -59,7 +59,9 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, brow
     await page.waitForSelector(".practice-path .path-row");
     assert((await page.locator(".btn.primary:visible").count()) === 1, "one primary action on Practice");
     assert(await page.evaluate(() => document.querySelector(".practice-path").compareDocumentPosition(document.querySelector(".practice-home .catalog")) & Node.DOCUMENT_POSITION_FOLLOWING), "the path comes before the catalog");
-    assert((await page.locator(".practice-home .units").count()) === 1 && (await page.locator(".practice-home .topic-row").count()) === 8, "the course and the topics are on the page");
+    assert((await page.locator(".practice-home .units").count()) === 1, "the course is on the page");
+    await page.click(".catalog-tabs button >> nth=1");
+    assert((await page.locator(".practice-home .topic-row").count()) === 8, "the problem topics are on the Problems tab");
     // The Library: your games, the classics, the explorer, Import SGF.
     await page.keyboard.press("Control+4");
     await page.waitForSelector(".library-home .collection-row");

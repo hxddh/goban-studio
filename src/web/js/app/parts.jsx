@@ -324,9 +324,9 @@ export const SHIFT = isMac ? "⇧" : "Shift+";
 /**
  * The board. `model` is a BoardView model patch; the canvas is created once
  * and updated in place.
- * @param {{ model: any, onPlay?: (x: number, y: number) => any, onHover?: (v: any) => any, label?: string }} props
+ * @param {{ model: any, onPlay?: (x: number, y: number) => any, onHover?: (v: any) => any, label?: string, inert?: boolean, hidden?: boolean }} props
  */
-export function Board({ model, onPlay, onHover, label }) {
+export function Board({ model, onPlay, onHover, label, inert = false, hidden = false }) {
   const canvas = useRef(null);
   const view = useRef(null);
   const handlers = useRef({ onPlay, onHover });
@@ -354,6 +354,7 @@ export function Board({ model, onPlay, onHover, label }) {
   // the reading keys work on every board, playable or not.
   const [spoken, setSpoken] = useState("");
   const onKey = (e) => {
+    if (inert) return;
     const bv = view.current;
     const said = boardKey(e, bv);
     if (said === null) return;
@@ -364,12 +365,12 @@ export function Board({ model, onPlay, onHover, label }) {
     else if (said) setSpoken((prev) => (prev === said ? said + "\u200b" : said));
   };
   return (
-    <div class="board-area">
+    <div class="board-area" inert={inert || undefined} aria-hidden={hidden || undefined}>
     <div class="board-frame" style={{ "--aspect": frameAspect(model) }}>
       <canvas
         ref={canvas}
         class="board"
-        tabIndex={0}
+        tabIndex={inert ? -1 : 0}
         role="application"
         aria-label={label || boardName(model.size || 19)}
         aria-describedby="board-keys"

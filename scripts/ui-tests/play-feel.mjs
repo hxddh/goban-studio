@@ -118,6 +118,7 @@ export default async function ({ check, assert, fresh, onboard, origin }) {
     await page.waitForSelector(".today .page-head h1");
     await page.keyboard.press("Control+3");
     // A topic lists its problems by title (the problems part): it opens once that part arrives.
+    await page.click(".catalog-tabs button >> nth=1");
     await page.click(".topic-row >> nth=0");
     await page.waitForTimeout(150);
     assert(await page.evaluate(() => window.__state.practice.view === "home"), "the topic opened without its problems");

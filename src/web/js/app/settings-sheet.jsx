@@ -22,24 +22,28 @@ export const SETTINGS_PANES = [
   { id: "general", icon: "gear", key: "settings.pane.general" },
   { id: "board", icon: "grid", key: "settings.pane.board" },
   { id: "playing", icon: "play", key: "settings.pane.playing" },
-  { id: "you", icon: "target", key: "settings.pane.you" },
-  { id: "engines", icon: "download", key: "settings.pane.engines" },
-  { id: "data", icon: "save", key: "settings.pane.data" },
   { id: "about", icon: "info", key: "settings.pane.about" },
 ];
 
+const PANE_ALIAS = { you: "general", engines: "playing", engine: "playing", data: "about" };
+
+/** Map current or legacy pane ids ("you", "engines", "engine", "data") to one of the four panes. */
+export function resolvePane(id) {
+  const target = PANE_ALIAS[id] || id;
+  return SETTINGS_PANES.some((p) => p.id === target) ? target : "general";
+}
+
 /**
- * Settings (docs/design.md §7): a source list of panes on the left, one
- * pane at a time on the right — like the system's own settings window.
- * No pane is taller than the sheet (scripts/ui-tests/shell-sheets.mjs).
+ * Settings (docs/design.md §7): a source list of four panes on the left,
+ * one pane at a time on the right — like the system's own settings window.
+ * No pane is taller than the sheet (scripts/ui-tests/shell-settings.mjs).
  */
 export function SettingsSheet({ pane: open, focus }) {
-  // "engine" was the networks' place at the end of Playing; it is the Engines pane.
-  const want = open === "engine" ? "engines" : open;
-  const [pane, setPane] = useState(want && SETTINGS_PANES.some((p) => p.id === want) ? want : state.ui.settingsPane);
+  const [pane, setPane] = useState(resolvePane(open || state.ui.settingsPane));
   const choose = (id) => {
-    state.ui.settingsPane = id;
-    setPane(id);
+    const next = resolvePane(id);
+    state.ui.settingsPane = next;
+    setPane(next);
   };
   const onListKey = (e) => {
     const i = SETTINGS_PANES.findIndex((p) => p.id === pane);
@@ -88,9 +92,10 @@ function Row({ label, children }) {
   );
 }
 
-function GeneralPane() {
+function GeneralPane({ focus }) {
   const s = state.settings;
   const set = C.setSetting;
+  const e = state.profile ? C.playerEstimate() : null;
   return (
     <>
       <section class="settings-group">
@@ -118,13 +123,25 @@ function GeneralPane() {
           />
         </Row>
         <Switch label={t("a11y.largeText")} checked={!!s.largeText} onChange={(v) => set("largeText", v)} />
-      </section>
-      <section class="settings-group">
-        <h3>{t("settings.soundGroup")}</h3>
         <Row label={t("settings.sound")}>
           {/* Changing it plays one stone at the new volume (ctl-core.js setSetting). */}
           <Segmented class="volume" label={t("settings.sound")} value={s.volume} onChange={(v) => set("volume", v)} options={VOLUMES.map((v) => ({ value: v, label: t("settings.volume." + v) }))} />
         </Row>
+      </section>
+      <section class="settings-group">
+        <h3>{t("settings.you")}</h3>
+        <div class="row level-row">
+          <span>{t("settings.estimated")}</span>
+          <strong class="level-now">{state.profile ? estimateLabel(state.profile) : t("settings.rankUnknown")}</strong>
+          <Button size="sm" data-change-level data-autofocus={focus === "level" ? true : undefined} onClick={() => C.openSheet("level")}>
+            {t("settings.level.change")}
+          </Button>
+        </div>
+        <p class="fine">{e && e.games > 0 ? `${tn("settings.level.fromGames", e.games)} ${t("strength.about")}` : `${t("settings.level.fromYou")} ${t("strength.about")}`}</p>
+        <Row label={t("settings.daily")}>
+          <Segmented class="daily-size" label={t("settings.daily")} value={s.dailySize} onChange={(v) => C.setSetting("dailySize", v)} options={[3, 5, 10].map((n) => ({ value: n, label: t("settings.daily.n", [n]) }))} />
+        </Row>
+        <p class="fine">{t("settings.dailyHelp")}</p>
       </section>
     </>
   );
@@ -180,9 +197,13 @@ function BoardPane() {
 }
 
 function PlayingPane() {
+  useEffect(() => {
+    C.refreshModels?.();
+  }, []);
   const s = state.settings;
   const set = C.setSetting;
   const rules = C.defaultRules();
+  const ms = state.models;
   return (
     <>
       <section class="settings-group">
@@ -192,80 +213,19 @@ function PlayingPane() {
         <Switch label={t("settings.showEval")} checked={s.showEval} onChange={(v) => set("showEval", v)} />
         <Switch label={t("settings.liveAnalysis")} checked={s.liveAnalysis} onChange={(v) => set("liveAnalysis", v)} />
         <Switch label={t("settings.autoStrength")} checked={s.autoStrength} onChange={(v) => set("autoStrength", v)} />
-      </section>
-      <section class="settings-group">
-        <h3>{t("rules.title")}</h3>
         <Row label={t("rules.default")}>
           <Segmented class="default-rules" label={t("rules.default")} value={rules} onChange={(v) => set("defaultRules", v)} options={RULESETS.map((r) => ({ value: r.id, label: t(r.labelKey) }))} />
         </Row>
         <p class="fine">{t(rulesetById(rules).noteKey)}</p>
       </section>
-    </>
-  );
-}
-
-/** The estimate, where it comes from, and the way to change where it starts. */
-function YouPane({ focus }) {
-  const s = state.settings;
-  const e = state.profile ? C.playerEstimate() : null;
-  return (
-    <>
-      <section class="settings-group">
-        <h3>{t("settings.you")}</h3>
-        <div class="row level-row">
-          <span>{t("settings.estimated")}</span>
-          <strong class="level-now">{state.profile ? estimateLabel(state.profile) : t("settings.rankUnknown")}</strong>
-          <Button size="sm" data-change-level data-autofocus={focus === "level" ? true : undefined} onClick={() => C.openSheet("level")}>
-            {t("settings.level.change")}
-          </Button>
+      <section class="settings-group models-group">
+        <div class="models-head">
+          <h3>{t("models.title")}</h3>
+          <span class="fine">{t("models.intro")}</span>
         </div>
-        <p class="fine">{e && e.games > 0 ? `${tn("settings.level.fromGames", e.games)} ${t("strength.about")}` : `${t("settings.level.fromYou")} ${t("strength.about")}`}</p>
-      </section>
-      <section class="settings-group">
-        <h3>{t("settings.practiceGroup")}</h3>
-        <Row label={t("settings.daily")}>
-          <Segmented class="daily-size" label={t("settings.daily")} value={s.dailySize} onChange={(v) => C.setSetting("dailySize", v)} options={[3, 5, 10].map((n) => ({ value: n, label: t("settings.daily.n", [n]) }))} />
-        </Row>
-        <p class="fine">{t("settings.dailyHelp")}</p>
-      </section>
-    </>
-  );
-}
-
-function DataPane() {
-  return (
-    <>
-      <section class="settings-group">
-        <h3>{t("backup.title")}</h3>
-        <p class="fine">{t("backup.help")}</p>
-        <div class="actions wrap">
-          <Button icon="download" onClick={C.exportBackup}>
-            {t("backup.export")}
-          </Button>
-          <Button kind="ghost" icon="upload" onClick={C.importBackup}>
-            {t("backup.import")}
-          </Button>
-        </div>
-        <UndoRestoreRow />
-      </section>
-      {hasNative() && (
-        <section class="settings-group">
-          <h3>{t("settings.folderGroup")}</h3>
-          <p class="fine">{t("settings.dataKept")}</p>
-          <div class="actions">
-            <Button kind="ghost" icon="folder" data-reveal onClick={C.revealDataFolder}>
-              {t("settings.reveal")}
-            </Button>
-          </div>
-        </section>
-      )}
-      <section class="settings-group">
-        <h3>{t("settings.eraseGroup")}</h3>
-        <div class="actions">
-          <Button kind="danger" onClick={C.clearData}>
-            {t("settings.clearData")}
-          </Button>
-        </div>
+        {["human", "strong"].map((kind) => (
+          <ModelRow kind={kind} one={ms?.[kind]} />
+        ))}
       </section>
     </>
   );
@@ -281,26 +241,25 @@ function AboutPane() {
   return (
     <>
       <section class="settings-group">
-        <h3>{t("settings.about")}</h3>
-        <p class="about">
-          <strong>Goban Studio {APP_VERSION}</strong>
-          <span class="fine">{t("settings.offline")}</span>
-          <span class="fine">{t("common.labelValue", [t("settings.licenses"), "Goban Studio (MIT) · KataGo (MIT) · KataGo networks (CC0; downloads: KataGo Neural Network License) · Moka (MIT) · @sabaki/go-board (MIT) · Preact (MIT)"])}</span>
-        </p>
-        <div class="feedback-row">
-          <p class="fine">
-            <strong>{t("settings.feedback")}</strong> {t("settings.feedbackHelp")}
-          </p>
-          {hasNative() ? (
-            <Button kind="ghost" size="sm" icon="share" onClick={sendFeedback}>
-              {t("settings.feedbackOpen")}
+        <h3>{t("backup.title")}</h3>
+        <p class="fine">{t("backup.help")}</p>
+        <div class="actions wrap">
+          <Button size="sm" icon="download" onClick={C.exportBackup}>
+            {t("backup.export")}
+          </Button>
+          <Button size="sm" kind="ghost" icon="upload" onClick={C.importBackup}>
+            {t("backup.import")}
+          </Button>
+          {hasNative() && (
+            <Button size="sm" kind="ghost" icon="folder" data-reveal title={t("settings.dataKept")} onClick={C.revealDataFolder}>
+              {t("settings.reveal")}
             </Button>
-          ) : (
-            <a class="btn ghost sm" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
-              {t("settings.feedbackOpen")}
-            </a>
           )}
+          <Button size="sm" kind="danger" onClick={C.clearData}>
+            {t("settings.clearData")}
+          </Button>
         </div>
+        <UndoRestoreRow />
       </section>
       <section class="settings-group">
         <h3>{t("settings.updatesGroup")}</h3>
@@ -309,18 +268,40 @@ function AboutPane() {
         <p class="fine">{t("update.autoHelp")}</p>
       </section>
       <section class="settings-group">
-        <div class="actions">
-          <Button kind="ghost" icon="keyboard" onClick={() => C.openSheet("shortcuts")}>
+        <h3>{t("settings.about")}</h3>
+        <p class="about">
+          <strong>Goban Studio {APP_VERSION}</strong>
+          <span class="fine">{t("settings.offline")}</span>
+        </p>
+        <div class="actions wrap about-actions">
+          {hasNative() ? (
+            <Button kind="ghost" size="sm" icon="share" title={t("settings.feedbackHelp")} onClick={sendFeedback}>
+              {t("settings.feedback")} · {t("settings.feedbackOpen")}
+            </Button>
+          ) : (
+            <a class="btn ghost sm" href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" title={t("settings.feedbackHelp")}>
+              {t("settings.feedback")} · {t("settings.feedbackOpen")}
+            </a>
+          )}
+          <Button size="sm" kind="ghost" icon="keyboard" onClick={() => C.openSheet("shortcuts")}>
             {t("shortcuts.title")}
           </Button>
         </div>
+        <details class="diag-fold">
+          <summary>{t("settings.diagnostics")}</summary>
+          <div class="diag-body">
+            <EngineRow />
+            <p class="fine">{t("models.source")}</p>
+            <p class="fine">{t("common.labelValue", [t("settings.licenses"), "Goban Studio (MIT) · KataGo (MIT) · KataGo networks (CC0; downloads: KataGo Neural Network License) · Moka (MIT) · @sabaki/go-board (MIT) · Preact (MIT)"])}</p>
+          </div>
+        </details>
       </section>
     </>
   );
 }
 
 /**
- * Your level, changed by hand (Settings → You → Change…): the same
+ * Your level, changed by hand (Settings → General → Change…): the same
  * question onboarding asks. Saving starts the estimate again from the
  * answer (boot.js setPlayerRank); both ways out go back to Settings.
  */
@@ -328,7 +309,7 @@ export function LevelSheet() {
   const start = state.profile ? C.playerEstimate().rank : state.settings.playerRank;
   const [rank, setRank] = useState(Math.max(-8, Math.min(30, Math.round(start ?? 30))));
   // Back to where it was opened, with the focus on the button that opened it.
-  const back = () => C.openSheet("settings", { pane: "you", focus: "level" });
+  const back = () => C.openSheet("settings", { pane: "general", focus: "level" });
   const text = rankText(rank);
   return (
     <Modal
@@ -362,36 +343,7 @@ export function LevelSheet() {
   );
 }
 
-/**
- * Engines: what plays and analyses now, and the optional KataGo networks
- * (the human-style opponent and the stronger network) with their progress.
- */
-function EnginesPane() {
-  useEffect(() => {
-    C.refreshModels?.();
-  }, []);
-  const ms = state.models;
-  return (
-    <>
-      <section class="settings-group">
-        <h3>{t("settings.pane.engines")}</h3>
-        <EngineRow />
-      </section>
-      <section class="settings-group models-group">
-        <h3>{t("models.title")}</h3>
-        {/* One paragraph, so the pane fits at 1200×800 with larger text. */}
-        <p class="fine">
-          {t("models.intro")} {t("models.source")}
-        </p>
-        {["human", "strong"].map((kind) => (
-          <ModelRow kind={kind} one={ms?.[kind]} />
-        ))}
-      </section>
-    </>
-  );
-}
-
-const PANES = { general: GeneralPane, board: BoardPane, playing: PlayingPane, you: YouPane, engines: EnginesPane, data: DataPane, about: AboutPane };
+const PANES = { general: GeneralPane, board: BoardPane, playing: PlayingPane, about: AboutPane };
 
 function ModelRow({ kind, one }) {
   const mb = Models.megabytes(Models.MODELS[kind].bytes);
@@ -509,7 +461,7 @@ function UndoRestoreRow() {
   return (
     <>
       <div class="actions">
-        <Button kind="ghost" icon="undo" data-undo-restore onClick={C.undoRestore}>
+        <Button size="sm" kind="ghost" icon="undo" data-undo-restore onClick={C.undoRestore}>
           {t("backup.undoRestore.row", [when])}
         </Button>
       </div>

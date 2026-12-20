@@ -282,7 +282,7 @@ function LiveLine() {
   const b = Math.round(e.winrate * 100);
   const live = r.live && r.live.nodeId === r.game.current.id;
   const hv = hoverPreview(r);
-  const hvDelta = hv?.delta != null && Math.abs(hv.delta) >= 0.05 ? ` · ${hv.delta >= 0 ? "+" : "−"}${formatPoints(Math.round(Math.abs(hv.delta) * 10) / 10)}` : "";
+  const hvDelta = hv?.delta != null && Math.abs(hv.delta) >= 0.05 ? t("review.candidateDelta", [hv.delta >= 0 ? "+" : "−", formatPoints(Math.round(Math.abs(hv.delta) * 10) / 10)]) : "";
   return (
     <div class="eval-bar">
       <div class="eval-track">
@@ -290,7 +290,7 @@ function LiveLine() {
       </div>
       <span class="fine">
         {hv
-          ? t("review.candidateHover", [coordLabel(hv.cand.x, hv.cand.y, r.game.size), Math.round((hv.winrate ?? 0.5) * 100), hvDelta, hv.visits])
+          ? t("review.candidateHover", [coordLabel(hv.cand.x, hv.cand.y, r.game.size), Math.round((hv.winrate ?? 0.5) * 100), hvDelta])
           : `${t("review.estimateAt", [Math.max(0, C.reviewIndex())])} · ${t("play.evalText", [e.scoreLead >= 0 ? t("common.black") : t("common.white"), formatPoints(Math.round(Math.abs(e.scoreLead) * 2) / 2)])}${live && !r.live.done ? ` · ${t("review.liveSearching")}` : ""}`}
       </span>
       {live && !r.variation && !hv && <span class="fine">{t("review.candidatesLegend")}</span>}
@@ -382,19 +382,23 @@ function DraftBar() {
   const keepable = C.draftKeepable();
   return (
     <div class="var-bar draft-bar enter-up" role="group" aria-label={t("review.draft")}>
-      <Icon name="branch" size={15} />
-      <span>{r.aiThinking ? t("review.aiReplying") : t(keepable ? "review.draft" : "review.draftLive")}</span>
-      <button type="button" class={`ai-reply ${r.aiReply ? "on" : ""}`} aria-pressed={!!r.aiReply} onClick={C.toggleReviewReply}>
-        {t("review.aiReply")}
-      </button>
-      {keepable && (
-        <button type="button" class="link" onClick={C.keepDraft}>
-          {t("review.draftKeep")}
+      <span class="draft-label">
+        <Icon name="branch" size={15} />
+        <span>{r.aiThinking ? t("review.aiReplying") : t(keepable ? "review.draft" : "review.draftLive")}</span>
+      </span>
+      <span class="draft-actions">
+        <button type="button" class={`ai-reply ${r.aiReply ? "on" : ""}`} aria-pressed={!!r.aiReply} onClick={C.toggleReviewReply}>
+          {t("review.aiReply")}
         </button>
-      )}
-      <button type="button" class="link" onClick={C.discardDraft}>
-        {t("review.draftDiscard")}
-      </button>
+        {keepable && (
+          <button type="button" class="link" onClick={C.keepDraft}>
+            {t("review.draftKeep")}
+          </button>
+        )}
+        <button type="button" class="link" onClick={C.discardDraft}>
+          {t("review.draftDiscard")}
+        </button>
+      </span>
     </div>
   );
 }

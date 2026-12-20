@@ -59,8 +59,9 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
       await inspect(page, "Today");
       await page.keyboard.press("Control+3");
       await page.waitForSelector(".practice-path");
-      await page.waitForSelector(".catalog .topic-row");
       await inspect(page, "Practice");
+      await page.click(".catalog-tabs button >> nth=1");
+      await page.waitForSelector(".catalog .topic-row");
       await page.click(".topic-row >> nth=0");
       await page.click(".problem-card >> nth=0");
       await page.waitForFunction(() => window.__state.practice.view === "problem");

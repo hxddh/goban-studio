@@ -34,14 +34,11 @@ const SHEETS_TESTED = ["confirm", "importReport", "level", "newGame", "onboardin
  * (The fake host is a packaged app: the data folder row is there.)
  */
 const SETTINGS_PANES_TESTED = {
-  general: { ".lang-grid button": 4, ".segmented": 2, ".segmented.volume button": 4, ".switch": 1 },
+  general: { ".lang-grid button": 4, ".segmented": 3, ".segmented.volume button": 4, ".switch": 1, ".level-row .level-now": 1, "[data-change-level]": 1, ".segmented.daily-size button": 3 },
   board: { ".segmented.board-style button": 2, ".segmented.move-numbers button": 3, ".switch": 6 }, // coordinates, on all four sides (shown while coordinates are on), traditional proportions, …
-  playing: { ".switch": 4, ".segmented.default-rules button": 3 },
-  you: { ".level-row .level-now": 1, "[data-change-level]": 1, ".segmented.daily-size button": 3 },
-  engines: { ".model-row": 2 },
-  data: { ".btn": 4, "[data-reveal]": 1, ".btn.danger": 1 },
-  // Ghost buttons: the issue page (a link in the browser, a button in the app) and Shortcuts.
-  about: { ".about": 1, ".update-row .btn": 1, ".switch": 1, ".btn.ghost": 2 },
+  playing: { ".switch": 4, ".segmented.default-rules button": 3, ".model-row": 2 },
+  // Data + Updates + About + collapsed Diagnostics & licences.
+  about: { ".about": 1, ".update-row .btn": 1, ".switch": 1, "[data-reveal]": 1, ".btn.danger": 1, ".diag-fold": 1 },
 };
 /** Every menu this file opens: the id it is given in the source → its items, in order. */
 const MENUS_TESTED = {
@@ -282,15 +279,15 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       assert(fit[0] <= fit[1], `pane ${id} scrolls: ${fit[0]} px of content in ${fit[1]} px`);
       noErrors(page, `settings pane ${tab}`);
     }
-    // The level sheet (You → Change…): named, modal, focused; Esc goes back to Settings → You, the focus on its button.
-    await page.click(".settings-tab[data-pane=you]");
+    // The level sheet (General → Change…): named, modal, focused; Esc goes back to Settings → General, the focus on its button.
+    await page.click(".settings-tab[data-pane=general]");
     await page.click("[data-change-level]");
     await page.waitForFunction(() => window.__state.sheet?.kind === "level" && !!document.querySelector("[role=dialog]")?.contains(document.activeElement));
     const level = await sheetInfo(page);
     assert(level.name === "Roughly how strong are you?" && level.modal === "true" && level.focusInside, `level sheet: ${JSON.stringify(level)}`);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => window.__state.sheet?.kind === "settings" && document.activeElement?.hasAttribute("data-change-level"));
-    assert((await page.getAttribute(".settings-pane", "data-pane")) === "you", "Esc in the level sheet did not go back to its pane");
+    assert((await page.getAttribute(".settings-pane", "data-pane")) === "general", "Esc in the level sheet did not go back to its pane");
     noErrors(page, "level sheet");
     await page.click(".settings-tab >> nth=0");
     await sheetOpensAndCloses(page, "settings", { title: "Settings" });
@@ -302,11 +299,11 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     const keys = await page.locator(".shortcuts dt").allTextContents();
     for (const k of ["Ctrl+N", "Ctrl+O", "Ctrl+S", "Shift+Ctrl+E", "Shift+Ctrl+R", "Ctrl+Z", "Shift+Ctrl+P", "Shift+Ctrl+H", "Ctrl+1 – 4", "Esc"]) assert(keys.includes(k), `the shortcuts sheet does not list ${k}: ${keys.join(" | ")}`);
     await sheetOpensAndCloses(page, "shortcuts", { title: "Keyboard shortcuts" });
-    // A dangerous confirmation (Settings → Data → Clear all data): Cancel has the focus.
+    // A dangerous confirmation (Settings → Data & About → Clear all data): Cancel has the focus.
     await settings.focus();
     await markFocus(page);
     await settings.click();
-    await page.click(".settings-tab[data-pane=data]");
+    await page.click(".settings-tab[data-pane=about]");
     await page.click(".settings-pane .btn.danger");
     await page.waitForFunction(() => window.__state.sheet?.kind === "confirm" && !!document.querySelector("[role=dialog]")?.contains(document.activeElement));
     assert(await page.evaluate(() => document.activeElement?.hasAttribute("data-confirm-cancel")), "a dangerous confirmation starts on Cancel");
@@ -774,7 +771,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       await page.waitForFunction(() => window.__state.toasts.length === 0, null, { timeout: 5000 }).catch(() => {});
       // The solid danger button (Clear data's confirmation).
       await page.keyboard.press("Control+,");
-      await page.click(".settings-tab[data-pane=data]");
+      await page.click(".settings-tab[data-pane=about]");
       await page.click(".settings-pane .btn.danger");
       await page.waitForSelector(".sheet .btn.danger-solid");
       const c = await contrastOf(".sheet .btn.danger-solid");

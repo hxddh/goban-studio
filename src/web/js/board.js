@@ -603,7 +603,18 @@ export class BoardView {
     const sprite = this.sprite(x, y, color);
     if (sprite) {
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(sprite, cx - r, cy - r, r * 2, r * 2);
+      if (color === WHITE) {
+        // Subtle deterministic grain orientation (±8°) so neighbouring clam-shell stones do not look stamped identically,
+        // while staying aligned with the top-left light finished by finishStone.
+        const ang = (hash(x + 11, y + 29) - 0.5) * 0.28;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ang);
+        ctx.drawImage(sprite, -r, -r, r * 2, r * 2);
+        ctx.restore();
+      } else {
+        ctx.drawImage(sprite, cx - r, cy - r, r * 2, r * 2);
+      }
       finishStone(ctx, cx, cy, r, color === BLACK, r * 2 * this.dpr);
     } else {
       const grad = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.08, cx, cy, r);

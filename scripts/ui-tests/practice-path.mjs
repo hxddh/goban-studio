@@ -83,10 +83,12 @@ export default async function ({ check, assert, fresh, onboard, audit, origin })
     // No Daily five, no focus card, no mistakes section, no course hero, no tiles on the page.
     assert((await page.locator(".practice-home .hero, .practice-home .problem-grid").count()) === 0, "the old sections");
     assert(!(await page.textContent(".practice-home")).includes("Daily five"), "Daily five");
-    // Below the path, the course, the problem topics and the basic shapes, on the same page.
+    // Below the path, a switch between the course and the problems/shapes, on the same page.
     await page.waitForSelector(".catalog .units");
     assert((await page.locator(".catalog .unit").count()) >= 10, "the course units");
     assert((await page.locator(".catalog .unit.open .lesson-row").count()) > 0, "the unit you are in is open");
+    await page.click(".catalog-tabs button >> nth=1");
+    await page.waitForSelector(".catalog .topic-row");
     assert((await page.locator(".catalog .topic-row").count()) === 8, "the problem topics as rows");
     assert((await page.locator(".catalog .shape-chips .chip").count()) > 0, "the basic shapes");
     assert((await page.locator(".catalog .btn.primary:visible").count()) === 0, "the catalog has no primary");
@@ -175,6 +177,7 @@ export default async function ({ check, assert, fresh, onboard, audit, origin })
       await page.click(".session-done .btn.primary");
       await page.waitForSelector(".practice-path .path-row.done");
       await inspect(page, "Practice's path, done");
+      await page.click(".catalog-tabs button >> nth=1");
       await page.waitForSelector(".catalog .topic-row");
       await inspect(page, "the catalog");
       assert(page.errors.length === 0, page.errors.join("; "));

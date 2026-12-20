@@ -67,7 +67,7 @@ async function practiceHome(page) {
   await see(page, ".practice-home", "Practice's home");
   const offer = page.locator(".placement-offer .link");
   if (await offer.count()) await offer.first().click();
-  await see(page, ".catalog .topic-row", "Practice's catalog");
+  await see(page, ".catalog .catalog-tabs", "Practice's catalog");
 }
 
 export const STEPS = [
@@ -111,6 +111,7 @@ export const STEPS = [
     name: "lesson",
     async run(page) {
       await practiceHome(page);
+      await page.locator(".catalog-tabs button").nth(0).click();
       await see(page, ".catalog .lesson-row", "the course's lessons");
       const row = await text(page, ".catalog .lesson-row");
       await page.locator(".catalog .lesson-row").first().click();
@@ -128,6 +129,8 @@ export const STEPS = [
     name: "problem",
     async run(page) {
       await practiceHome(page);
+      await page.locator(".catalog-tabs button").nth(1).click();
+      await see(page, ".catalog .topic-row", "the problem topics");
       const topic = await text(page, ".catalog .topic-row");
       await page.locator(".catalog .topic-row").first().click();
       await see(page, ".problem-card", "the topic's problems");

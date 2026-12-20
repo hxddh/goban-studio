@@ -59,6 +59,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
 
   const openTopic = async (page, topic) => {
     await page.keyboard.press("Control+3");
+    await page.click(".catalog-tabs button >> nth=1");
     await page.click(`.topic-row[data-topic=${topic}]`);
     await page.waitForSelector(".problem-card");
   };
@@ -113,6 +114,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     const page = await boot(newProfile({ rank: 20 }), { settings: { experience: "rules", playerRank: 20 } });
     await page.keyboard.press("Control+3");
     await page.click(".placement-offer .link");
+    await page.click(".catalog-tabs button >> nth=1");
     await page.click(".topic-row[data-topic=capture]");
     await page.waitForSelector(".problem-card");
     const stops = await page.evaluate(() => [...document.querySelectorAll(".problem-grid .problem-card")].filter((c) => c.tabIndex === 0).length);
@@ -154,6 +156,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     const page = await boot(newProfile({ rank: 20 }), { settings: { experience: "rules", playerRank: 20 } });
     await page.keyboard.press("Control+3");
     await page.click(".placement-offer .link");
+    await page.click(".catalog-tabs button >> nth=1");
     const timing = await medianOf("a topic with every grade open", async () => {
       await page.keyboard.press("Control+3");
       await page.waitForSelector(".topic-row[data-topic=kill]");
@@ -186,6 +189,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     const page = await boot(newProfile({ rank: 20 }), { settings: { experience: "rules", playerRank: 20 } });
     await page.keyboard.press("Control+3");
     await page.click(".placement-offer .link");
+    await page.click(".catalog-tabs button >> nth=1");
     await page.click(".topic-row[data-topic=kill]");
     await page.waitForSelector(".problem-card");
     assert((await page.locator(".problem-card .problem-title").count()) === 0, "a new player's grid names nothing");
@@ -430,6 +434,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       await page.keyboard.press("Control+3");
       await page.waitForSelector(".practice-path .path-row");
       await inspect(page, `${locale} path`);
+      await page.click(".catalog-tabs button >> nth=1");
       await page.click(".topic-row[data-topic=capture]");
       await page.waitForSelector(".problem-card .tile svg");
       await inspect(page, `${locale} topic`);

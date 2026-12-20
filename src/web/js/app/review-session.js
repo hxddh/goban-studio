@@ -111,6 +111,7 @@ export function openReview(game, meta = {}) {
     s.space = meta.space || "play";
     s.sheet = null;
     s.menu = null;
+    if (meta.autoJump) s.ui.reviewTab = "analysis";
   });
   // A free board has no game to analyse: the position on it is looked at live.
   if (meta.free && !points) review.autoJump = false;
@@ -219,7 +220,7 @@ export function reviewPlay(x, y) {
   const existing = cur.children.find((c) => c.move && !c.move.pass && c.move.x === x && c.move.y === y);
   if (existing) {
     gotoNode(existing);
-    if (r.draft && r.aiReply && !r.meta.free) replyInDraft(r);
+    if (r.draft && r.aiReply && !r.meta.free && !r.draft.aiNodes?.has(existing) && !existing.children.length) replyInDraft(r);
     return;
   }
   const before = r.game.mainLine();

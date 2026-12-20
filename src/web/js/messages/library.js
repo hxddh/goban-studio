@@ -161,7 +161,7 @@ export const LIBRARY = {
   "explorer.title": m("布局与定式探索", "Opening explorer", "포석·정석 탐색", "布石・定石エクスプローラー"),
   "explorer.whole": m("全局布局", "Whole board", "전체 포석", "全局の布石"),
   "explorer.corner": m("角部定式", "Corner joseki", "귀의 정석", "隅の定石"),
-  "explorer.mode": m("布局库", "Book", "기보 책", "定石集"),
+  "explorer.mode": m("布局库", "Book", "포석·정석집", "布石・定石集"),
   "explorer.help": m("在棋盘上落子，看看 KataGo 对常见布局和定式的评价。不联网也能用。", "Click moves on the board and see how KataGo rates the common openings and joseki. Works offline.", "판에 수를 두며 흔한 포석과 정석을 KataGo가 어떻게 평가하는지 보세요. 오프라인에서도 됩니다.", "盤に石を置いて、よくある布石と定石をKataGoがどう評価するかを見ます。オフラインでも使えます。"),
   "explorer.boardLabel": m("探索棋盘。用方向键移动，回车落子。", "Explorer board. Arrow keys move, Enter plays.", "탐색 바둑판. 화살표로 이동하고 Enter로 둡니다.", "エクスプローラーの盤。矢印キーで移動、Enterで着手。"),
   "explorer.reset": m("回到开始", "Back to the start", "처음으로", "最初に戻る"),

@@ -14,9 +14,9 @@ disagrees with the content.
 | --- | --- | --- |
 | Static checks | `npm run lint` | 0 warnings allowed |
 | Type checking | `npm run typecheck` | 0 errors allowed |
-| Unit and data tests | `npm test` | 668 checks in 76 files |
+| Unit and data tests | `npm test` | 673 checks in 76 files |
 | Interface tests | `npm run ui-test` | 162 checks, 30 visual baselines |
-| Zig tests | `npm run test:native` | 92 pass on Linux, 3 more are skipped there |
+| Zig tests | `npm run test:native` | 93 pass on Linux, 3 more are skipped there |
 | Content | `npm run release-check` | 23 units · 104 lessons · 377 steps · 543 problems in 30 themes · 20 classics |
 <!-- /counts -->
 
@@ -323,9 +323,9 @@ No machine can check these, and none has been done yet:
   built and its `version` checked there, but whether it answers a move on
   the runner's virtual GPU is informational, and neither the speed-up nor
   the fallback on a real Mac or PC has been tried. Nor has the Metal build
-  under the hardened runtime of a Developer ID build. Settings → Engines
-  shows the build in use, the fallback reason and the visits per second,
-  which is what such a check should record.
+  under the hardened runtime of a Developer ID build. Settings → Data &
+  About (Diagnostics) shows the build in use, the fallback reason and
+  the visits per second, which is what such a check should record.
 - **The stronger network (v15).** kata1-b18c384nbt replaces g170e-b15c192.
   v16 measured the top level again on 13×13 (`docs/strength.md`, "v16");
   19×19, 9×9 and the analysis budget (`STRONG_VISIT_SCALE`) have not been

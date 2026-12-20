@@ -51,10 +51,9 @@ export default async function ({ check, assert, fresh, onboard, audit, origin })
       await page.keyboard.press("Control+,");
       await page.click('[data-pane="board"]');
       await inspect(page, `${locale} Settings, Board`);
-      await page.click('[data-pane="data"]');
-      await page.waitForSelector("[data-undo-restore]");
-      await inspect(page, `${locale} Settings, Data with Undo restore`);
       await page.click('[data-pane="about"]');
+      await page.waitForSelector("[data-undo-restore]");
+      await inspect(page, `${locale} Settings, Data & About with Undo restore`);
       if (cjk) assert(!(await page.textContent(".settings-sheet")).match(/[　-鿿]: /), "a CJK label takes a full-width colon");
       await page.keyboard.press("Escape");
       // The computer could not move: the panel says so and offers Retry.
@@ -78,6 +77,7 @@ export default async function ({ check, assert, fresh, onboard, audit, origin })
         p.problems = { ...(p.problems || {}) };
       });
       await page.keyboard.press("Control+3");
+      await page.click(".catalog-tabs button >> nth=1");
       await page.click(".topic-row >> nth=0");
       await page.click(".problem-card >> nth=0");
       await page.waitForFunction(() => window.__state.practice.view === "problem");
