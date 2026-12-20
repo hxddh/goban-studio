@@ -41,9 +41,14 @@ export function ReviewView() {
   const hv = hoverPreview(r);
   // Live candidates on the board (hidden while a line or a hovered PV is shown).
   if (!r.variation && !hv) {
-    liveCandidates(r).forEach((m, i) => {
+    const cands = liveCandidates(r);
+    const topScore = cands[0]?.scoreLead;
+    cands.forEach((m, i) => {
       const wr = node.turn === BLACK ? m.winrate : 1 - m.winrate;
-      marks.push({ x: m.x, y: m.y, type: "candidate", rank: i, label: String(Math.round(wr * 100)) });
+      const sideScore = Number.isFinite(m.scoreLead) ? (node.turn === BLACK ? m.scoreLead : -m.scoreLead) : null;
+      const diff = i > 0 && Number.isFinite(topScore) && Number.isFinite(m.scoreLead) ? (node.turn === BLACK ? m.scoreLead - topScore : topScore - m.scoreLead) : null;
+      const sub = i === 0 && sideScore != null ? `${sideScore >= 0 ? "+" : ""}${sideScore.toFixed(1)}` : diff != null && Math.abs(diff) >= 0.1 ? `${diff > 0 ? "+" : ""}${diff.toFixed(1)}` : "";
+      marks.push({ x: m.x, y: m.y, type: "candidate", rank: i, label: String(Math.round(wr * 100)), sub });
     });
   }
   // A story step or hovered candidate PV hides stones captured in its line.
@@ -799,40 +804,56 @@ function GameSummary() {
   );
 }
 
-/** The variation tree: every branch of the record, the current move ringed. */
+/** The variation tree: every branch of the record, with curved branch elbows and move tooltips. */
 function TreeView() {
   const lay = C.treeLayout();
   const box = useRef(null);
+  const size = state.review?.game?.size || 19;
   useEffect(() => {
     const el = box.current?.querySelector(".tree-node.cur");
     el?.scrollIntoView?.({ block: "nearest", inline: "center" });
   });
   if (!lay || lay.height <= 1) return null;
-  const S = 14;
-  const pad = 8;
+  const S = 16;
+  const pad = 10;
   const w = lay.width * S + pad * 2;
   const h = lay.height * S + pad * 2;
   const X = (x) => pad + x * S;
   const Y = (y) => pad + y * S;
+  const edgePath = (pts) => {
+    if (pts.length === 2) return `M${X(pts[0][0])},${Y(pts[0][1])}L${X(pts[1][0])},${Y(pts[1][1])}`;
+    const [a, b, c] = pts;
+    const x0 = X(a[0]);
+    const y0 = Y(a[1]);
+    const x1 = X(b[0]);
+    const y1 = Y(b[1]);
+    const x2 = X(c[0]);
+    const y2 = Y(c[1]);
+    return `M${x0},${y0}Q${x0},${y1} ${x1},${y1}L${x2},${y2}`;
+  };
   return (
     <section class="tree-view">
       <h2 class="slot-title">{t("edit.tree")}</h2>
       <div class="tree-scroll" ref={box}>
         <svg width={w} height={h} role="img" aria-label={t("edit.tree")}>
           {lay.edges.map((e) => (
-            <polyline class={`tree-edge ${e.isMain ? "main" : ""}`} points={e.points.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")} />
+            <path class={`tree-edge ${e.isMain ? "main" : ""}`} d={edgePath(e.points)} />
           ))}
-          {lay.nodes.map((n) => (
-            <circle
-              class={`tree-node ${n.color > 0 ? "b" : n.color < 0 ? "w" : "root"} ${n.isCurrent ? "cur" : ""} ${n.hasComment ? "note" : ""}`}
-              cx={X(n.x)}
-              cy={Y(n.y)}
-              r={n.isCurrent ? 5 : 4}
-              onClick={() => C.gotoNode(n.node)}
-            >
-              <title>{n.x}</title>
-            </circle>
-          ))}
+          {lay.nodes.map((n) => {
+            const mv = n.node?.move;
+            const tip = mv && !mv.pass ? `${n.x} · ${coordLabel(mv.x, mv.y, size)}` : String(n.x);
+            return (
+              <circle
+                class={`tree-node ${n.color > 0 ? "b" : n.color < 0 ? "w" : "root"} ${n.isCurrent ? "cur" : ""} ${n.hasComment ? "note" : ""}`}
+                cx={X(n.x)}
+                cy={Y(n.y)}
+                r={n.isCurrent ? 5.2 : 4}
+                onClick={() => C.gotoNode(n.node)}
+              >
+                <title>{tip}</title>
+              </circle>
+            );
+          })}
         </svg>
       </div>
     </section>

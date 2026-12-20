@@ -87,6 +87,7 @@ await test("settings: an existing player's settings file keeps its rules — Jap
 await test("settings: the board style and the last-move mark fall back per setting", () => {
   assert.equal(DEFAULT_SETTINGS.boardStyle, "standard");
   assert.equal(DEFAULT_SETTINGS.lastMoveMark, true);
+  assert.equal(normalizeSettings({ boardStyle: "paper" }).boardStyle, "paper");
   assert.equal(normalizeSettings({ boardStyle: "contrast" }).boardStyle, "contrast");
   assert.equal(normalizeSettings({ boardStyle: "ink" }).boardStyle, "standard", "a board that no longer exists is the standard one");
   assert.equal(normalizeSettings({ lastMoveMark: "no" }).lastMoveMark, true);

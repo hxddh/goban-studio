@@ -67,7 +67,7 @@ const ONE_OF = {
   defaultRules: [null, "japanese", "chinese", "korean"],
   volume: ["off", "quiet", "normal", "loud"],
   numbers: ["off", "last5", "all"],
-  boardStyle: ["standard", "contrast"],
+  boardStyle: ["standard", "paper", "contrast"],
   timeControl: ["none", "move30", "byoyomi"],
   experience: [null, "new", "rules", "player"],
   dailySize: [3, 5, 10],

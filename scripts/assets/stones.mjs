@@ -66,10 +66,17 @@ function render(size, shade) {
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
+const BOUNCE = (() => {
+  const v = [0.52, 0.64, 0.26];
+  const l = Math.hypot(...v);
+  return v.map((c) => c / l);
+})();
+
 /**
- * White clam-shell stone. The growth lines of the shell show as soft
- * parallel bands, gently curved (concentric about a point well off the
- * stone), with irregular spacing and a faint grey-blue in the denser bands.
+ * White clam-shell stone (Hyuga hamaguri): creamy ivory translucency with
+ * curved organic growth bands, warm kaya wood bounce light along the lower
+ * rim, crisp pinpoint catchlight, and a gentle edge roll-off so it parts
+ * cleanly from pale wood without a drawn outline.
  */
 export function whiteStone(size, seed, { angle, spacing, curve }) {
   const N = makeNoise(seed);
@@ -78,56 +85,62 @@ export function whiteStone(size, seed, { angle, spacing, curve }) {
   const dist = curve;
   const cx = -Math.cos(angle) * dist;
   const cy = -Math.sin(angle) * dist;
-  // A bright, slightly warm shell; its growth bands a little darker and
-  // just as warm (cool grey bands made the stone read as grey plastic).
-  const albedo = [0.965, 0.955, 0.925];
-  const band = [0.885, 0.875, 0.85];
+  // Bright creamy ivory shell with warm subtle bands.
+  const albedo = [0.972, 0.960, 0.928];
+  const band = [0.896, 0.882, 0.848];
+  const kayaBounce = [0.92, 0.74, 0.44];
   const phase = r() * 10;
-  const spec = [0.93, 0.97, 1.0];
+  const spec = [0.96, 0.985, 1.0];
   return render(size, (x, y) => {
+    const rho = Math.hypot(x, y);
     const n = normalAt(x, y);
     const q = Math.hypot(x - cx, y - cy) * (size / 2);
     // Irregular spacing: the growth coordinate is warped by smooth noise.
-    const w = q / spacing + 1.6 * N.fbm(q / 90, phase, 2) + 0.25 * N.noise2(x * 3 + 7, y * 3);
+    const w = q / spacing + 1.5 * N.fbm(q / 88, phase, 2) + 0.22 * N.noise2(x * 3 + 7, y * 3);
     const s1 = 0.5 + 0.5 * Math.sin(w * Math.PI * 2);
     const s2 = 0.5 + 0.5 * Math.sin(w * Math.PI * 2 * 2.7 + 1.3);
-    const broad = 0.5 + 0.5 * N.fbm(q / 40 + 3, 1.7, 2);
-    let stripe = Math.pow(s1, 2) * 0.8 + Math.pow(s2, 3) * 0.2;
-    stripe *= 0.55 + 0.9 * broad;
-    const k = clamp(stripe * 0.5);
+    const broad = 0.5 + 0.5 * N.fbm(q / 42 + 3, 1.7, 2);
+    let stripe = Math.pow(s1, 2) * 0.78 + Math.pow(s2, 3) * 0.22;
+    stripe *= 0.5 + 0.85 * broad;
+    const k = clamp(stripe * 0.46);
     const base = [mix(albedo[0], band[0], k), mix(albedo[1], band[1], k), mix(albedo[2], band[2], k)];
-    // Shell is translucent: wrapped diffuse and a little ambient fill.
+    // Shell is translucent: wrapped diffuse + sky + subtle warm rim scatter from the wood.
     const ndl = dot(n, LIGHT);
-    const wrap = clamp((ndl + 0.45) / 1.45);
-    const sky = 0.3 + 0.2 * n[2];
+    const wrap = clamp((ndl + 0.48) / 1.48);
+    const sky = 0.28 + 0.22 * n[2];
     const ndh = Math.max(0, dot(n, HALF));
-    const gloss = 0.45 * Math.pow(ndh, 110) + 0.06 * Math.pow(ndh, 14);
-    const rim = Math.pow(1 - n[2], 2.2);
-    const ao = 1 - 0.18 * rim;
-    // The side away from the light stays light: a shell scatters light
-    // through itself, so the stone shades towards its rim, not to grey.
-    return [0, 1, 2].map((c) => base[c] * (0.42 + wrap * 0.48 + sky * 0.32) * ao + gloss * spec[c] + 0.02 * rim * spec[c]);
+    const gloss = 0.52 * Math.pow(ndh, 150) + 0.055 * Math.pow(ndh, 18);
+    const rim = Math.pow(1 - n[2], 2.1);
+    const edgeShade = 1 - 0.14 * Math.pow(clamp((rho - 0.82) / 0.18), 1.8);
+    const ao = (1 - 0.2 * rim) * edgeShade;
+    const bounce = Math.max(0, dot(n, BOUNCE)) * rim;
+    return [0, 1, 2].map((c) => base[c] * (0.4 + wrap * 0.5 + sky * 0.3) * ao + gloss * spec[c] + 0.075 * bounce * kayaBounce[c] + 0.018 * rim * spec[c]);
   });
 }
 
 /**
- * Black slate stone (nachiguro style): matte, near-neutral, a very fine
- * mineral grain and a broad soft highlight rather than a glossy spot.
+ * Black slate stone (nachiguro): deep velvety matte-satin stone with fine
+ * mineral micro-grain, restrained satin sheen (never a glossy plastic ball),
+ * and a whisper of warm kaya wood bounce light on the lower-right rim.
  */
 export function blackStone(size, seed, { tint, sheen }) {
   const N = makeNoise(seed);
-  const albedo = [0.0115 + tint[0], 0.012 + tint[1], 0.0128 + tint[2]];
+  const albedo = [0.0085 + tint[0], 0.009 + tint[1], 0.0096 + tint[2]];
+  const kayaBounce = [0.85, 0.65, 0.36];
   return render(size, (x, y) => {
     const n = normalAt(x, y);
     const gx = x * (size / 2);
     const gy = y * (size / 2);
-    const grain = 1 + 0.12 * N.noise2(gx / 1.4, gy / 1.4) + 0.08 * N.fbm(gx / 9, gy / 9, 2);
+    const grain = 1 + 0.1 * N.noise2(gx / 1.4, gy / 1.4) + 0.07 * N.fbm(gx / 9, gy / 9, 2);
     const ndl = Math.max(0, dot(n, LIGHT));
     const ndh = Math.max(0, dot(n, HALF));
-    const sky = 0.25 + 0.2 * n[2];
-    const soft = sheen * (0.022 * Math.pow(ndh, 10) + 0.03 * Math.pow(ndh, 60)) * (1 + 0.2 * N.noise2(gx / 3, gy / 3));
-    const rim = Math.pow(1 - n[2], 2.5);
-    return [0, 1, 2].map((c) => albedo[c] * grain * (ndl * 0.9 + sky) + soft + 0.05 * rim * (0.6 + 0.4 * Math.max(0, -n[0] * 0.6 - n[1] * 0.8)));
+    const sky = 0.2 + 0.18 * n[2];
+    // Tighter satin highlight so large 9x9 stones keep deep obsidian body.
+    const soft = sheen * (0.013 * Math.pow(ndh, 18) + 0.036 * Math.pow(ndh, 85)) * (1 + 0.18 * N.noise2(gx / 3, gy / 3));
+    const rim = Math.pow(1 - n[2], 2.4);
+    const coolRim = 0.036 * rim * (0.55 + 0.45 * Math.max(0, -n[0] * 0.6 - n[1] * 0.8));
+    const warmBounce = 0.032 * rim * Math.max(0, dot(n, BOUNCE));
+    return [0, 1, 2].map((c) => albedo[c] * grain * (ndl * 0.85 + sky) + soft + coolRim + warmBounce * kayaBounce[c]);
   });
 }
 

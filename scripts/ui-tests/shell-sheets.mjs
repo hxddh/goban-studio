@@ -35,7 +35,7 @@ const SHEETS_TESTED = ["confirm", "importReport", "level", "newGame", "onboardin
  */
 const SETTINGS_PANES_TESTED = {
   general: { ".lang-grid button": 4, ".segmented": 3, ".segmented.volume button": 4, ".switch": 1, ".level-row .level-now": 1, "[data-change-level]": 1, ".segmented.daily-size button": 3 },
-  board: { ".segmented.board-style button": 2, ".segmented.move-numbers button": 3, ".switch": 6 }, // coordinates, on all four sides (shown while coordinates are on), traditional proportions, …
+  board: { ".segmented.board-style button": 3, ".segmented.move-numbers button": 3, ".switch": 6 }, // coordinates, on all four sides (shown while coordinates are on), traditional proportions, …
   playing: { ".switch": 4, ".segmented.default-rules button": 3, ".model-row": 2 },
   // Data + Updates + About + collapsed Diagnostics & licences.
   about: { ".about": 1, ".update-row .btn": 1, ".switch": 1, "[data-reveal]": 1, ".btn.danger": 1, ".diag-fold": 1 },

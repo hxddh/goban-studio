@@ -21,7 +21,22 @@
 import { BLACK, WHITE, LETTERS, starPoints } from "./rules.js";
 import { loadMaterials, stoneVariant } from "./materials.js";
 import { currentPalette, onBoardTheme } from "./theme.js";
-import { drawBoardEdge, gridRatioOf, windowOf, drawPreview, drawWood, finishStone, gridStrokesOf, lastMarkOf, liftOf, starRadiusOf } from "./board-surface.js";
+import {
+  drawBoardEdge,
+  drawCandidate,
+  drawOwnershipPoint,
+  drawPreview,
+  drawStoneShadow,
+  drawTerritoryPoint,
+  drawWood,
+  finishStone,
+  gridRatioOf,
+  gridStrokesOf,
+  lastMarkOf,
+  liftOf,
+  starRadiusOf,
+  windowOf,
+} from "./board-surface.js";
 
 const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
 
@@ -318,7 +333,7 @@ export class BoardView {
     g.scale(this.dpr, this.dpr);
     g.fillStyle = theme.base;
     g.fillRect(0, 0, w, h);
-    if (!theme.contrast) drawWood(g, w, h, theme);
+    if (theme.wood) drawWood(g, w, h, theme);
     if (!theme.contrast && !this.model.view) drawBoardEdge(g, w, h, theme);
     // A barely-there falloff from the centre, so the surface is not dead flat.
     const r = Math.hypot(w, h) / 2;
@@ -417,15 +432,13 @@ export class BoardView {
 
     const inWin = (x, y) => x >= win.x0 && x <= win.x1 && y >= win.y0 && y <= win.y1;
 
-    // Ownership (engine) as soft squares under the stones.
+    // Ownership (engine) as soft rounded marks under the stones.
     if (m.ownership) {
       for (let y = win.y0; y <= win.y1; y++) {
         for (let x = win.x0; x <= win.x1; x++) {
           const v = Array.isArray(m.ownership) ? m.ownership[y]?.[x] || 0 : m.ownership[y * size + x] || 0;
           if (Math.abs(v) < 0.15) continue;
-          const r = cell * (0.12 + 0.26 * Math.min(1, Math.abs(v)));
-          ctx.fillStyle = v > 0 ? `rgba(18,18,16,${0.18 + 0.4 * Math.abs(v)})` : `rgba(255,255,252,${0.28 + 0.5 * Math.abs(v)})`;
-          ctx.fillRect(px(x) - r, py(y) - r, r * 2, r * 2);
+          drawOwnershipPoint(ctx, px(x), py(y), cell, v);
         }
       }
     }
@@ -455,7 +468,7 @@ export class BoardView {
           let alpha = 1;
           // A new stone lands: it comes down a little and its shadow closes in under it.
           if (this.placing && this.placing.x === x && this.placing.y === y) lift = liftOf((now - this.placing.start) / PLACE_MS);
-          if (deadSet.has(y * size + x)) alpha = 0.38;
+          if (deadSet.has(y * size + x)) alpha = 0.36;
           this.stone(ctx, x, y, v, theme, { lift, alpha });
           const n = m.moveNumbers?.[x + "," + y];
           if (n && alpha === 1) this.label(ctx, x, y, String(n), v === BLACK ? theme.onBlack : theme.onWhite, cell * (n > 99 ? 0.34 : 0.42));
@@ -472,24 +485,27 @@ export class BoardView {
           const v = m.territory[y]?.[x] || 0;
           if (!v) continue;
           if (m.board?.[y]?.[x] && !deadSet.has(y * size + x)) continue;
-          const r = cell * 0.17;
-          ctx.fillStyle = v === BLACK ? "rgba(20,20,18,0.78)" : "rgba(252,250,244,0.92)";
-          ctx.strokeStyle = v === BLACK ? "rgba(0,0,0,0.2)" : "rgba(0,0,0,0.25)";
-          ctx.lineWidth = 1;
-          ctx.fillRect(px(x) - r, py(y) - r, r * 2, r * 2);
-          ctx.strokeRect(px(x) - r, py(y) - r, r * 2, r * 2);
+          drawTerritoryPoint(ctx, px(x), py(y), cell, v === BLACK);
         }
       }
       ctx.restore();
     }
 
-    // Variation (review lines, answers): numbered translucent stones.
+    // Variation (review lines, answers): crisp numbered preview stones with a focus ring on move 1.
     if (m.variation) {
       for (const s of m.variation) {
         if (!inWin(s.x, s.y)) continue;
-        // See-through enough that the position under the line still reads, clear enough that the numbers do.
-        this.stone(ctx, s.x, s.y, s.c, theme, { alpha: 0.74, shadow: false });
-        if (s.n) this.label(ctx, s.x, s.y, String(s.n), s.c === BLACK ? theme.onBlack : theme.onWhite, cell * 0.42);
+        this.stone(ctx, s.x, s.y, s.c, theme, { alpha: 0.86, shadow: !theme.contrast, jitter: false });
+        if (s.n === 1) {
+          ctx.save();
+          ctx.strokeStyle = theme.tones.accent;
+          ctx.lineWidth = Math.max(1.5, cell * 0.048);
+          ctx.beginPath();
+          ctx.arc(px(s.x), py(s.y), cell * 0.475, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (s.n) this.label(ctx, s.x, s.y, String(s.n), s.c === BLACK ? theme.onBlack : theme.onWhite, cell * 0.42, false);
       }
     }
 
@@ -563,29 +579,15 @@ export class BoardView {
 
   stone(ctx, x, y, color, theme, { alpha = 1, scale = 1, lift = 0, shadow = true, jitter = true } = {}) {
     const g = this.geom;
-    const j = jitter ? this.jitter(x, y) : { dx: 0, dy: 0 };
+    const j = jitter && theme.sprites ? this.jitter(x, y) : { dx: 0, dy: 0 };
     const cx = g.ox + x * g.cell + j.dx;
     const r = g.cell * 0.475 * scale;
     const cy = g.oy + y * g.cellY + j.dy - lift * r * 0.08;
     ctx.save();
     ctx.globalAlpha = alpha;
-    if (shadow) {
-      // A short, soft contact shadow: the stone sits on the board (a lifted one casts a wider, fainter one).
-      const sx = cx + r * (0.04 + 0.1 * lift);
-      const sy = cy + r * (0.09 + 0.3 * lift);
-      const sr = r * (1.08 + 0.14 * lift);
-      ctx.globalAlpha = alpha * (1 - 0.5 * lift);
-      const sh = ctx.createRadialGradient(sx, sy, r * 0.82, sx, sy, sr);
-      sh.addColorStop(0, theme.shadow);
-      sh.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = sh;
-      ctx.beginPath();
-      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = alpha;
-    }
-    if (theme.contrast) {
-      // The high-contrast board: flat discs with a clear rim, no sprites.
+    if (shadow && !theme.contrast) drawStoneShadow(ctx, cx, cy, r, lift, theme, alpha);
+    if (!theme.sprites) {
+      // Archival paper and high-contrast styles: clean flat sculptural discs with crisp rims.
       const st = color === BLACK ? theme.stone.black : theme.stone.white;
       const rim = st.rim ? Math.max(1, g.cell * st.rimWidth) : 0;
       ctx.fillStyle = st.fill;
@@ -664,9 +666,9 @@ export class BoardView {
     return list[stoneVariant(x, y, color, list.length)] || list[0];
   }
 
-  label(ctx, x, y, text, color, fs) {
+  label(ctx, x, y, text, color, fs, jitter = true) {
     const g = this.geom;
-    const j = this.jitter(x, y);
+    const j = jitter && this.theme().sprites ? this.jitter(x, y) : { dx: 0, dy: 0 };
     ctx.fillStyle = color;
     ctx.font = `600 ${Math.max(8, fs)}px ${this.font}`;
     ctx.textAlign = "center";
@@ -677,7 +679,7 @@ export class BoardView {
   mark(ctx, mark, theme) {
     const g = this.geom;
     const stoneColor = this.model.board?.[mark.y]?.[mark.x] || 0;
-    const j = stoneColor ? this.jitter(mark.x, mark.y) : { dx: 0, dy: 0 };
+    const j = stoneColor && theme.sprites ? this.jitter(mark.x, mark.y) : { dx: 0, dy: 0 };
     const cx = g.ox + mark.x * g.cell + j.dx;
     const cy = g.oy + mark.y * g.cellY + j.dy;
     const r = g.cell * 0.27;
@@ -689,19 +691,7 @@ export class BoardView {
     ctx.lineWidth = Math.max(1.4, g.cell * 0.07);
     ctx.beginPath();
     if (mark.type === "candidate") {
-      // Engine candidates: a soft disc, darker for the best, with a number.
-      const colors = ["rgba(38,120,92,0.88)", "rgba(52,108,150,0.82)", "rgba(80,96,140,0.75)", "rgba(110,100,120,0.68)", "rgba(120,110,100,0.6)"];
-      ctx.fillStyle = colors[Math.min(colors.length - 1, mark.rank || 0)];
-      ctx.beginPath();
-      ctx.arc(cx, cy, g.cell * 0.44, 0, Math.PI * 2);
-      ctx.fill();
-      if (mark.label) {
-        ctx.fillStyle = "#fff";
-        ctx.font = `600 ${Math.max(8, g.cell * (String(mark.label).length > 3 ? 0.3 : 0.36))}px ${this.font}`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(mark.label, cx, cy + 0.5);
-      }
+      drawCandidate(ctx, cx, cy, g.cell, mark, theme, this.font);
       return;
     }
     if (mark.type === "book") {

@@ -47,8 +47,8 @@
   --stone-white: #f7f4ec;
   --stone-rim: rgba(40, 27, 12, 0.5);
   /* Stones and bars drawn in CSS: the inline stone, a problem's tile, the win-rate bar, a switch's knob. */
-  --stone-fill-black: radial-gradient(circle at 35% 30%, #55534f, #121211 70%);
-  --stone-fill-white: radial-gradient(circle at 35% 30%, #fff, #e9e6de 75%);
+  --stone-fill-black: radial-gradient(circle at 34% 30%, #4a4945, #141413 62%, #0a0a09 100%);
+  --stone-fill-white: radial-gradient(circle at 34% 30%, #fff, #f5f1e8 66%, #d9d2c2 100%);
   --stone-edge-black: none;
   --stone-dot-black: var(--stone-fill-black);
   --stone-edge-dot: 0 0 0 0 transparent; /* (a shadow, not "none": it is one of a list on the white stone) */
@@ -61,8 +61,8 @@
   --knob: #fff;
 
   /* Elevation (§4): three shadows that lift, and rings that mark */
-  --stage-glow: none;
-  --shadow-board: 0 0 0 1px rgba(60, 40, 12, 0.1), 0 1px 2px rgba(60, 40, 12, 0.12), 0 12px 24px -14px rgba(60, 40, 12, 0.4);
+  --stage-glow: radial-gradient(ellipse 70% 66% at 50% 48%, rgba(230, 196, 135, 0.09), transparent 74%);
+  --shadow-board: 0 0 0 1px rgba(68, 44, 12, 0.14), 0 2px 5px rgba(58, 36, 10, 0.12), 0 16px 34px -14px rgba(52, 32, 8, 0.36);
   --shadow-pop: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 24px -6px rgba(0, 0, 0, 0.18);
   --shadow-sheet: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 24px 64px -16px rgba(0, 0, 0, 0.32);
   --shadow-raised: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.08); /* the selected segment */
@@ -153,18 +153,16 @@
   --inv-warn: #8a5a00;
   --scrim: rgba(0, 0, 0, 0.5);
   /* On the dark panel a black stone stays black, lit a little at the top left; a light edge keeps it from sinking into the ground. A lighter grey disc read as a third colour at the move list's size. */
-  --stone-fill-black: radial-gradient(circle at 35% 30%, #5a5854, #161615 62%);
+  --stone-fill-black: radial-gradient(circle at 34% 30%, #52504b, #141413 62%, #0a0a09 100%);
   --stone-edge-black: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
   /* The move list's black dot: black, with a light hairline so it reads on the dark panel (the old grey #4a4844 was 1.5:1 on it). */
   --stone-dot-black: #050505;
   /* The move list's stones on the dark panel sit on a ring of the board's wood: a black disc reads as a stone, not a hole or a ring. */
   --stone-edge-dot: 0 0 0 1.5px var(--board);
   --eval-black: #4a4843;
-  /* The light board on the dark page: a hairline of darker wood, then a narrow warm-dark band that steps down to the
-   * page, and a soft shadow under it — a board set on a table, not a light card pasted on black. */
-  /* A faint warm light under the board, so the page around it is not flat black. */
-  --stage-glow: radial-gradient(ellipse 62% 58% at 50% 50%, rgba(214, 178, 122, 0.05), transparent 72%);
-  --shadow-board: 0 0 0 1px #6e5536, 0 0 0 4px #26221c, 0 0 0 5px rgba(255, 255, 255, 0.05), 0 22px 44px -18px rgba(0, 0, 0, 0.85);
+  /* Dark-room desk-lamp atmosphere: a soft warm pool under the kaya board and a crisp wood edge bevel stepping into deep shadow. */
+  --stage-glow: radial-gradient(ellipse 68% 64% at 50% 48%, rgba(226, 188, 128, 0.085), transparent 72%);
+  --shadow-board: 0 0 0 1px rgba(154, 120, 72, 0.34), 0 4px 12px rgba(0, 0, 0, 0.45), 0 26px 54px -18px rgba(0, 0, 0, 0.88);
   --shadow-pop: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 24px -6px rgba(0, 0, 0, 0.6);
   --shadow-sheet: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 64px -16px rgba(0, 0, 0, 0.7);
   --shadow-raised: none;
@@ -201,7 +199,7 @@ body {
 }
 #root { height: 100%; }
 h1, h2, h3, p { margin: 0; }
-h1, h2, h3 { font-weight: 600; }
+h1, h2, h3 { font-weight: 600; text-wrap: balance; }
 button { font: inherit; color: inherit; }
 input, textarea { font: inherit; color: inherit; }
 input[type="text"], input[type="search"], textarea { user-select: text; -webkit-user-select: text; }
@@ -585,6 +583,8 @@ button.group-row:hover { background: var(--fill); }
   position: relative; width: min(100cqw, calc(100cqh * var(--aspect, 1))); max-width: 1120px; aspect-ratio: var(--aspect, 1); border-radius: var(--r-0);
   overflow: hidden; background: var(--board); box-shadow: var(--shadow-board); transition: box-shadow var(--dur-3) var(--ease-out);
 }
+:root[data-motion="full"] .board-frame { view-transition-name: board-stage; }
+::view-transition-group(board-stage) { animation-duration: var(--dur-2); animation-timing-function: var(--ease-out); }
 .board { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
 .board:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-0); }
 .board-placeholder { width: 100%; flex: 1; }
@@ -626,7 +626,8 @@ button.group-row:hover { background: var(--fill); }
 .clock-pause { width: 26px; height: 26px; }
 .clock { font: 500 13px/1 var(--font); font-variant-numeric: tabular-nums; color: var(--text-2); padding: var(--s-1) var(--s-15); border-radius: var(--r-0); }
 .clock.running { color: var(--text); background: var(--surface); box-shadow: var(--ring-line); }
-.clock.low { color: var(--bad); }
+.clock.low { color: var(--bad); background: var(--bad-soft); animation: clock-pulse 1s ease-in-out infinite; }
+@keyframes clock-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
 .clock.mini { padding: 0; box-shadow: none; background: none; }
 .thinking { display: inline-flex; gap: 3px; }
 .thinking i { width: 4px; height: 4px; border-radius: 50%; background: var(--text-3); animation: think 2.4s infinite ease-in-out; }
@@ -641,7 +642,8 @@ button.group-row:hover { background: var(--fill); }
 .note { display: flex; gap: var(--s-15); align-items: flex-start; font: var(--t-body); color: var(--text-2); }
 .note .icon { margin-top: var(--s-05); color: var(--accent); }
 .eval-bar { display: flex; flex-direction: column; gap: var(--s-15); }
-.eval-track { height: 6px; border-radius: var(--r-pill); background: var(--eval-white); box-shadow: var(--ring-track); overflow: hidden; }
+.eval-track { position: relative; height: 6px; border-radius: var(--r-pill); background: var(--eval-white); box-shadow: var(--ring-track); overflow: hidden; }
+.eval-track::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--line-2); pointer-events: none; }
 .eval-track i { display: block; height: 100%; background: var(--eval-black); transition: width var(--dur-3) var(--ease-out); }
 /* the verdict on the player's last move: a quiet line, a dot for a slack move or a mistake */
 .verdict { display: flex; align-items: center; gap: var(--s-15); margin: 0; font: var(--t-small); color: var(--text-2); }
@@ -732,15 +734,28 @@ button.group-row:hover { background: var(--fill); }
 .chart-box { position: relative; }
 .chart svg { display: block; width: 100%; height: auto; cursor: pointer; overflow: visible; }
 .chart-bg { fill: var(--fill); }
-.chart-black { fill: color-mix(in srgb, var(--text) 18%, transparent); }
-.chart-white { fill: color-mix(in srgb, var(--text) 5%, transparent); }
+.chart-phase { fill: color-mix(in srgb, var(--text) 3.5%, transparent); }
+.chart-guide { stroke: var(--line); stroke-width: 0.75; }
+.chart-stop-b-hi { stop-color: var(--text); stop-opacity: 0.24; }
+.chart-stop-b-lo { stop-color: var(--text); stop-opacity: 0.04; }
+.chart-stop-w-lo { stop-color: var(--text); stop-opacity: 0.02; }
+.chart-stop-w-hi { stop-color: var(--text); stop-opacity: 0.1; }
+.chart-black { opacity: 1; }
+.chart-white { opacity: 1; }
 .chart-mid { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 2 3; }
-.chart-line { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
+.chart-line { fill: none; stroke: var(--text); stroke-width: 1.65; stroke-linejoin: round; stroke-linecap: round; }
 .chart-cursor { stroke: var(--accent); stroke-width: 1.5; }
+.chart-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 1.5; pointer-events: none; }
 .chart-hover { stroke: var(--text-3); stroke-width: 1; }
+.chart-hover-dot { fill: var(--text); stroke: var(--surface); stroke-width: 1.25; pointer-events: none; }
 .chart-key { fill: var(--bad); stroke: var(--surface); stroke-width: 1.5; cursor: pointer; }
-.chart figcaption { display: flex; justify-content: space-between; margin-top: var(--s-15); font: var(--t-caption); color: var(--text-3); }
+.chart figcaption { display: flex; align-items: center; justify-content: space-between; margin-top: var(--s-15); font: var(--t-caption); color: var(--text-3); }
 .chart figcaption span { display: inline-flex; align-items: center; gap: var(--s-1); }
+.chart-mode {
+  border: 0; background: var(--fill); color: var(--text-2); font: var(--t-caption); padding: var(--s-05) var(--s-2);
+  border-radius: var(--r-pill); cursor: pointer; transition: background var(--dur-1), color var(--dur-1);
+}
+.chart-mode:hover { background: var(--fill-2); color: var(--text); }
 .chart-tip {
   position: absolute; top: calc(100% + 8px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--s-1);
   padding: var(--s-15); border-radius: var(--r-1); background: var(--surface); box-shadow: var(--shadow-pop); pointer-events: none;
@@ -900,7 +915,9 @@ li.progress-row { padding-right: calc(var(--s-4) * 2 + 14px); }
 .catalog-head.first { margin-top: 0; }
 .catalog-tabs { display: inline-flex; }
 .catalog .section.first { margin-top: 0; }
-.topic-row { min-height: 44px; }
+.topic-row, .mistake-row { min-height: 44px; }
+.mistakes-list { margin-bottom: var(--s-2); }
+.row-pill { flex: none; padding: var(--s-05) var(--s-2); border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent); font: var(--t-caption); }
 .catalog .units.map { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-2); overflow: hidden; }
 .catalog .units.map .unit { border: 0; border-radius: 0; background: none; }
 .catalog .units.map .unit + .unit, .catalog .units.map .units-heading + .unit { border-top: 1px solid var(--line); }
@@ -1248,11 +1265,11 @@ li.progress-row { padding-right: calc(var(--s-4) * 2 + 14px); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
-  .spinner, .thinking i { animation: none !important; }
+  .spinner, .thinking i, .clock.low { animation: none !important; }
   .thinking i { opacity: 0.6; }
   .tool-tip { transition: none; }
 }
-:root[data-motion="reduced"] .spinner, :root[data-motion="reduced"] .thinking i { animation: none; }
+:root[data-motion="reduced"] .spinner, :root[data-motion="reduced"] .thinking i, :root[data-motion="reduced"] .clock.low { animation: none; }
 :root[data-motion="reduced"] .thinking i { opacity: 0.6; }
 :root[data-motion="reduced"] .place, :root[data-motion="reduced"] .enter-up, :root[data-motion="reduced"] .panel-state { animation: none; }
 
@@ -1263,14 +1280,14 @@ li.progress-row { padding-right: calc(var(--s-4) * 2 + 14px); }
  * what told focus, buttons and the selected choice apart comes back as
  * system-coloured outlines and borders. */
 @media (forced-colors: active) {
-  .tool-tip, .pass-ask, .draft-bar, .paused-veil { border: 1px solid CanvasText; }
+  .tool-tip, .pass-ask, .draft-bar, .paused-veil, .row-pill { border: 1px solid CanvasText; }
   .row-continue { color: LinkText; }
   .tile, .mastery-bar i, .day-dots i { forced-color-adjust: none; }
   .mastery-bar .unseen, .day-dots i { outline: 1px solid CanvasText; outline-offset: -1px; }
   .spark polyline { stroke: CanvasText; }
   .spark circle { fill: CanvasText; }
   :focus-visible, .board:focus-visible, .comment-box:focus { outline: 2px solid Highlight; outline-offset: 2px; }
-  .btn, .icon-btn, .chip, .segmented button, .preset, .lang-grid button, .ob-lang button, .mark-btn, .seg-mini button, .settings-tab, .draft-bar .ai-reply { border: 1px solid ButtonText; }
+  .btn, .icon-btn, .chip, .segmented button, .preset, .lang-grid button, .ob-lang button, .mark-btn, .seg-mini button, .settings-tab, .draft-bar .ai-reply, .chart-mode { border: 1px solid ButtonText; }
   .btn.primary { background: ButtonText; color: ButtonFace; forced-color-adjust: none; }
   .btn:disabled, .icon-btn:disabled { border-color: GrayText; color: GrayText; }
   .chip.on, .segmented button.on, .preset.on, .lang-grid button.on, .ob-lang button.on, .mark-btn.on, .seg-mini button.on, .settings-tab.on, .sb-item.on, .icon-btn.on, .story button.on, .key-move.on, .draft-bar .ai-reply.on {

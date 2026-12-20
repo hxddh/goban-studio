@@ -21,7 +21,12 @@ export function Modal({ title, children, footer, wide, onClose = C.closeSheet, o
     // on the close button when nothing is primary).
     const first = ref.current?.querySelector("[data-autofocus]") || ref.current?.querySelector("button.primary") || ref.current;
     first?.focus({ preventScroll: true });
-    return () => prev?.focus?.({ preventScroll: true });
+    return () => {
+      const cur = document.activeElement;
+      if (!cur || cur === document.body || cur === document.documentElement || !cur.isConnected) {
+        prev?.focus?.({ preventScroll: true });
+      }
+    };
   }, []);
   const onKey = (e) => {
     if (e.key === "Escape" && onEscape) {

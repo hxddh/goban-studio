@@ -115,6 +115,15 @@ export function drawThumb(ctx, spec, plan, pal, pxDev) {
   const { cell, ox, oy } = plan;
   ctx.fillStyle = pal.base;
   ctx.fillRect(0, 0, pxDev, pxDev);
+  // Medium and large thumbnails (heroes, today's problem, chart hover) get subtle board warmth and shaded stones.
+  const rich = !pal.contrast && cell >= 7 && typeof ctx.createLinearGradient === "function" && typeof ctx.createRadialGradient === "function";
+  if (rich && pal.wood) {
+    const wash = ctx.createLinearGradient(0, 0, pxDev, pxDev);
+    wash.addColorStop(0, "rgba(255, 248, 228, 0.09)");
+    wash.addColorStop(1, "rgba(76, 44, 10, 0.08)");
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, pxDev, pxDev);
+  }
   if (plan.grid) {
     ctx.strokeStyle = pal.thumb.line;
     ctx.lineWidth = 1;
@@ -157,14 +166,22 @@ export function drawThumb(ctx, spec, plan, pal, pxDev) {
       if (c) stones.push({ c, cx: ox + x * cell + cell / 2, cy: oy + y * cell + cell / 2 });
     }
   }
-  // Rims first, as discs a hairline larger than the stones: every stone
-  // then covers its neighbours' rims, and none loses size to its own.
   const shape = (s, r) => {
     if (plan.square) return ctx.fillRect(s.cx - r, s.cy - r, r * 2, r * 2);
     ctx.beginPath();
     ctx.arc(s.cx, s.cy, r, 0, Math.PI * 2);
     ctx.fill();
   };
+  if (rich && !plan.square) {
+    ctx.fillStyle = pal.shadow;
+    for (const s of stones) {
+      ctx.beginPath();
+      ctx.arc(s.cx + plan.stoneR * 0.1, s.cy + plan.stoneR * 0.16, plan.stoneR * 1.02, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // Rims first, as discs a hairline larger than the stones: every stone
+  // then covers its neighbours' rims, and none loses size to its own.
   for (const s of stones) {
     const st = s.c === "b" ? pal.stone.black : pal.stone.white;
     if (!st.rim) continue;
@@ -172,7 +189,22 @@ export function drawThumb(ctx, spec, plan, pal, pxDev) {
     shape(s, plan.stoneR + plan.rim);
   }
   for (const s of stones) {
-    ctx.fillStyle = (s.c === "b" ? pal.stone.black : pal.stone.white).fill;
+    if (rich && pal.sprites && !plan.square) {
+      const r = plan.stoneR;
+      const g = ctx.createRadialGradient(s.cx - r * 0.34, s.cy - r * 0.38, r * 0.06, s.cx, s.cy, r);
+      if (s.c === "b") {
+        g.addColorStop(0, "#4b4a46");
+        g.addColorStop(0.45, "#1d1d1b");
+        g.addColorStop(1, "#0d0d0c");
+      } else {
+        g.addColorStop(0, "#ffffff");
+        g.addColorStop(0.65, "#f5f1e8");
+        g.addColorStop(1, "#d9d2c2");
+      }
+      ctx.fillStyle = g;
+    } else {
+      ctx.fillStyle = (s.c === "b" ? pal.stone.black : pal.stone.white).fill;
+    }
     shape(s, plan.stoneR);
   }
   // The marked stone (a classic's key move): a dot of the other colour, once there is room for one.

@@ -74,7 +74,8 @@ export function CatalogSections({ first = true } = {}) {
         </section>
       ) : (
         <>
-          <section class="section first" aria-label={t("practice.problems")}>
+          <MistakesSection mistakes={p.mistakes} />
+          <section class={`section ${p.mistakes?.length ? "" : "first"}`} aria-label={t("practice.problems")}>
             <ul class="group topic-list">
               {TOPICS.map((topic) => {
                 const list = C.problemsOfTopic(topic);
@@ -119,6 +120,42 @@ export function CatalogSections({ first = true } = {}) {
         </>
       )}
     </div>
+  );
+}
+
+/** Personal game mistakes drilled from reviews — shown only once the player has some, giving higher-dan players a living drill bank. */
+function MistakesSection({ mistakes }) {
+  if (!mistakes?.length) return null;
+  const now = Date.now();
+  const ordered = [...mistakes]
+    .sort((a, b) => {
+      const aDue = (a.due || 0) <= now ? 1 : 0;
+      const bDue = (b.due || 0) <= now ? 1 : 0;
+      if (aDue !== bDue) return bDue - aDue;
+      return (b.at || 0) - (a.at || 0);
+    })
+    .slice(0, 6);
+  return (
+    <section class="section first" aria-label={t("practice.mistakes.title")}>
+      <h2 class="section-title">{t("practice.mistakes.title")}</h2>
+      <ul class="group mistakes-list">
+        {ordered.map((m) => {
+          const due = (m.due || 0) <= now;
+          return (
+            <li key={m.id}>
+              <button type="button" class="group-row mistake-row" onClick={() => C.openMistakeDrill(m.id)}>
+                <span class="gr-text">
+                  <strong>{t("practice.mistakes.move", [m.size || 19, m.index])}</strong>
+                  {m.loss != null && <span>{t("review.lossN", [Math.round(m.loss * 2) / 2])}</span>}
+                </span>
+                {due && <span class="row-pill">{t("practice.mistakes.due")}</span>}
+                <Icon name="next" size={14} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

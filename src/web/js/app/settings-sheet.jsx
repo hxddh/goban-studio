@@ -163,6 +163,7 @@ function BoardPane() {
             onChange={(v) => set("boardStyle", v)}
             options={[
               { value: "standard", label: t("settings.boardStyle.standard") },
+              { value: "paper", label: t("settings.boardStyle.paper") },
               { value: "contrast", label: t("settings.boardStyle.contrast") },
             ]}
           />

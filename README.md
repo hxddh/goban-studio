@@ -28,37 +28,37 @@ The app has four places and opens on the first.
   board in rated games), undo and redo, pass, count with open-boundary
   warnings; a game that used undo, hints or mid-game review is not rated,
   and says so. A beginner is offered 9×9, then 13×13, then 19×19.
-- **The review** — when a game ends, the same board becomes its review
-  (reusing KataGo evaluations cached during play): the result, the
-  balance of the game, live analysis where hovering any candidate previews
-  its principal variation on the board, up to three key moments with
-  their explained lines, the game in three phases (with KataGo),
-  comments, marks and variations with undo. A key moment of your own game
-  can be tried again from the position; a miss comes back in Practice. A
-  stone tried on the board is a trial line with optional **AI reply**
-  that you keep or discard, and **Play from here** lets you pick
-  opponent, colour, strength and clock to play out any branch. A counted
-  game can be counted again.
+- **The review** — when a game ends, the same board transitions smoothly
+  into its review (reusing KataGo evaluations cached during play): the
+  result, a win-rate and score-lead balance chart with phase bands, live
+  analysis where hovering any candidate previews its principal variation
+  on the board, up to three key moments with their explained lines, the
+  game in three phases (with KataGo), comments, marks and a variation
+  tree with undo. A key moment of your own game can be tried again from
+  the position; a miss comes back in Practice. A stone tried on the board
+  is a trial line with optional **AI reply** that you keep or discard,
+  and **Play from here** lets you pick opponent, colour, strength and
+  clock to play out any branch. A counted game can be counted again.
 - **Practice** (⌘3) — one short path for today (the next lesson, reviews
   that are due, this week's focus, one stretch problem, new problems at
   your level; 3, 5 or 10 items), and beneath it a quiet switch between the
-  course (23 units, 104 lessons, 377 steps) and the 543 problems by topic
-  and classic shape, shown as positions with their status. A problem's
-  name appears once you solve it. Reviews are spaced by a memory model
-  and come back turned, mirrored or in the other colour. Difficulty is
-  Level 1–5.
+  course (23 units, 104 lessons, 377 steps) and the 543 problems by topic,
+  classic shape and your own game mistakes, shown as positions with their
+  status. A problem's name appears once you solve it. Reviews are spaced
+  by a memory model and come back turned, mirrored or in the other colour.
+  Difficulty is Level 1–5.
 - **Library** (⌘4) — your games (the one in progress and unfinished ones
   in their own group), 20 classics with their final positions and at least three key moments each, openings and joseki, and a free board. Import SGF from a
   file, several files, a collection or the clipboard; export SGF or an
   image.
 - **Settings** (⌘, / Ctrl+,) — four panes: General, Board, Playing, Data
   & About. Language, appearance, larger text, sound volume, your level
-  and daily practice; high-contrast board, coordinates (on two or all
-  four sides), move numbers (Off, Last 5, or All), traditional board
-  proportions; teaching, rules, and optional downloads (*Human-style
-  play* and *Deep review*); backup and restore, the data folder, updates,
-  and a collapsed engine diagnostics section (Metal, AVX2 or CPU build
-  with *Measure speed*).
+  and daily practice; board style (*Kaya*, *Paper*, or *High contrast*),
+  coordinates (on two or all four sides), move numbers (Off, Last 5, or
+  All), traditional board proportions; teaching, rules, and optional
+  downloads (*Human-style play* and *Deep review*); backup and restore,
+  the data folder, updates, and a collapsed engine diagnostics section
+  (Metal, AVX2 or CPU build with *Measure speed*).
 
 The board is playable with Tab, the arrow keys and Space, and with a
 screen reader. ⌘/ (Ctrl+/ on Windows) lists every shortcut.
@@ -290,8 +290,8 @@ three packages on the CPUs they ship for, and only then creates the tag
 and the GitHub release:
 
 ```bash
-gh workflow run release.yml --ref main -f tag=v18.6.0
-gh workflow run release.yml -f tag=v18.6.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
+gh workflow run release.yml --ref main -f tag=v19.0.0
+gh workflow run release.yml -f tag=v19.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
 ```
 
 The tag must be `v` + the version in `package.json`, its notes must exist
