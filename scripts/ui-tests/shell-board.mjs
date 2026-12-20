@@ -153,7 +153,13 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
   await check("shell board: the high-contrast board (Settings → Board) is near-white or near-black with strong lines and rimmed stones; forced colours use it by themselves", async () => {
     const page = await seededPage({ appearance: "light" });
     await position(page);
+    // Paper (archival Go-book print style) at index 1.
     await setBoardStyle(page, 1);
+    const paper = await sample(page);
+    assert(paper.board === "paper", paper.board);
+    assert(lum(paper.surface) > 0.8 && lum(paper.surface) < 0.94, `warm paper: ${hex(paper.surface)}`);
+    // High contrast at index 2.
+    await setBoardStyle(page, 2);
     const light = await sample(page);
     assert(light.board === "contrast", light.board);
     assert(await page.evaluate(() => JSON.parse(localStorage.getItem("goban9:settings.json") || "{}").boardStyle === "contrast" || window.__state.settings.boardStyle === "contrast"), "the choice is a setting");

@@ -18,13 +18,23 @@ function over(rgba, base) {
   return "#" + [1, 2, 3].map((k, i) => Math.round(Number(m[k]) * a + b[i] * (1 - a)).toString(16).padStart(2, "0")).join("");
 }
 
-await test("board palettes: pale kaya, and in the dark theme the same light wood a little dimmer, so stones, lines and coordinates read as well as by day", () => {
-  assert.deepEqual(BOARD_STYLES, ["standard", "contrast"]);
+await test("board palettes: pale kaya, paper print, and in the dark theme light wood a little dimmer, so stones, lines and coordinates read as well as by day", () => {
+  assert.deepEqual(BOARD_STYLES, ["standard", "paper", "contrast"]);
   const light = boardPalette({ dark: false });
   const dark = boardPalette({ dark: true });
   assert.equal(boardPalette(), light, "the default is the light standard board");
   assert.equal(boardPalette({ style: "ink" }), light, "an unknown style is the standard board");
   assert.equal(light.base, "#E6C487", "pale kaya (the owner's choice for v18)");
+  // Paper style: archival warm paper (light) and quiet dark slate-paper (dark), zero wood grain, crisp lines.
+  const paperLight = boardPalette({ style: "paper" });
+  const paperDark = boardPalette({ style: "paper", dark: true });
+  for (const p of [paperLight, paperDark]) {
+    assert.equal(p.wood, false, `${p.key}: no wood grain`);
+    assert.equal(p.sprites, false, `${p.key}: flat print stones`);
+    assert.ok(contrast(over(p.line, p.base), p.base) >= 4.5, `${p.key}: lines`);
+    assert.ok(contrast(over(p.text, p.base), p.base) >= 4.5, `${p.key}: coordinates`);
+    for (const tone of Object.values(p.tones)) assert.ok(contrast(tone, p.base) >= 4.5, `${p.key}: signal ${tone}`);
+  }
   // A warm wood with colour in it, not a sand grey: red over green over blue and some saturation.
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const sat = (hex) => {

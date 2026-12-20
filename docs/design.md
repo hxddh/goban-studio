@@ -142,8 +142,8 @@ else casts a shadow.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--stage-glow` | none | radial-gradient(ellipse 62% 58% at 50% 50%, rgba(214,178,122,.05), transparent 72%) | a faint warm light under the board on the dark page |
-| `--shadow-board` | 0 0 0 1px rgba(60,40,12,.1), 0 1px 2px rgba(60,40,12,.12), 0 12px 24px -14px rgba(60,40,12,.4) | 0 0 0 1px #6E5536, 0 0 0 4px #26221C, 0 0 0 5px rgba(255,255,255,.05), 0 22px 44px -18px rgba(0,0,0,.85) | the board on its stage: close to the table; in dark, a hairline of darker wood and a narrow warm band step down to the page |
+| `--stage-glow` | radial-gradient(ellipse 70% 66% at 50% 48%, rgba(230,196,135,.09), transparent 74%) | radial-gradient(ellipse 68% 64% at 50% 48%, rgba(226,188,128,.085), transparent 72%) | a soft warm pool under the board on light and dark pages |
+| `--shadow-board` | 0 0 0 1px rgba(68,44,12,.14), 0 2px 5px rgba(58,36,10,.12), 0 16px 34px -14px rgba(52,32,8,.36) | 0 0 0 1px rgba(154,120,72,.34), 0 4px 12px rgba(0,0,0,.45), 0 26px 54px -18px rgba(0,0,0,.88) | the board on its stage: close to the table by day, a warm wood bevel stepping into deep dark-room shadow at night |
 | `--shadow-pop` | 0 0 0 1px rgba(0,0,0,.06), 0 8px 24px -6px rgba(0,0,0,.18) | 0 0 0 1px rgba(255,255,255,.08), 0 8px 24px -6px rgba(0,0,0,.6) | menus, toasts, the bar floating over the board |
 | `--shadow-sheet` | 0 0 0 1px rgba(0,0,0,.06), 0 24px 64px -16px rgba(0,0,0,.32) | 0 0 0 1px rgba(255,255,255,.08), 0 24px 64px -16px rgba(0,0,0,.7) | sheets |
 | `--shadow-raised` | 0 0 0 .5px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.08) | none | the selected segment |
@@ -165,8 +165,8 @@ force; the table gives the light standard palette.
 | `--stone-black` | #1D1D1B | #1D1D1B | a black stone in an SVG mark (set by the script) |
 | `--stone-white` | #F7F4EC | #F7F4EC | a white stone in an SVG mark (set by the script) |
 | `--stone-rim` | rgba(40,27,12,.5) | rgba(40,27,12,.5) | its rim (set by the script) |
-| `--stone-fill-black` | radial-gradient(circle at 35% 30%, #55534F, #121211 70%) | radial-gradient(circle at 35% 30%, #5A5854, #161615 62%) | the inline stone beside a name |
-| `--stone-fill-white` | radial-gradient(circle at 35% 30%, #FFF, #E9E6DE 75%) | radial-gradient(circle at 35% 30%, #FFF, #E9E6DE 75%) | the inline stone beside a name |
+| `--stone-fill-black` | radial-gradient(circle at 34% 30%, #4a4945, #141413 62%, #0a0a09 100%) | radial-gradient(circle at 34% 30%, #52504b, #141413 62%, #0a0a09 100%) | the inline stone beside a name |
+| `--stone-fill-white` | radial-gradient(circle at 34% 30%, #fff, #f5f1e8 66%, #d9d2c2 100%) | radial-gradient(circle at 34% 30%, #fff, #f5f1e8 66%, #d9d2c2 100%) | the inline stone beside a name |
 | `--stone-edge-black` | none | inset 0 0 0 1px rgba(255,255,255,.3) | so a black stone shows on a dark ground |
 | `--stone-dot-black` | var(--stone-fill-black) | #050505 | the 8 px stone in the move list: flat black, not a grey that reads as a third colour |
 | `--stone-edge-dot` | 0 0 0 0 transparent | 0 0 0 1.5px var(--board) | the move list's two stones on the dark panel: a thin ring of the board's wood, so the black one is a stone, not a hole, and both are one size |
@@ -180,23 +180,25 @@ force; the table gives the light standard palette.
 
 ## 5. The board
 
-* **Surface.** One board: pale kaya (#E6C487, chosen by the owner for
-  v18 from two palettes rendered side by side) with broad, soft bands a
-  few per cent from the base and no fine grain lines (running alongside
-  the grid they read as extra lines), drawn once per size by
-  `src/web/js/board-surface.js`, and a barely visible falloff to the
-  edges. No alternative materials. In the dark theme the board stays light
-  wood, a little dimmer (#C7A46C), and only the room around it is dark:
-  black stones stand at ≥ 7:1 on it as by day, lines and coordinates at ≥ 4.5:1 on both, white stones
-  toned down 3 %. Stones: a bright, warm shell for white (warm bands,
-  shading to its rim, not to grey) and a matte slate for black. The hover
-  preview is a flat disc of the stone's colour over the wood, which hides
-  the grid under it. The grid, star points, last-move ring and
-  hover preview take their sizes from the cell (`board-surface.js`).
-  All board colours live in one place, `src/web/js/theme.js`; the board,
-  thumbnails, the New game size cards, a hero's empty board and the app's
-  mark in the sidebar read it, and follow the theme live (also when
-  *System* switches while the app is open).
+* **Surface (Kaya, default).** Pale kaya (`#E6C487`) with seamless, gently
+  undulating masame grain ribbons, subtle directional warmth and a
+  whisper of cross-grain silk luster drawn once per size by
+  `src/web/js/board-surface.js`, framed by a chamfered wood edge bevel.
+  In the dark theme the board stays light wood, a little dimmer (`#C7A46C`),
+  lit by a warm desk-lamp pool in a dark room: black stones stand at ≥ 7:1
+  on it as by day, lines and coordinates at ≥ 4.5:1 on both, white stones
+  toned down 3 %. Stones: creamy translucent Hyuga shell for white and
+  velvety matte-satin Nachiguro slate for black, both carrying warm kaya
+  bounce light on their lower-right rim and dual-layer grounded contact
+  shadows. The hover preview is a sculptural translucent stone over a wood
+  mask so the grid never cuts through it. All board colours live in one
+  place, `src/web/js/theme.js`; the board, thumbnails, the New game size
+  cards, a hero's empty board and the app's mark in the sidebar read it,
+  and follow the theme live (also when *System* switches while the app is open).
+* **Paper (Settings → Board).** An archival Japanese Go-book print style:
+  warm matte paper (`#F2EFE7` light, `#282723` dark) with zero wood grain,
+  crisp ink lines and clean flat-matte rimmed stones for long, fatigue-free
+  study and reading.
 * **High contrast (Settings → Board).** One optional style for bright or
   dim rooms and low vision: a plain near-white (light) or near-black (dark)
   surface, full-strength lines 1.5× as heavy, flat stones with clear rims

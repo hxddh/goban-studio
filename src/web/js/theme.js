@@ -33,6 +33,7 @@ const STANDARD_LIGHT = {
   key: "standard-light",
   dark: false,
   contrast: false,
+  wood: true,
   base: "#E6C487",
   vignette: "rgba(80, 48, 10, 0.04)",
   line: "rgba(34, 24, 10, 0.75)",
@@ -58,6 +59,7 @@ const STANDARD_DARK = {
   ...STANDARD_LIGHT,
   key: "standard-dark",
   dark: true,
+  wood: true,
   base: "#C7A46C",
   vignette: "rgba(20, 10, 0, 0.05)",
   line: "rgba(26, 17, 6, 0.8)",
@@ -79,10 +81,59 @@ const STANDARD_DARK = {
   thumb: { line: "rgba(22, 15, 6, 0.5)" },
 };
 
+const PAPER_LIGHT = {
+  key: "paper-light",
+  dark: false,
+  contrast: false,
+  wood: false,
+  base: "#F2EFE7",
+  vignette: "rgba(60, 48, 28, 0.025)",
+  line: "rgba(30, 28, 24, 0.72)",
+  edge: "rgba(24, 22, 18, 0.9)",
+  star: "rgba(24, 22, 18, 0.88)",
+  text: "rgba(56, 52, 44, 0.82)",
+  shadow: "rgba(32, 26, 16, 0.14)",
+  lineScale: 1,
+  sprites: false,
+  whiteDim: 0,
+  blackRim: null,
+  stone: {
+    black: { fill: "#1A1917", rim: null, rimWidth: 0 },
+    white: { fill: "#FFFFFF", rim: "rgba(26, 25, 23, 0.72)", rimWidth: 0.045 },
+  },
+  onBlack: "#F7F5EE",
+  onWhite: "#1A1917",
+  tones: { accent: "#2B4A96", good: "#256E44", bad: "#A93824" },
+  thumb: { line: "rgba(40, 36, 28, 0.45)" },
+};
+
+const PAPER_DARK = {
+  ...PAPER_LIGHT,
+  key: "paper-dark",
+  dark: true,
+  wood: false,
+  base: "#282723",
+  vignette: "rgba(0, 0, 0, 0.04)",
+  line: "rgba(222, 218, 208, 0.58)",
+  edge: "rgba(232, 228, 218, 0.8)",
+  star: "rgba(232, 228, 218, 0.8)",
+  text: "rgba(220, 216, 206, 0.76)",
+  shadow: "rgba(0, 0, 0, 0.36)",
+  stone: {
+    black: { fill: "#111110", rim: "rgba(228, 224, 214, 0.52)", rimWidth: 0.045 },
+    white: { fill: "#EFECE4", rim: "rgba(17, 17, 16, 0.35)", rimWidth: 0.035 },
+  },
+  onBlack: "#F2EFE8",
+  onWhite: "#171614",
+  tones: { accent: "#8EA6E0", good: "#6CC08F", bad: "#E58A74" },
+  thumb: { line: "rgba(220, 216, 206, 0.48)" },
+};
+
 const CONTRAST_LIGHT = {
   key: "contrast-light",
   dark: false,
   contrast: true,
+  wood: false,
   base: "#FBFAF6",
   vignette: "rgba(0, 0, 0, 0)",
   line: "#1B1A17",
@@ -108,6 +159,7 @@ const CONTRAST_DARK = {
   ...CONTRAST_LIGHT,
   key: "contrast-dark",
   dark: true,
+  wood: false,
   base: "#0F0F0E",
   line: "#A19E96",
   edge: "#D9D6CE",
@@ -125,11 +177,12 @@ const CONTRAST_DARK = {
 
 export const BOARD_PALETTES = {
   standard: { light: STANDARD_LIGHT, dark: STANDARD_DARK },
+  paper: { light: PAPER_LIGHT, dark: PAPER_DARK },
   contrast: { light: CONTRAST_LIGHT, dark: CONTRAST_DARK },
 };
 export const BOARD_STYLES = Object.keys(BOARD_PALETTES);
 
-/** The palette of a board style ("standard" | "contrast") in the light or dark theme. */
+/** The palette of a board style ("standard" | "paper" | "contrast") in the light or dark theme. */
 export function boardPalette({ dark = false, style = "standard" } = {}) {
   const set = BOARD_PALETTES[style] || BOARD_PALETTES.standard;
   return dark ? set.dark : set.light;
@@ -171,7 +224,8 @@ function forcedColors() {
 export function currentPalette() {
   const root = typeof document !== "undefined" ? document.documentElement : null;
   const dark = root?.dataset?.theme === "dark";
-  const style = root?.dataset?.board === "contrast" || forcedColors() ? "contrast" : "standard";
+  const raw = root?.dataset?.board;
+  const style = forcedColors() || raw === "contrast" ? "contrast" : raw === "paper" ? "paper" : "standard";
   return boardPalette({ dark, style });
 }
 
@@ -193,7 +247,7 @@ function notify() {
 export function applyBoardTheme({ style = "standard" } = {}) {
   const root = typeof document !== "undefined" ? document.documentElement : null;
   if (!root) return;
-  if (root.dataset) root.dataset.board = style === "contrast" ? "contrast" : "standard";
+  if (root.dataset) root.dataset.board = style === "contrast" || style === "paper" ? style : "standard";
   const p = currentPalette();
   const set = (name, value) => root.style?.setProperty?.(name, value);
   set("--board", p.base);

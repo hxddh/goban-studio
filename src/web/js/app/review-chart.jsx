@@ -30,16 +30,24 @@ export function Chart() {
   const pts = r.points;
   const n = pts.length;
   const W = 300;
-  const H = 120;
+  const H = 124;
   const [hover, setHover] = useState(null);
+  const [mode, setMode] = useState("winrate");
+  const hasScore = pts.some((p) => p && Number.isFinite(p.scoreLead));
+  const useScore = mode === "score" && hasScore;
+  const peak = useScore ? Math.max(15, Math.min(40, Math.ceil(Math.max(...pts.map((p) => (p && Number.isFinite(p.scoreLead) ? Math.abs(p.scoreLead) : 0))) / 5) * 5)) : 1;
   const x = (i) => (n <= 1 ? 0 : (i / (n - 1)) * W);
-  const y = (p) => (1 - p) * H;
+  const yOf = (p) => {
+    if (!useScore) return (1 - p.winrate) * H;
+    const clamped = Math.max(-peak, Math.min(peak, p.scoreLead || 0));
+    return (0.5 - (clamped / peak) * 0.46) * H;
+  };
   let d = "";
   let started = false;
   for (let i = 0; i < n; i++) {
     const p = pts[i];
     if (!p) continue;
-    d += `${started ? "L" : "M"}${x(i).toFixed(1)},${y(p.winrate).toFixed(1)}`;
+    d += `${started ? "L" : "M"}${x(i).toFixed(1)},${yOf(p).toFixed(1)}`;
     started = true;
   }
   const lastIdx = pts.reduce((a, p, i) => (p ? i : a), -1);
@@ -52,6 +60,9 @@ export function Chart() {
   };
   const line = r.game.mainLine();
   const hv = hover != null ? line[hover] : null;
+  // Subtle opening / middlegame / endgame phase band (middlegame tinted quietly).
+  const midPhase = !r.analyzing && r.model?.phases?.find((ph) => ph.id === "middle");
+  const midBand = midPhase && n > 2 && Number.isFinite(midPhase.from) && Number.isFinite(midPhase.to) ? { x: x(midPhase.from), w: Math.max(0, x(midPhase.to) - x(midPhase.from)) } : null;
   return (
     <figure class="chart big">
       <div class="chart-box" onPointerLeave={() => setHover(null)}>
@@ -63,20 +74,33 @@ export function Chart() {
             <clipPath id="below">
               <rect x="0" y={H / 2} width={W} height={H / 2} />
             </clipPath>
+            <linearGradient id="chartGradB" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" class="chart-stop-b-hi" />
+              <stop offset="100%" class="chart-stop-b-lo" />
+            </linearGradient>
+            <linearGradient id="chartGradW" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" class="chart-stop-w-lo" />
+              <stop offset="100%" class="chart-stop-w-hi" />
+            </linearGradient>
           </defs>
           <rect class="chart-bg" x="0" y="0" width={W} height={H} rx="6" />
-          {area && <path d={area} class="chart-black" clip-path="url(#above)" />}
-          {area && <path d={area} class="chart-white" clip-path="url(#below)" />}
+          {midBand && midBand.w > 2 && <rect class="chart-phase" x={midBand.x.toFixed(1)} y="0" width={midBand.w.toFixed(1)} height={H} />}
+          <line x1="0" x2={W} y1={H * 0.25} y2={H * 0.25} class="chart-guide" />
+          <line x1="0" x2={W} y1={H * 0.75} y2={H * 0.75} class="chart-guide" />
+          {area && <path d={area} class="chart-black" fill="url(#chartGradB)" clip-path="url(#above)" />}
+          {area && <path d={area} class="chart-white" fill="url(#chartGradW)" clip-path="url(#below)" />}
           <line x1="0" x2={W} y1={H / 2} y2={H / 2} class="chart-mid" />
           {started && <path d={d} class="chart-line" />}
           {cur >= 0 && <line x1={x(cur)} x2={x(cur)} y1="0" y2={H} class="chart-cursor" />}
+          {cur >= 0 && pts[cur] && <circle cx={x(cur)} cy={yOf(pts[cur])} r="3.5" class="chart-dot" />}
           {hover != null && <line x1={x(hover)} x2={x(hover)} y1="0" y2={H} class="chart-hover" />}
+          {hover != null && pts[hover] && <circle cx={x(hover)} cy={yOf(pts[hover])} r="3" class="chart-hover-dot" />}
           {chartMoments(r).map(
             (k) =>
               pts[k.index] && (
                 <circle
                   cx={x(k.index)}
-                  cy={y(pts[k.index].winrate)}
+                  cy={yOf(pts[k.index])}
                   r="4.5"
                   class="chart-key"
                   onClick={(e) => {
@@ -105,6 +129,11 @@ export function Chart() {
         <span>
           <Stone color={BLACK} size={10} /> {t("review.blackAhead")}
         </span>
+        {hasScore && (
+          <button type="button" class="chart-mode" onClick={() => setMode(useScore ? "winrate" : "score")} title={t("review.chartMode")}>
+            {t(useScore ? "review.chartScore" : "review.chartWinrate")}
+          </button>
+        )}
         <span>
           {t("review.whiteAhead")} <Stone color={WHITE} size={10} />
         </span>
