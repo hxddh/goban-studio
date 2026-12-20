@@ -12,17 +12,24 @@ const net_tunnel = @import("net_tunnel.zig");
 /// or spaces; `*` is every host; `example.com` and `.example.com` match the
 /// domain and its subdomains; a `:port` suffix is ignored.
 pub fn noProxyMatches(list: []const u8, host: []const u8) bool {
+    const clean_host = if (host.len >= 2 and host[0] == '[' and host[host.len - 1] == ']') host[1 .. host.len - 1] else host;
     var it = std.mem.tokenizeAny(u8, list, ", \t");
     while (it.next()) |raw| {
         var entry = raw;
         if (std.mem.eql(u8, entry, "*")) return true;
-        if (std.mem.lastIndexOfScalar(u8, entry, ':')) |colon| entry = entry[0..colon];
+        if (entry.len > 0 and entry[0] == '[') {
+            const end = std.mem.indexOfScalar(u8, entry, ']') orelse continue;
+            entry = entry[1..end];
+        } else if (std.mem.indexOfScalar(u8, entry, ':')) |first| {
+            // Strip `:port` only when there is a single colon (never truncate bare IPv6 like `::1`).
+            if (std.mem.lastIndexOfScalar(u8, entry, ':').? == first) entry = entry[0..first];
+        }
         if (std.mem.startsWith(u8, entry, "*.")) entry = entry[1..];
         if (entry.len > 0 and entry[0] == '.') entry = entry[1..];
         if (entry.len == 0) continue;
-        if (std.ascii.eqlIgnoreCase(entry, host)) return true;
-        if (host.len > entry.len and host[host.len - entry.len - 1] == '.' and
-            std.ascii.eqlIgnoreCase(host[host.len - entry.len ..], entry)) return true;
+        if (std.ascii.eqlIgnoreCase(entry, clean_host)) return true;
+        if (clean_host.len > entry.len and clean_host[clean_host.len - entry.len - 1] == '.' and
+            std.ascii.eqlIgnoreCase(clean_host[clean_host.len - entry.len ..], entry)) return true;
     }
     return false;
 }
@@ -303,6 +310,12 @@ test "the environment's proxy: HTTPS first, then ALL, unless NO_PROXY names the 
 
     try testing.expect(noProxyMatches("*.githubusercontent.com", "objects.githubusercontent.com"));
     try testing.expect(noProxyMatches(".githubusercontent.com", "githubusercontent.com"));
+    try testing.expect(noProxyMatches("::1", "::1"));
+    try testing.expect(noProxyMatches("::1", "[::1]"));
+    try testing.expect(noProxyMatches("[::1]:8080", "::1"));
+    try testing.expect(noProxyMatches("fe80::1", "fe80::1"));
+    try testing.expect(!noProxyMatches("::1", "::2"));
+    try testing.expect(!noProxyMatches("[broken", "broken"));
     try testing.expect(!noProxyMatches("hub.com", "github.com"));
     try testing.expect(!noProxyMatches("", "github.com"));
 

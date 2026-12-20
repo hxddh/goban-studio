@@ -439,7 +439,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     await page.mouse.move(cand.x, cand.y);
     await page.waitForFunction(() => !!window.__state.review?.hover && (window.__board?.model?.variation?.length || 0) >= 1, null, { timeout: 3000 });
     const liveText = await page.textContent(".eval-bar");
-    assert(liveText.includes("visits"), `live line shows hovered candidate stats: ${liveText}`);
+    assert(/[A-HJ-T]\d+\s*·\s*\d+%/.test(liveText) && !liveText.includes("visits"), `live line shows hovered candidate stats without raw visits: ${liveText}`);
     // Moving off the board clears the hover preview.
     await page.mouse.move(4, 4);
     await page.waitForFunction(() => !window.__state.review?.hover && !window.__board?.model?.variation, null, { timeout: 3000 });

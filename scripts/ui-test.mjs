@@ -392,6 +392,7 @@ await check("a wrong answer shows the refutation, then resets for another try", 
   const page = await fresh();
   await onboard(page, 1);
   await page.keyboard.press("Control+3");
+  await page.click(".catalog-tabs button >> nth=1");
   await page.click(".topic-row >> nth=0");
   await page.click(".problem-card >> nth=0");
   const wrong = await page.evaluate(() => {
@@ -439,6 +440,7 @@ await check("history: Back from a shape problem returns to its collection", asyn
   const page = await fresh();
   await onboard(page, 1);
   await page.keyboard.press("Control+3");
+  await page.click(".catalog-tabs button >> nth=1");
   await page.click(".shape-chips .chip >> nth=0");
   await page.waitForSelector(".problem-card");
   const before = await page.locator(".problem-card").count();
@@ -619,6 +621,7 @@ for (const [locale, scheme] of [["en-US", "light"], ["ja-JP", "dark"]]) {
     await page.waitForSelector(".steps");
     await audit(page, "lesson");
     await page.keyboard.press("Control+3");
+    await page.click(".catalog-tabs button >> nth=1");
     await page.click(".topic-row >> nth=0");
     await audit(page, "topic");
     await page.click(".problem-card >> nth=0");
@@ -711,6 +714,7 @@ await check("a11y: problems say the goal, the reply and the verdict; lessons rea
   const page = await fresh();
   await onboard(page, 1);
   await page.keyboard.press("Control+3");
+  await page.click(".catalog-tabs button >> nth=1");
   await page.click(".topic-row >> nth=0");
   await page.click(".problem-card >> nth=0");
   const goal = await page.evaluate(() => document.querySelector(".goal").textContent.trim());
@@ -732,6 +736,7 @@ await check("a11y: problems say the goal, the reply and the verdict; lessons rea
   assert(new RegExp(`^${right.color} [A-T]\\d+`).test(heard[0] || ""), `the move was not spoken as ${right.color}'s: ${heard.join(" | ")}`);
   assert(heard.some((h) => h.includes(verdict)), `the verdict "${verdict}" was not spoken: ${heard.join(" | ")}`);
   await page.keyboard.press("Control+3");
+  await page.click(".catalog-tabs button >> nth=0");
   await page.click(".lesson-row >> nth=0");
   await page.waitForSelector(".steps");
   await hear(page, "app", (s) => s.includes("Step 1 of"), "the lesson step");
@@ -826,9 +831,9 @@ for (const vp of [
     await page.keyboard.press("Control+1");
     await page.waitForSelector(".today .hero");
     out.push(await snap(page, `today-${vp.tag}`, [".today .page-head", ".today-row .gr-text span"]));
-    // Practice: the path (its problems change with the day), then the course and the problems.
+    // Practice: the path (its problems change with the day), then the course/problems switch.
     await page.keyboard.press("Control+3");
-    await page.waitForSelector(".practice-home .catalog .topic-row");
+    await page.waitForSelector(".practice-home .catalog .catalog-tabs");
     out.push(await snap(page, `practice-${vp.tag}`, [".practice-path .path-list"]));
     // The Library: your games (empty: nothing saved), the classics, the explorer.
     await page.keyboard.press("Control+4");

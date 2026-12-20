@@ -1454,6 +1454,13 @@ are fast enough on an Eigen-only laptop is for the real-machine checks
 - **Handicap and komi.** All games were even games at komi 6.5. The app's
   handicap suggestion (one stone per rank of label difference) is not
   itself measured here.
+- **9×9 `C:v400` bridge and `preaz_*` Classical style.** The 5-dan rung
+  (`C:v400`, 400 visits on the built-in network) was measured directly on
+  19×19 and 13×13; its 9×9 θ is derived from the measured 13×13/19×19
+  margin above `L:2d` rather than a separate 9×9 self-play run. Likewise,
+  the optional Classical style (`preaz_*` human SL profiles) reuses the
+  matching modern `rank_*` calibration θ as a close approximation rather
+  than running a separate historical-era ladder fit.
 
 ## Reproduce
 

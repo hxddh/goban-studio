@@ -270,16 +270,19 @@ force; the table gives the light standard palette.
 
 ## 7. Screen compositions
 
-* **Toolbar (every place).** Left: back / forward. Then breadcrumbs and the
-  title. Right: the place's actions — at most one filled. On macOS the
-  toolbar shares the row with the traffic lights and drags the window.
+* **Toolbar (every place).** Left: breadcrumbs (the first carries a quiet
+  back arrow on sub-pages) and the title; history back/forward stays on
+  keyboard shortcuts (`⌘[`/`⌘]`) and the Go menu. Right: the place's
+  actions — at most one filled. On macOS the toolbar shares the row with
+  the traffic lights and drags the window.
 * **Play.** Board left, panel right. Panel slots from top: players (two
-  rows: stone, name, level, captures, clock), status (one line), actions
-  (Pass, Undo, Pause when timed, More), the move list (fills the rest),
-  never empty space. Pausing a rated timed game veils the board until
-  resumed; byo-yomi scales main time by board size (3 / 5 / 10 min) with
-  a subtle countdown in the last five seconds. Game facts (size, komi,
-  handicap, time) live in the toolbar subtitle.
+  rows: stone, name, level, captures, clock with Pause beside the active
+  clock when timed), status (one line), actions (Pass, Undo, More), the
+  move list (fills the rest), never empty space. Pausing a rated timed
+  game veils and isolates the board and hides the move list until resumed;
+  byo-yomi scales main time by board size (3 / 5 / 10 min) with a subtle
+  countdown in the last five seconds. Game facts (size, komi, handicap,
+  time) live in the toolbar subtitle.
   *More* holds Redo, Hint, Review so far, Count, Save, Export SGF, Focus
   mode and Resign. ← and → do nothing during a game: looking back is
   *Review so far*, chosen from the menu, and that review's one primary is
@@ -537,26 +540,24 @@ force; the table gives the light standard palette.
   taller than the sheet — at 1200 × 800, in four languages, with larger
   text (`scripts/ui-tests/shell-settings.mjs`); a pane that would grow past
   it is split. Choices are segmented controls, switches and buttons, never
-  a native select. The panes:
-  *General* — language; theme and larger text; sound (Off / Quiet / Normal
-  / Loud; a change plays one stone at the new level).
+  a native select. The four panes (legacy pane ids `"you"`, `"engines"`,
+  `"engine"` and `"data"` map to their consolidated pane):
+  *General* — language; theme, larger text and sound (Off / Quiet / Normal
+  / Loud; a change plays one stone at the new level); one row for your
+  level (the estimate with its ±, and *Change…*, which asks the level
+  question in a sheet of its own) and daily practice size (3 / 5 / 10).
   *Board* — Standard or High contrast, coordinates, move numbers, the
   last-move mark; confirming moves in games and in problems (one pair,
   phrased alike).
   *Playing* — teaching mode, the balance while playing, live analysis in
   review, matching the opponent to your level; the rules for new games,
-  with what they mean in one line.
-  *You* — one row for your level: the estimate with its ±, and *Change…*,
-  which asks the level question again in a sheet of its own (Save and
-  Cancel both come back here); one line says where the estimate comes from
-  and what ± means. Then the daily practice size (3 / 5 / 10).
-  *Engines* — what plays now, and the optional KataGo networks with their
-  progress.
-  *Data* — backup and restore; *Undo the last restore* for 30 days or until
-  a backup is exported (the undo can itself be undone); the data folder
-  (*Show data folder*, the packaged app only, with what uninstalling
-  leaves); erase all data.
-  *About* — version, the offline line, licences; updates; shortcuts.
+  with what they mean in one line; the optional downloads (*Human-style
+  play* and *Deep review*) with their progress.
+  *Data & About* — backup and restore (*Undo the last restore* for 30 days
+  or until a backup is exported), *Show data folder* (packaged app only)
+  and erase all data; updates; version, the offline line, feedback,
+  shortcuts, and a collapsed diagnostics section holding the KataGo build,
+  *Measure speed* and open-source licences.
 * **Problems.** A problem window is widened towards the open side to at
   least eight lines, so stones keep a natural size and the corner keeps its
   surroundings.

@@ -13,7 +13,7 @@ export { openRecord, lookAtRecord, reviewUnfinished, clearUnfinished, openClassi
 export { setReloader, retryStore, continueReadOnly, resetDamaged, exportBackup, importBackup, restoreSnapshot, revealDataFolder, undoRestore, clearData, clearDataNow } from "./data-ctl.js";
 
 // The shell: settings, sheets, history, menus
-export { changeProfile, playerEstimate, playerRankNow, defaultRules, tx, setSetting, onMenusChanged, syncMenus, openSheet, closeSheet, resultText, teachingOn, setRestorer, canGoBack, canGoForward, back, forward } from "./ctl-core.js";
+export { changeProfile, playerEstimate, playerRankNow, defaultRules, tx, setSetting, onMenusChanged, syncMenus, openSheet, closeSheet, resultText, teachingOn, setRestorer, back, forward } from "./ctl-core.js";
 export { t } from "../i18n.js";
 
 // Play: the game on the board

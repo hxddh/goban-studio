@@ -154,9 +154,9 @@ pub fn buildInfoVersion(text: []const u8, out: []u8) ?[]const u8 {
     return out[0..parsed.app.len];
 }
 
-/// The value of `CFBundleShortVersionString` in an Info.plist (XML).
-pub fn plistVersion(text: []const u8) ?[]const u8 {
-    const key = "<key>CFBundleShortVersionString</key>";
+/// The `<string>` value immediately following `<key>name</key>` in an Info.plist (XML).
+pub fn plistString(text: []const u8, comptime name: []const u8) ?[]const u8 {
+    const key = "<key>" ++ name ++ "</key>";
     const at = std.mem.indexOf(u8, text, key) orelse return null;
     const rest = text[at + key.len ..];
     const open = std.mem.indexOf(u8, rest, "<string>") orelse return null;
@@ -166,6 +166,16 @@ pub fn plistVersion(text: []const u8) ?[]const u8 {
     const value = rest[open + "<string>".len ..];
     const close = std.mem.indexOf(u8, value, "</string>") orelse return null;
     return std.mem.trim(u8, value[0..close], " \t\r\n");
+}
+
+/// The value of `CFBundleShortVersionString` in an Info.plist (XML).
+pub fn plistVersion(text: []const u8) ?[]const u8 {
+    return plistString(text, "CFBundleShortVersionString");
+}
+
+/// The value of `CFBundleIdentifier` in an Info.plist (XML).
+pub fn plistBundleId(text: []const u8) ?[]const u8 {
+    return plistString(text, "CFBundleIdentifier");
 }
 
 /// Is `version` (as a package states it: "14.0.0") the version of `tag`
@@ -389,5 +399,32 @@ test "signed sums name their version: a release's files cannot be served under a
     // The app never downloads VERSION: it is not one of its asset names.
     var url_buf: [256]u8 = undefined;
     try testing.expectError(error.BadTag, downloadUrl(&url_buf, "v14.0.0", version_name));
+}
+
+test "Info.plist bundle identifier is bound to CFBundleIdentifier" {
+    const valid =
+        \\<dict>
+        \\  <key>CFBundleIdentifier</key>
+        \\  <string>com.example.testapp</string>
+        \\</dict>
+    ;
+    try testing.expectEqualStrings("com.example.testapp", plistBundleId(valid).?);
+    // Same string under another key does not count.
+    const wrong_key =
+        \\<dict>
+        \\  <key>CFBundleName</key>
+        \\  <string>com.example.testapp</string>
+        \\</dict>
+    ;
+    try testing.expect(plistBundleId(wrong_key) == null);
+    // An element between the key and the string breaks the binding.
+    const separated =
+        \\<dict>
+        \\  <key>CFBundleIdentifier</key>
+        \\  <true/>
+        \\  <string>com.example.testapp</string>
+        \\</dict>
+    ;
+    try testing.expect(plistBundleId(separated) == null);
 }
 

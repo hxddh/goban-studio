@@ -8,6 +8,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
   /** The first capture problem: its first correct move and one legal wrong move inside its view. */
   async function openFirstProblem(page) {
     await page.keyboard.press("Control+3");
+    await page.click(".catalog-tabs button >> nth=1");
     await page.click(".topic-row >> nth=0");
     await page.click(".problem-card >> nth=0");
     await page.waitForFunction(() => window.__state.practice.view === "problem");
@@ -82,6 +83,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.goto(origin + "/");
     await page.waitForFunction(() => window.__state?.ready && window.__state.profile.seed === "1f3a9c2e");
     await page.keyboard.press("Control+3");
+    await page.click(".catalog-tabs button >> nth=1");
     await page.click(".topic-row[data-topic=life]");
     await page.waitForSelector(".problem-card");
     const tiles = await page.evaluate(() => [...document.querySelectorAll(".problem-card")].map((el) => ({ label: el.getAttribute("aria-label"), white: !!el.querySelector(".tile-foot .stone.w"), black: !!el.querySelector(".tile-foot .stone.b") })));

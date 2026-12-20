@@ -78,7 +78,9 @@ export const PLAY = {
   "play.passAskEndsAi": m("电脑刚停了一手。你也停一手，对局就结束并计算胜负。", "The computer just passed. If you pass too, the game ends and is counted.", "컴퓨터가 방금 패스했습니다. 나도 패스하면 대국이 끝나고 계가합니다.", "コンピューターがパスしました。あなたもパスすると終局し、整地に入ります。"),
   "play.passAskEnds": m("{0}棋刚停了一手。你也停一手，对局就结束并计算胜负。", "{0} just passed. If you pass too, the game ends and is counted.", "{0:이/가} 방금 패스했습니다. 나도 패스하면 대국이 끝나고 계가합니다.", "{0}がパスしました。あなたもパスすると終局し、整地に入ります。"),
   "play.unratedNow": m("这盘用了悔棋或提示，不计入棋力。", "This game will not be rated: you took back a move or used a hint.", "무르기나 힌트를 써서 이 대국은 기력에 반영되지 않습니다.", "待ったかヒントを使ったので、この対局は棋力に反映されません。"),
+  "play.unratedNowReview": m("这盘中途打开了复盘，不计入棋力。", "This game will not be rated: you opened review mid-game.", "대국 중 복기를 열어 이 대국은 기력에 반영되지 않습니다.", "対局中に検討を開いたため、この対局は棋力に反映されません。"),
   "play.unrated.early": m("未计入棋力：棋局下完前就计算了胜负", "Not rated: counted before the game was over", "기력 미반영: 대국이 끝나기 전에 계가했습니다", "棋力に未反映：終局前に整地しました"),
+  "play.unrated.reviewed": m("未计入棋力：对局中途查看过复盘", "Not rated: you opened review during the game", "기력 미반영: 대국 중 복기를 열었습니다", "棋力に未反映：対局中に検討を開きました"),
   "play.countEarlyTitle": m("棋局还没下完", "The game isn't over yet", "대국이 아직 끝나지 않았습니다", "まだ終局していません"),
   "play.countEarlyBody": m("还有没封好的边界或可以下的地方，现在计算的结果不准。这样结束的对局不计入棋力。", "Borders are still open or there are moves left to play, so a count now would not be the real result. A game ended this way is not rated.", "아직 경계가 열려 있거나 둘 곳이 남아 있어 지금 계가하면 정확하지 않습니다. 이렇게 끝낸 대국은 기력에 반영되지 않습니다.", "まだ境界が開いていたり打つところが残っていたりするため、今の整地は正確ではありません。こうして終えた対局は棋力に反映されません。"),
   "play.countEarlyBodyTwo": m("还有没封好的边界或可以下的地方，现在计算的结果不准。", "Borders are still open or there are moves left to play, so a count now would not be the real result.", "아직 경계가 열려 있거나 둘 곳이 남아 있어 지금 계가하면 정확하지 않습니다.", "まだ境界が開いていたり打つところが残っていたりするため、今の整地は正確ではありません。"),
@@ -120,7 +122,7 @@ export const PLAY = {
   "newGame.advancedSummary": m("让子 {0} · 贴目 {1}", "Handicap {0} · komi {1}", "접바둑 {0} · 덤 {1}", "置き石 {0} · コミ {1}"),
   "newGame.style": m("棋风", "Style", "기풍", "棋風"),
   "newGame.style.modern": m("现代", "Modern", "현대", "現代"),
-  "newGame.style.classical": m("古谱", "Classical", "고전", "古典"),
+  "newGame.style.classical": m("古典", "Classical", "고전", "古典"),
   "newGame.start": m("开始", "Start", "시작", "開始"),
   "newGame.time": m("用时", "Clock", "시간", "持ち時間"),
   "newGame.fromRating": m("对手棋力按你的棋力自动推荐。", "The opponent's strength follows your rating.", "상대 기력은 내 기력에 맞춰 추천합니다.", "相手の棋力はあなたの棋力から推奨しています。"),
@@ -128,7 +130,7 @@ export const PLAY = {
 
   "time.none": m("不计时", "No clock", "시간 없음", "時間なし"),
   "time.move30": m("每手 30 秒", "30 s per move", "한 수 30초", "一手30秒"),
-  "time.byoyomi": m("读秒（3×30 秒）", "Byo-yomi (3×30 s)", "초읽기 (3×30초)", "秒読み（3×30秒）"),
+  "time.byoyomi": m("{0} 分钟 + 3×30 秒", "{0} min + 3×30 s", "{0}분 + 3×30초", "{0}分 + 3×30秒"),
 
   "result.points": m("{0}胜 {1} 目", "{0} wins by {1}", "{0} {1}집 승", "{0}の{1}目勝ち"),
   "result.resign": m("{0}中盘胜", "{0} wins by resignation", "{0} 불계승", "{0}の中押し勝ち"),

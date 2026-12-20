@@ -14,7 +14,7 @@ import { colorName } from "./game-view.js";
 import { countReady, resignStep, thinkTime } from "./feel.js";
 import { moveMade } from "./clock.js";
 import { hintReason, hintText, warningReason, warningText } from "./teach-why.js";
-import { cacheEval, gameOver, gameSignal, isComputerTurn, persistCurrent, playReviewing } from "./game-session.js";
+import { cacheEval, gameOver, gameSignal, isComputerTurn, noteAssisted, persistCurrent, playReviewing } from "./game-session.js";
 import { moveLoss, teachingPause } from "../play/verdict.js";
 import { finishGame, startScoring, toggleDead } from "./game-end.js";
 
@@ -328,16 +328,6 @@ export function teachShowBest() {
   update();
 }
 
-/**
- * A rated game stops being rated with its first undo or hint
- * (model/player.js: assisted). Said once per game, when it happens.
- */
-function noteAssisted(g) {
-  if (g.opponent !== "ai" || !g.rated || g.assistSaid || g.undos + g.hints > 0) return;
-  g.assistSaid = true;
-  toast(t("play.unratedNow"), "info", { key: "unrated" });
-}
-
 /** Everything a position change resets (an undo, a redo). */
 function settle(g) {
   Engine.cancel();
@@ -361,7 +351,7 @@ function settle(g) {
  */
 export function undo() {
   const g = state.game;
-  if (!g || playReviewing() || !g.game.current.parent) return;
+  if (!g || g.paused || playReviewing() || !g.game.current.parent) return;
   settle(g);
   const taken = [];
   const back = () => {
@@ -395,7 +385,7 @@ export function canRedo(g = state.game) {
  */
 export function redo() {
   const g = state.game;
-  if (!g || playReviewing() || !canRedo(g)) return;
+  if (!g || g.paused || playReviewing() || !canRedo(g)) return;
   settle(g);
   const moves = g.redo.pop();
   for (const mv of moves) {
@@ -429,7 +419,7 @@ function passedBefore(g) {
  */
 export function requestPass() {
   const g = state.game;
-  if (!g || g.thinking || g.pending || g.game.phase !== "playing" || gameOver(g)) return;
+  if (!g || g.paused || g.thinking || g.pending || g.game.phase !== "playing" || gameOver(g)) return;
   if (g.opponent === "ai" && g.game.turn !== g.humanColor) return;
   if (g.passAsk) return passNow();
   const ends = !!g.game.current.move?.pass;
@@ -449,7 +439,7 @@ export function passAskText(g = state.game) {
 /** The pass, confirmed or needing no confirmation. */
 export function passNow() {
   const g = state.game;
-  if (!g || g.thinking || g.pending || g.game.phase !== "playing" || gameOver(g)) return;
+  if (!g || g.paused || g.thinking || g.pending || g.game.phase !== "playing" || gameOver(g)) return;
   if (g.opponent === "ai" && g.game.turn !== g.humanColor) return;
   g.passAsk = null;
   g.redo = [];
@@ -480,14 +470,14 @@ export function cancelPass() {
  */
 export function acceptCount() {
   const g = state.game;
-  if (!g || g.game.phase !== "playing" || gameOver(g)) return;
+  if (!g || g.paused || g.game.phase !== "playing" || gameOver(g)) return;
   if (g.proposal) return countNow(g, { early: false });
   confirmAction({
     title: t("play.countEarlyTitle"),
     body: g.opponent === "ai" ? t("play.countEarlyBody") : t("play.countEarlyBodyTwo"),
     confirm: t("play.countAnyway"),
     onConfirm: () => {
-      if (state.game !== g || g.game.phase !== "playing" || gameOver(g)) return;
+      if (state.game !== g || g.paused || g.game.phase !== "playing" || gameOver(g)) return;
       countNow(g, { early: true });
     },
   });
@@ -541,7 +531,7 @@ export function requestResign() {
 
 export async function askHint() {
   const g = state.game;
-  if (!g || g.thinking || g.pending || g.game.phase !== "playing" || gameOver(g)) return;
+  if (!g || g.paused || g.thinking || g.pending || g.game.phase !== "playing" || gameOver(g)) return;
   update({ menu: null });
   // The hint is for this position: an undo, a new move or a new game
   // while it is being worked out drops it (gen, node).

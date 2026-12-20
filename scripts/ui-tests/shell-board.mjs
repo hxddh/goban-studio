@@ -472,6 +472,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     assert(!(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 1 || document.querySelector(".workspace").scrollHeight > document.querySelector(".workspace").clientHeight + 1)), "the lesson page scrolls");
     // A problem (the first of the first topic).
     await page.keyboard.press("Control+3");
+    await page.click(".catalog-tabs button >> nth=1");
     await page.waitForSelector(".topic-row");
     await page.click(".topic-row >> nth=0");
     await page.waitForSelector(".problem-card, .problem-row, .problem-tile");

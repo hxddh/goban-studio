@@ -22,7 +22,7 @@ const LOCALES = [
   ["ko-KR", "ko"],
   ["ja-JP", "ja"],
 ];
-const PANES = ["general", "board", "playing", "you", "engines", "data", "about"];
+const PANES = ["general", "board", "playing", "about"];
 /** Panes allowed to scroll (none: a pane that grows past the sheet is split or trimmed instead). */
 const MAY_SCROLL = [];
 
@@ -120,13 +120,8 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
         assert(JSON.stringify(tabs) === JSON.stringify(PANES), `panes: ${tabs}`);
         for (const id of PANES) {
           await openPane(page, id);
-          if (id === "engines") {
-            await page.waitForSelector(".model-row .progress");
-            await page.click("[data-measure-speed]");
-            await page.waitForFunction(() => /\d/.test(document.querySelector("[data-engine-speed]")?.textContent || ""));
-            await page.waitForSelector("[data-engine-fallback]");
-          }
-          if (id === "data") await page.waitForSelector("[data-undo-restore]");
+          if (id === "playing") await page.waitForSelector(".model-row .progress");
+          if (id === "about") await page.waitForSelector("[data-undo-restore]");
           await page.waitForTimeout(40);
           const m = await page.evaluate(() => {
             const pane = document.querySelector(".settings-pane");
@@ -143,28 +138,20 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
           if (!MAY_SCROLL.includes(id)) seen.push({ px: m.natural, room: m.room, where: `${locale} ${id}` });
         }
         // The fullest states were really on screen.
-        await openPane(page, "engines");
-        assert((await page.locator(".model-row .btn").count()) === 2, "both networks have their action");
-        await openPane(page, "data");
-        assert((await page.locator("[data-reveal]").count()) === 1, "the data folder row");
+        await openPane(page, "playing");
+        assert((await page.locator(".model-row .btn").count()) === 2, "both downloads have their action");
+        await openPane(page, "about");
+        assert((await page.locator("[data-reveal]").count()) === 1, "the data folder button");
         assert(page.errors.length === 0, `${locale}: ${page.errors.join("; ")}`);
         await page.close();
       }
       const top = seen.reduce((a, b) => (b.px > a.px ? b : a));
-      const engines = seen.filter((x) => x.where.endsWith(" engines")).reduce((a, b) => (b.px > a.px ? b : a));
-      // Engines at its fullest is the pane that grows when a status or a
-      // reason gets wordier, so with larger text it keeps 40 px of its room
-      // to spare. The same pane measures about 44 px less on the
-      // preinstalled headless shell that a machine without Playwright's own
-      // browser falls back to (ui-test.mjs launchInstalled), so the budget
-      // is set per browser: 40 px under the room on Playwright's own
-      // browser, as in CI (v17: about 509 of 563 px), and 480 px on the
-      // fallback shell (v17: 465 px), which keeps the same margin there.
+      const playing = seen.filter((x) => x.where.endsWith(" playing")).reduce((a, b) => (b.px > a.px ? b : a));
       if (large) {
-        const budget = installedShell ? 480 : engines.room - 40;
-        assert(engines.px <= budget, `Engines with larger text: ${engines.px} px of content, over its budget of ${budget} px (${engines.where}); shorten the wording or tighten the rows`);
+        const budget = installedShell ? playing.room - 10 : playing.room - 10;
+        assert(playing.px <= budget, `Playing with larger text: ${playing.px} px of content, over its budget of ${budget} px (${playing.where}); shorten the wording or tighten the rows`);
       }
-      return `tallest content ${top.px} px in ${top.room} px, ${top.where}; Engines ${engines.px} px, ${engines.where}`;
+      return `tallest content ${top.px} px in ${top.room} px, ${top.where}; Playing ${playing.px} px, ${playing.where}`;
     });
   }
 
@@ -210,7 +197,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     await page.close();
   });
 
-  await check("shell settings: Engines names the KataGo build in plain words and why it fell back; Measure speed times each network in the background; Stop stops it", async () => {
+  await check("shell settings: About diagnostics names the KataGo build in plain words and why it fell back; Measure speed times each network in the background; Stop stops it", async () => {
     const page = await fresh("en-US", { width: 1200, height: 800 });
     await page.addInitScript(fakeHost, { "settings.json": JSON.stringify({ v: 13, lang: "en", onboarded: true, experience: "player", playerRank: 12 }) });
     await page.addInitScript(() => {
@@ -225,7 +212,8 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     await page.addInitScript(() => (window.__katago.build = "metal"));
     await page.goto(origin + "/");
     await page.waitForSelector(".today");
-    await openPane(page, "engines");
+    await openPane(page, "about");
+    await page.click(".diag-fold summary");
     const line = () => page.locator("[data-engine-build]").textContent();
     await page.waitForSelector("[data-engine-build=metal]");
     assert((await line()) === "Engine: KataGo 1.18.1 · Metal (graphics card)", await line());
@@ -234,7 +222,8 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     // The faster build is given up while the pane is closed: opened again, it says so.
     await page.evaluate(() => Object.assign(window.__katago, { build: "eigen", fallback: "no-answer" }));
     await openPane(page, "general");
-    await openPane(page, "engines");
+    await openPane(page, "about");
+    await page.click(".diag-fold summary");
     await page.waitForSelector("[data-engine-build=eigen]");
     assert((await line()) === "Engine: KataGo 1.18.1 · standard (CPU)", await line());
     const why = await page.locator("[data-engine-fallback]").textContent();
@@ -346,9 +335,9 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     await page.close();
   });
 
-  await check("shell settings: You has one row for the level — the estimate with its ± and Change…, which asks again; the daily practice size is kept", async () => {
+  await check("shell settings: General has one row for the level — the estimate with its ± and Change…, which asks again; the daily practice size is kept", async () => {
     const page = await seededPage({ playerRank: 12 }, { files: { "profile.json": JSON.stringify({ v: 13 }) } });
-    await openPane(page, "you");
+    await openPane(page, "general");
     // One level, one way to change it: no second "rank" control beside the estimate.
     assert((await page.locator(".settings-pane .level-row").count()) === 1, "one level row");
     assert((await page.locator(".settings-pane select").count()) === 0, "no native select");
@@ -367,8 +356,8 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     const label = (await page.textContent(".sheet .slider-field output")).trim();
     assert(label === (want > 0 ? `≈ ${want} kyu` : `≈ ${1 - want} dan`), `the slider says ${label}, expected rank ${want}`);
     await page.click("[data-save-level]");
-    // Back in Settings → You, the estimate starting from the new level.
-    await page.waitForFunction(() => window.__state.sheet?.kind === "settings" && !!document.querySelector('.settings-pane[data-pane="you"]'));
+    // Back in Settings → General, the estimate starting from the new level.
+    await page.waitForFunction(() => window.__state.sheet?.kind === "settings" && !!document.querySelector('.settings-pane[data-pane="general"]'));
     assert(await page.evaluate((r) => window.__state.settings.playerRank === r, want), "the level was not saved");
     const after = (await page.textContent(".level-row .level-now")).trim();
     assert(after.startsWith(want > 0 ? `≈ ${want} kyu` : `≈ ${1 - want} dan`), `the row now says "${after}"`);

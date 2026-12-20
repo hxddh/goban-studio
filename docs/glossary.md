@@ -127,7 +127,7 @@ in this table. Usage targets:
 |---|---|---|---|---|---|
 | territory | 地 / 目 | territory | 집 | 地 | |
 | point (of territory) | 目 | point | 집 | 目 | |
-| counting / scoring | 数目 | counting | 계가 | 整地 | |
+| counting / scoring | 数目 / 数子（通用：计算胜负） | counting | 계가 | 整地 / 計算 | Chinese area rules use zh 数子 / ja 計算; neutral prose uses zh 计算胜负 |
 | dead stones | 死子 | dead stones | 사석 | 死に石 | |
 | komi | 贴目 | komi | 덤 | コミ | |
 | handicap | 让子 | handicap | 접바둑 / 치석 | 置き石 / 置き碁 | |
@@ -137,15 +137,17 @@ in this table. Usage targets:
 | Chinese rules | 中国规则 | Chinese rules | 중국 규칙 | 中国ルール | v5 `rules.chinese` |
 | Korean rules | 韩国规则 | Korean rules | 한국 규칙 | 韓国ルール | v5 `rules.korean` |
 | rules (ruleset) | 规则 | rules | 규칙 | ルール | v5 `rules.title` |
-| territory scoring | 数目（数目法） | territory scoring | 계지 | 計地 | v5; Japanese and Korean rules. zh 数目 is also "counting" in general (`score.title`) |
+| territory scoring | 数目（数目法） | territory scoring | 계지 | 計地 | v5; Japanese and Korean rules. zh 数目 is territory scoring (`score.title`, `play.scoring`) |
 | area scoring | 数子（数子法） | area scoring | 계자 | 計子 | v5; Chinese rules. See review list |
-| counting under area scoring | 数子 | counting | 계가 | 計算 | v5 `score.titleArea`; ja 整地 is the Japanese-rules procedure, so the area card says 計算 |
+| counting under area scoring | 数子 | counting | 계가 | 計算 | v5 `score.titleArea`; used in both the scoring card and the Play status line under Chinese rules |
 | stones (in an area count) | 棋子 | stones | 돌 | 石 | v5 `score.detailArea*` |
 | handicap compensation (Chinese rules) | 让子补偿（还子） | handicap (points White receives) | 치석 보상 | 置き石の補正 | v5: White receives N points for N handicap stones (Black returns half a stone per handicap stone) |
 | shared liberties of a seki | 公气 | shared liberties | 공동 공배 | 内ダメ | v5 `score.sekiArea`; same terms as in capturing races |
-| byo-yomi | 读秒 | byo-yomi | 초읽기 | 秒読み | UI shows "10 min + 3×30 s" in every language |
+| byo-yomi | 读秒 | byo-yomi | 초읽기 | 秒読み | UI shows size-aware main time: "3 / 5 / 10 min + 3×30 s" in every language |
 | main time | 基本用时 | main time | 제한 시간 | 持ち時間 | |
 | kyu / dan | 级 / 段 | kyu / dan | 급 / 단 | 級 / 段 | |
+| beginner rank (< 25 kyu) | 入门（约 N 级） | ≈ N kyu | 입문 (약 N급) | 入門（約N級） | `rank.novice`; English keeps standard 26–30 kyu (AGA/EGF/OGS convention), while CJK adds beginner label |
+| classical / modern style | 古典 / 现代 | Classical / Modern | 고전 / 현대 | 古典 / 現代 | `newGame.style.*` (zh avoids 古谱 which implies a fixed game record) |
 | kaya / katsura (board wood) | 榧木 / 桂木 | kaya / katsura | 비자 / 계수나무 | 榧 / 桂 | settings labels |
 | strength / rank | 棋力 | strength / level | 기력 | 棋力 | |
 
@@ -281,7 +283,7 @@ in this table. Usage targets:
 | Concept | zh | en | ko | ja | Notes |
 |---|---|---|---|---|---|
 | opening explorer | 布局与定式探索 | opening explorer | 포석·정석 탐색 | 布石・定石エクスプローラー | v6 `explorer.title` |
-| book (the precomputed openings and joseki) | 棋谱库 / 布局库 | book / opening book | 책 / 포석 책 | 定石集 / 布石集 | v6: "in / out of the book" |
+| book (the precomputed openings and joseki) | 棋谱库 / 布局库 | book / opening book | 포석·정석집 / 포석 책 | 布石・定石集 / 定石集 | `explorer.mode` uses ko 포석·정석집, ja 布石・定石集 |
 | tenuki (play elsewhere) | 脱先 | tenuki | 손빼기 | 手抜き | v6 `explorer.elsewhere` |
 | playable (a move within a few points) | 可下 | playable | 둘 만함 | 打てる手 | v6 tag, within 4 points of the best move |
 | standard (whole-board book move) | 常见下法 | standard | 표준 | 定番 | v6 tag for the whole-board tree; the corner tree says joseki |

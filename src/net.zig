@@ -238,6 +238,7 @@ const Exchange = struct {
         const host = uri.getHost(&host_buf) catch return error.BadRedirect;
         // Every hop is judged by its own host (NO_PROXY, the system proxy).
         session.useHost(host.bytes);
+        var drop_proxy = false;
         if (session.proxy) |*proxy| {
             if (net_tunnel.Tunnel.create(session, proxy, host.bytes, uri.port orelse 443, user_agent)) |tunnel| {
                 self.tunnel = tunnel;
@@ -248,12 +249,11 @@ const Exchange = struct {
                 const head_bytes = try tunnel.get(uri, user_agent, headers);
                 self.note(std.http.Client.Response.Head.parse(head_bytes) catch return error.Network);
                 return;
-            } else |_| {
-                // No tunnel (the proxy is not there, it refused, or the
-                // handshake through it failed): a proxy setting must never
-                // be worse than none, which is what the app had before it
-                // read any. This session asks directly from now on.
-                session.dropProxy();
+            } else |err| {
+                // Only drop the proxy for the rest of the session if the proxy itself
+                // was unreachable or refused CONNECT AND direct fallback actually works;
+                // a transient hop error or firewall-blocked direct attempt never poisons retries.
+                drop_proxy = net_tunnel.shouldDropProxy(err);
             }
         }
         self.request = session.client.request(.GET, uri, .{
@@ -272,6 +272,7 @@ const Exchange = struct {
         const req = &self.request.?;
         req.sendBodiless() catch return error.Network;
         self.response = req.receiveHead(&.{}) catch return error.Network;
+        if (drop_proxy) session.dropProxy();
         // Never drain an unwanted body on the way out.
         if (req.connection) |c| c.closing = true;
         self.note(self.response.head);
@@ -372,8 +373,9 @@ pub fn fetch(session: *net_tunnel.Session, request: Request, sink: Sink, chunk: 
         while (true) {
             const n = reader.readSliceShort(chunk) catch return error.Network;
             if (n == 0) break;
-            if (offset + n > request.max_bytes) return error.TooLarge;
-            if (total != 0 and offset + n > total) return error.SizeMismatch;
+            const n64: u64 = @intCast(n);
+            if (offset > request.max_bytes or n64 > request.max_bytes - offset) return error.TooLarge;
+            if (total != 0 and (offset > total or n64 > total - offset)) return error.SizeMismatch;
             try sink.write(sink.context, chunk[0..n], offset);
             offset += n;
             if (!sink.progress(sink.context, offset, total)) return error.Cancelled;

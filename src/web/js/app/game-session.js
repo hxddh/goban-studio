@@ -71,6 +71,7 @@ export function freshGameState(game, meta = {}) {
     scoring: null,
     undos: meta.undos || 0,
     hints: meta.hints || 0,
+    reviewed: meta.reviewed === true, // opened review mid-game: never rated
     early: meta.early === true, // counted before the game was decided: not rated
     saved: !!meta.recordId,
     clock: meta.clock || null,
@@ -91,6 +92,16 @@ export function freshGameState(game, meta = {}) {
   };
 }
 
+/**
+ * A rated game stops being rated with its first undo, hint or mid-game review
+ * (model/player.js: assisted). Said once per game, when it happens.
+ */
+export function noteAssisted(g, key = "play.unratedNow") {
+  if (g.opponent !== "ai" || !g.rated || g.assistSaid || g.undos + g.hints > 0 || g.reviewed) return;
+  g.assistSaid = true;
+  toast(t(key), "info", { key: "unrated" });
+}
+
 export function persistCurrent() {
   const g = state.game;
   if (!g) return;
@@ -104,6 +115,7 @@ export function persistCurrent() {
     name: g.name,
     undos: g.undos,
     hints: g.hints,
+    reviewed: g.reviewed || undefined,
     early: g.early || undefined,
     clock: g.clock,
     rated: g.rated,
@@ -120,6 +132,7 @@ function recordMeta(g) {
     impl: g.opponent === "ai" ? g.impl : null,
     undos: g.undos,
     hints: g.hints,
+    reviewed: g.reviewed || undefined,
     early: g.early || undefined,
     source: "game",
   };

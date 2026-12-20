@@ -18,7 +18,7 @@ import { tick } from "./clock.js";
 import { openBoundaries } from "../play/scoring-check.js";
 import { dropReview, openReview } from "./review-session.js";
 import { recordIdOf } from "./review-position.js";
-import { boardShown, gameOver, gameSignal, saveToLibrary } from "./game-session.js";
+import { boardShown, gameOver, gameSignal, noteAssisted, persistCurrent, saveToLibrary } from "./game-session.js";
 
 /* ------------------------------------------------------------ clock */
 
@@ -31,7 +31,7 @@ export function clockTick() {
   if (!g?.clock || g.paused || dt <= 0 || dt > 2) return;
   // Only while the game is on screen: not on Play's home, in the explorer or in Practice.
   if (!boardShown() || (typeof document !== "undefined" && document.hidden)) return;
-  if (gameOver(g) || g.scoring || g.pending || g.game.phase !== "playing" || state.sheet) return;
+  if (gameOver(g) || g.scoring || g.pending || g.passAsk || g.proposal || g.game.phase !== "playing" || state.sheet) return;
   const color = g.game.turn;
   // The computer's own thinking is not charged; only the person's clock runs.
   if (g.opponent === "ai" && color !== g.humanColor) return;
@@ -140,8 +140,8 @@ export function finishGame() {
   // (model/player.js recordGame rates a game once, by its measured opponent).
   g.redo = [];
   g.passAsk = null;
-  // A game counted before it was decided (acceptCount) has no result to rate.
-  if (g.opponent === "ai" && g.rated && !g.early && g.game.moveNumber >= 12) {
+  // A game counted before it was decided (acceptCount) or reviewed mid-game has no result to rate.
+  if (g.opponent === "ai" && g.rated && !g.early && !g.reviewed && g.game.moveNumber >= 12) {
     const handicap = g.humanColor === BLACK ? g.game.handicap : -g.game.handicap;
     // Against the implementation that played, by its measured strength
     // (the offline engine counts as the standard level of the rank).
@@ -160,12 +160,12 @@ export function finishGame() {
   showFinished();
 }
 
-/** Rate the finished game (once; a game with undos or hints is recorded unrated). */
+/** Rate the finished game (once; a game with undos, hints or mid-game review is recorded unrated). */
 function rate(g, { won, result, size, handicap, opponent }) {
   const now = Date.now();
   const before = estimate(state.profile, { size, now });
   const id = g.recordId || String(now);
-  changeProfile((p) => recordGame(p, { id, at: now, size, won, result, moves: g.game.moveNumber, color: g.humanColor, handicap, opponent, undos: g.undos, hints: g.hints }));
+  changeProfile((p) => recordGame(p, { id, at: now, size, won, result, moves: g.game.moveNumber, color: g.humanColor, handicap, opponent, undos: g.undos, hints: g.hints, assisted: g.reviewed ? true : undefined }));
   const rec = state.profile.games.find((x) => x.id === id);
   g.rated = false;
   g.trendId = id;
@@ -179,12 +179,13 @@ function rate(g, { won, result, size, handicap, opponent }) {
 
 /**
  * Why a game against the computer was not rated, in a phrase ("Not rated:
- * you took back moves"), or "" when it has no undo and no hint. Takes the
- * game on the board or a Library record ({ opponent, undos, hints, early }).
+ * you took back moves"), or "" when it has no undo, hint or mid-game review. Takes the
+ * game on the board or a Library record ({ opponent, undos, hints, reviewed, early }).
  */
 export function unratedReason(g) {
   if (!g || g.opponent !== "ai") return "";
   if (g.early) return t("play.unrated.early");
+  if (g.reviewed) return t("play.unrated.reviewed");
   const undos = g.undos > 0;
   const hints = g.hints > 0;
   if (!undos && !hints) return "";
@@ -249,7 +250,14 @@ export function resultHeadline(g) {
 /** Open the review of the game on the board ("Review so far", or the game that ended). */
 export function reviewCurrentGame() {
   const g = state.game;
-  if (!g || g.game.mainLine().length < 2) return;
+  if (!g || g.paused || g.game.mainLine().length < 2) return;
+  // Opening full engine review mid-game in a rated AI game ends its rating eligibility, like undo/hint.
+  if (g.opponent === "ai" && g.rated && !gameOver(g)) {
+    noteAssisted(g, "play.unratedNowReview");
+    g.reviewed = true;
+    g.rated = false;
+    persistCurrent();
+  }
   Engine.cancel();
   g.gen++;
   g.thinking = false;
@@ -258,6 +266,7 @@ export function reviewCurrentGame() {
 
 export async function exportSGF(game = state.game?.game, name = state.game?.name) {
   if (!game) return;
+  if (game === state.game?.game && state.game.paused && state.game.rated && state.game.opponent === "ai") return;
   update({ menu: null });
   await saveText((name || "goban-studio") + ".sgf", game.toSGF(), "application/x-go-sgf");
 }

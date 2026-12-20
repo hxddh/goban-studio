@@ -78,6 +78,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     const p2 = await fresh();
     await onboard(p2, 1);
     await p2.keyboard.press("Control+3");
+    await p2.click(".catalog-tabs button >> nth=1");
     await p2.click(".topic-row >> nth=0");
     await p2.click(".problem-card >> nth=0");
     await p2.waitForFunction(() => {

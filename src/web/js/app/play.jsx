@@ -11,7 +11,7 @@ import * as C from "./controller.js";
 import { ataris } from "./insight.js";
 import { simulate } from "./story.js";
 import { hintText, warningText } from "./teach-why.js";
-import { formatClock } from "./clock.js";
+import { byoyomiMain, formatClock } from "./clock.js";
 import { tallyVerdicts, verdictOf } from "../play/verdict.js";
 import { Board, Button, Icon, IconButton, MoreMenu, Stone, MOD, SHIFT } from "./parts.jsx";
 import { ScoreCard } from "./score-card.jsx";
@@ -99,7 +99,7 @@ export function PlayView() {
       </Toolbar>
       <div class={`workspace ${focus ? "focus" : ""} ${scoring ? "is-scoring" : ""} ${node.result ? "is-over" : ""}`}>
         <section class="stage" aria-label={t("nav.play")}>
-          <Board model={model} onPlay={C.humanPlay} onHover={(v) => (v ? C.canPlayHere(v.x, v.y) : true)} />
+          <Board model={model} onPlay={C.humanPlay} onHover={(v) => (v ? C.canPlayHere(v.x, v.y) : true)} inert={paused} hidden={veil} />
           {veil && (
             <div class="paused-veil enter-fade" role="status">
               <strong>{t("play.paused")}</strong>
@@ -129,12 +129,13 @@ export function PlayView() {
 /** Size, komi, handicap, time and move: the game's facts, in one line. */
 function gameFacts(g) {
   const game = g.game;
+  const clockText = g.clock ? (g.clock.mode === "byoyomi" ? t("time.byoyomi", [Math.round((g.clock.b?.main || byoyomiMain(game.size)) / 60)]) : t("time." + g.clock.mode)) : null;
   return [
     `${game.size} × ${game.size}`,
     t(rulesetById(game.rules).labelKey),
     t("play.komiN", [formatPoints(game.komi)]),
     game.handicap ? t("play.handicapN", [game.handicap]) : null,
-    g.clock ? t("time." + g.clock.mode) : null,
+    clockText,
     game.moveNumber ? tn("play.moveN", game.moveNumber) : null,
   ]
     .filter(Boolean)
@@ -175,7 +176,7 @@ function statusText(g) {
 
 function turnText(g) {
   const game = g.game;
-  if (g.scoring) return t("play.scoring");
+  if (g.scoring) return t(game.rules === "chinese" ? "score.titleArea" : "play.scoring");
   if (game.current.result) return C.resultText(game.current.result);
   if (g.paused) return t("play.paused");
   if (g.pending) return t("teach.paused");
@@ -196,16 +197,21 @@ function turnText(g) {
 
 function FocusTools() {
   const g = state.game;
-  const timed = !!g.clock && !g.scoring && !g.game.current.result && g.game.phase === "playing";
+  const game = g.game;
+  const over = !!game.current.result;
+  const playing = game.phase === "playing" && !over && !g.scoring;
+  const myTurn = g.opponent === "human" || game.turn === g.humanColor;
+  const canUndo = !!game.current.parent && !g.thinking;
+  const timed = !!g.clock && playing;
   return (
     <div class="focus-tools" role="toolbar" aria-label={t("play.focus")}>
       <span class="focus-status">
-        <Stone color={g.game.turn} size={12} /> {statusText(g)}
+        <Stone color={game.turn} size={12} /> {statusText(g)}
       </span>
-      {g.clock && <ClockFace color={g.game.turn} mini />}
+      {g.clock && <ClockFace color={game.turn} mini />}
       {timed && <IconButton icon={g.paused ? "resume" : "pause"} label={t(g.paused ? "play.resume" : "play.pause")} active={!!g.paused} onClick={C.togglePause} />}
-      <IconButton icon="pass" label={t("common.pass")} onClick={C.requestPass} />
-      <IconButton icon="undo" label={t("common.undo")} onClick={C.undo} />
+      <IconButton icon="pass" label={t("common.pass")} onClick={C.requestPass} disabled={!playing || g.paused || !myTurn || g.thinking || !!g.pending} />
+      <IconButton icon="undo" label={t("common.undo")} onClick={C.undo} disabled={!playing || g.paused || !canUndo} />
       <IconButton icon="focus" label={t("play.exitFocus")} active onClick={C.toggleFocus} />
     </div>
   );
@@ -259,6 +265,7 @@ function PlayerRow({ color }) {
     if (rank != null) sub = rankLabel(rank);
   } else name = colorName(color);
   const fx = g.captureFx && g.captureFx.color === color && performance.now() - g.captureFx.at < 1200 ? g.captureFx : null;
+  const showPause = active && !!g.clock && !g.pending;
   return (
     <div class={`player ${active ? "active" : ""}`}>
       <Stone color={color} size={22} />
@@ -270,7 +277,12 @@ function PlayerRow({ color }) {
         {caps > 0 ? t("play.capturesN", [caps]) : ""}
         {fx && <em class="cap-fx">+{fx.n}</em>}
       </span>
-      {g.clock && <ClockFace color={color} active={active && !g.paused} />}
+      {g.clock && (
+        <span class="clock-group">
+          <ClockFace color={color} active={active && !g.paused} />
+          {showPause && <IconButton icon={g.paused ? "resume" : "pause"} size={14} label={t(g.paused ? "play.resume" : "play.pause")} active={!!g.paused} class="clock-pause" onClick={C.togglePause} />}
+        </span>
+      )}
       {active && g.thinking && C.isComputerTurn() && (
         <span class="thinking" aria-hidden="true">
           <i />
@@ -348,6 +360,7 @@ function MoveStrip() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [line.length]);
   const peek = (i) => {
+    if (g.paused) return;
     C.reviewCurrentGame();
     C.reviewGoto(i);
   };
@@ -379,7 +392,7 @@ function MoveStrip() {
             const marked = v === "slack" || v === "mistake";
             return (
               <li class={`${i === line.length ? "last" : ""} ${marked ? `v-${v}` : ""}`}>
-                <button type="button" onClick={() => peek(i)} title={marked ? `${t("play.peek")} · ${t(`play.verdict.${v}Short`)}` : t("play.peek")}>
+                <button type="button" disabled={!!g.paused} onClick={() => peek(i)} title={marked ? `${t("play.peek")} · ${t(`play.verdict.${v}Short`)}` : t("play.peek")}>
                   <span class="mn">{i}</span>
                   <Stone color={m.color} size={8} />
                   <span>{m.pass ? t("common.pass") : coordLabel(m.x, m.y, game.size)}</span>
@@ -424,16 +437,18 @@ function PlayPanel() {
   const game = g.game;
   const over = !!game.current.result;
   const playing = game.phase === "playing" && !over && !g.scoring;
+  const paused = !!g.paused && playing;
+  const veil = paused && g.rated && g.opponent === "ai";
   const myTurn = g.opponent === "human" || game.turn === g.humanColor;
   const canUndo = !!game.current.parent && !g.thinking;
   return (
-    <aside class="panel" aria-label={t("play.panel")}>
+    <aside class={`panel play-panel ${playing ? "live-play" : ""}`} aria-label={t("play.panel")}>
       <section class="players" aria-label={t("play.players")}>
         <PlayerRow color={BLACK} />
         <PlayerRow color={WHITE} />
       </section>
-      <EvalBar />
-      <LastVerdict />
+      {!veil && <EvalBar />}
+      {!veil && <LastVerdict />}
       <div class="panel-state" key={g.scoring ? "scoring" : over ? "over" : g.pending ? "pending" : "play"}>
         {!g.scoring && !over && (
           <p class="status-line" aria-live="off">
@@ -453,23 +468,22 @@ function PlayPanel() {
         {playing && g.passAsk && <PassAsk />}
         {playing && !g.pending && !g.passAsk && (
           <div class="actions">
-            <Button icon="pass" onClick={C.requestPass} disabled={g.paused || !myTurn || g.thinking}>
+            <Button icon="pass" onClick={C.requestPass} disabled={paused || !myTurn || g.thinking}>
               {t("common.pass")}
             </Button>
-            <Button icon="undo" onClick={C.undo} disabled={g.paused || !canUndo} title={`${t("common.undo")} (${MOD}Z)`}>
+            <Button icon="undo" onClick={C.undo} disabled={paused || !canUndo} title={`${t("common.undo")} (${MOD}Z)`}>
               {t("common.undo")}
             </Button>
-            {g.clock && <IconButton icon={g.paused ? "resume" : "pause"} label={t(g.paused ? "play.resume" : "play.pause")} active={!!g.paused} class="clock-pause" onClick={C.togglePause} />}
             <MoreMenu
               id="play-more"
               items={[
-                { icon: "redo", label: t("common.redo"), kbd: `${SHIFT}${MOD}Z`, onClick: C.redo, disabled: g.paused || !C.canRedo() },
-                { icon: "bulb", label: t("common.hint"), kbd: `${SHIFT}${MOD}H`, onClick: C.askHint, disabled: g.paused || !myTurn || g.thinking },
-                { icon: "chart", label: t("play.reviewSoFar"), onClick: C.reviewCurrentGame, disabled: game.mainLine().length < 2 },
-                { icon: "check", label: t("play.countNow"), onClick: C.acceptCount, disabled: g.paused || game.moveNumber < game.size * 2 },
+                { icon: "redo", label: t("common.redo"), kbd: `${SHIFT}${MOD}Z`, onClick: C.redo, disabled: paused || !C.canRedo() },
+                { icon: "bulb", label: t("common.hint"), kbd: `${SHIFT}${MOD}H`, onClick: C.askHint, disabled: paused || !myTurn || g.thinking },
+                { icon: "chart", label: t("play.reviewSoFar"), onClick: C.reviewCurrentGame, disabled: paused || game.mainLine().length < 2 },
+                { icon: "check", label: t("play.countNow"), onClick: C.acceptCount, disabled: paused || game.moveNumber < game.size * 2 },
                 "-",
                 { icon: "save", label: g.saved ? t("play.saveAgain") : t("play.save"), onClick: () => C.saveToLibrary(), disabled: game.moveNumber === 0 },
-                { icon: "share", label: t("common.exportSgf"), onClick: () => C.exportSGF() },
+                { icon: "share", label: t("common.exportSgf"), onClick: () => C.exportSGF(), disabled: veil },
                 { icon: "focus", label: t("play.focus"), kbd: `${MOD}.`, onClick: C.toggleFocus },
                 "-",
                 { icon: "flag", label: t("common.resign"), onClick: C.requestResign, danger: true },
@@ -484,9 +498,11 @@ function PlayPanel() {
         )}
         {g.ghost && <p class="fine">{t("play.confirmHint")}</p>}
       </div>
-      <NarrowFold label={t("play.moveList")}>
-        <MoveStrip />
-      </NarrowFold>
+      {!veil && (
+        <NarrowFold label={t("play.moveList")}>
+          <MoveStrip />
+        </NarrowFold>
+      )}
       {!state.engine.available && g.opponent === "ai" && <p class="fine panel-note">{t("play.offlineNote")}</p>}
     </aside>
   );

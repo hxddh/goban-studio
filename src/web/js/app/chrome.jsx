@@ -9,7 +9,7 @@ import { useEffect, useState } from "preact/hooks";
 import { t } from "../i18n.js";
 import { state } from "./store.js";
 import * as C from "./controller.js";
-import { Icon, IconButton, MOD, MoreMenu } from "./parts.jsx";
+import { Icon, MOD, MoreMenu } from "./parts.jsx";
 import { StatusChip } from "./status-chip.jsx";
 
 /** How each space looks in the sidebar; which spaces there are, and their order, is spaces.js SPACES (one list). */
@@ -129,15 +129,12 @@ export function Sidebar({ inert = false, menu = null }) {
 export function Toolbar({ crumbs = [], title, titleLang = null, sub, children, class: cls = "" }) {
   return (
     <header class={`toolbar ${cls}`} data-drag>
-      <div class="tb-nav">
-        <IconButton icon="back" label={`${t("nav.back")} (${MOD}[)`} onClick={C.back} disabled={!C.canGoBack()} />
-        <IconButton icon="forward" label={`${t("nav.forward")} (${MOD}])`} onClick={C.forward} disabled={!C.canGoForward()} />
-      </div>
       <div class="tb-title">
-        {crumbs.map((c) => (
+        {crumbs.map((c, idx) => (
           <>
             <button type="button" class="crumb" onClick={c.onClick}>
-              {c.label}
+              {idx === 0 && <Icon name="back" size={14} />}
+              <span>{c.label}</span>
             </button>
             <Icon name="next" size={12} />
           </>

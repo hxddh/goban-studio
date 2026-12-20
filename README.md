@@ -26,8 +26,8 @@ The app has four places and opens on the first.
   or a mistake, with the points) when the game teaches or the balance is
   shown. Size-aware byo-yomi with countdown audio and pause (veiling the
   board in rated games), undo and redo, pass, count with open-boundary
-  warnings; a game that used undo or hints is not rated, and says so. A
-  beginner is offered 9×9, then 13×13, then 19×19.
+  warnings; a game that used undo, hints or mid-game review is not rated,
+  and says so. A beginner is offered 9×9, then 13×13, then 19×19.
 - **The review** — when a game ends, the same board becomes its review
   (reusing KataGo evaluations cached during play): the result, the
   balance of the game, live analysis where hovering any candidate previews
@@ -41,22 +41,24 @@ The app has four places and opens on the first.
   game can be counted again.
 - **Practice** (⌘3) — one short path for today (the next lesson, reviews
   that are due, this week's focus, one stretch problem, new problems at
-  your level; 3, 5 or 10 items), and on the same page the whole course —
-  23 units, 104 lessons, 377 steps — and 543 problems by topic, shown as
-  positions with their status. A problem's name appears once you solve
-  it. Reviews are spaced by a memory model and come back turned, mirrored
-  or in the other colour. Difficulty is Level 1–5.
+  your level; 3, 5 or 10 items), and beneath it a quiet switch between the
+  course (23 units, 104 lessons, 377 steps) and the 543 problems by topic
+  and classic shape, shown as positions with their status. A problem's
+  name appears once you solve it. Reviews are spaced by a memory model
+  and come back turned, mirrored or in the other colour. Difficulty is
+  Level 1–5.
 - **Library** (⌘4) — your games (the one in progress and unfinished ones
   in their own group), 20 classics with their final positions and at least three key moments each, openings and joseki, and a free board. Import SGF from a
   file, several files, a collection or the clipboard; export SGF or an
   image.
-- **Settings** (⌘, / Ctrl+,) — seven panes: General, Board, Playing, You,
-  Engines, Data, About. Language, appearance, larger text, a
-  high-contrast board, coordinates (on two or all four sides), move
-  numbers (Off, Last 5, or All), traditional board proportions, sound
-  volume, teaching, rules, your level, the optional KataGo networks,
-  which KataGo build runs (Metal, AVX2 or CPU) with Measure speed, backup
-  and restore, the data folder, updates.
+- **Settings** (⌘, / Ctrl+,) — four panes: General, Board, Playing, Data
+  & About. Language, appearance, larger text, sound volume, your level
+  and daily practice; high-contrast board, coordinates (on two or all
+  four sides), move numbers (Off, Last 5, or All), traditional board
+  proportions; teaching, rules, and optional downloads (*Human-style
+  play* and *Deep review*); backup and restore, the data folder, updates,
+  and a collapsed engine diagnostics section (Metal, AVX2 or CPU build
+  with *Measure speed*).
 
 The board is playable with Tab, the arrow keys and Space, and with a
 screen reader. ⌘/ (Ctrl+/ on Windows) lists every shortcut.
@@ -95,12 +97,12 @@ Windows binary.
 | Windows | `%LOCALAPPDATA%\dev.hxddh.gobanstudio\Data` |
 
 Inside it, `data` holds your games, progress and settings and `models`
-the optional KataGo networks. Settings → Data → **Show data folder**
-opens it. Nothing is kept inside the app, so replacing or updating the
-app keeps your data and deleting the app leaves it behind. *Export
-backup* writes everything to one file; a restore keeps a snapshot you can
-undo. A file the app cannot read is copied aside and never written over.
-Only one copy of the app runs at a time. Details:
+the optional KataGo networks. Settings → Data & About → **Show data
+folder** opens it. Nothing is kept inside the app, so replacing or
+updating the app keeps your data and deleting the app leaves it behind.
+*Export backup* writes everything to one file; a restore keeps a snapshot
+you can undo. A file the app cannot read is copied aside and never written
+over. Only one copy of the app runs at a time. Details:
 [`docs/storage.md`](docs/storage.md).
 
 ## Offline by design
@@ -111,7 +113,7 @@ No account, no telemetry, and no network request unless you ask for one:
   release. The weekly automatic check is off until you turn it on.
 - **Download and install** fetches that release's package and its
   `SHA256SUMS` from GitHub.
-- **The optional KataGo networks** (Settings → Engines) are fetched when
+- **The optional KataGo networks** (Settings → Playing) are fetched when
   you choose them: the human model from KataGo's GitHub releases, the
   stronger network from KataGo's own network server,
   `media.katagotraining.org`.
@@ -288,8 +290,8 @@ three packages on the CPUs they ship for, and only then creates the tag
 and the GitHub release:
 
 ```bash
-gh workflow run release.yml --ref main -f tag=v18.5.0
-gh workflow run release.yml -f tag=v18.5.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
+gh workflow run release.yml --ref main -f tag=v18.6.0
+gh workflow run release.yml -f tag=v18.6.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
 ```
 
 The tag must be `v` + the version in `package.json`, its notes must exist

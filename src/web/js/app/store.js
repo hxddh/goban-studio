@@ -63,7 +63,7 @@ export const state = {
   practice: { view: "home", topic: null, lesson: null, problem: null, daily: null },
   // What the views remember for the session, not saved: the review's tab,
   // the Settings pane last shown, the lists opened in full.
-  ui: { reviewTab: "analysis", settingsPane: "general", allGames: false, allUnfinished: false, allClassics: false },
+  ui: { reviewTab: "analysis", settingsPane: "general", catalogTab: "course", allGames: false, allUnfinished: false, allClassics: false },
   models: initialModels(), // optional downloads (app/models-ctl.js)
   bootError: null, // { kind: "bridge" } when the packaged app has no bridge (app/safety.jsx)
   storeProblem: null, // The safe state, boot.js storeProblemOf (+ continued)

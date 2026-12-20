@@ -11,6 +11,7 @@ import { rankLabel } from "./play.jsx";
 import { Button, Icon, Segmented, Stepper } from "./parts.jsx";
 import { Modal } from "./modal.jsx";
 import { HumanHint } from "./human-hint.jsx";
+import { byoyomiMain } from "./clock.js";
 
 /* --------------------------------------------------------------- new game */
 
@@ -141,7 +142,7 @@ export function NewGameSheet({ prefill }) {
             options={[
               { value: "none", label: t("time.none") },
               { value: "move30", label: t("time.move30") },
-              { value: "byoyomi", label: t("time.byoyomi") },
+              { value: "byoyomi", label: t("time.byoyomi", [byoyomiMain(size) / 60]) },
             ]}
           />
         </div>

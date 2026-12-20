@@ -6,9 +6,9 @@
  */
 import { useState } from "preact/hooks";
 import { t } from "../i18n.js";
-import { state } from "../app/store.js";
+import { state, update } from "../app/store.js";
 import * as C from "../app/controller.js";
-import { DiagramThumb, Icon } from "../app/parts.jsx";
+import { DiagramThumb, Icon, Segmented } from "../app/parts.jsx";
 import { Toolbar } from "../app/chrome.jsx";
 import { unitFace } from "./progress.js";
 
@@ -44,59 +44,79 @@ function Meter({ part, of }) {
   );
 }
 
-/** The course, the problems by topic and the shapes — on Practice's page itself. */
+/** The course, or the problems by topic and shapes — separated by a quiet switch so the page stays calm. */
 export function CatalogSections({ first = true } = {}) {
   const p = state.profile;
+  const tab = state.ui.catalogTab === "problems" ? "problems" : "course";
+  const setTab = (v) => {
+    state.ui.catalogTab = v;
+    update();
+  };
   const solvedOf = (list) => list.filter((x) => p.problems[x.id]?.solved).length;
   return (
     <div class="catalog">
-      <section class={`section ${first ? "first" : ""}`}>
-        <h2 class="section-title">{t("practice.course")}</h2>
-        <CourseMap />
-      </section>
+      <div class={`catalog-head ${first ? "first" : ""}`}>
+        <Segmented
+          class="catalog-tabs"
+          label={t("practice.catalog")}
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "course", label: `${t("practice.course")} (${C.COURSE.length})` },
+            { value: "problems", label: `${t("practice.problems")} (${C.PROBLEMS.length})` },
+          ]}
+        />
+      </div>
 
-      <section class="section">
-        <h2 class="section-title">{t("practice.problems")}</h2>
-        <ul class="group topic-list">
-          {TOPICS.map((topic) => {
-            const list = C.problemsOfTopic(topic);
-            if (!list.length) return null;
-            return (
-              <li>
-                <button type="button" class="group-row topic-row" data-topic={topic} onClick={() => C.openTopic(topic)}>
-                  <span class="gr-text">
-                    <strong>{t("topic." + topic)}</strong>
-                  </span>
-                  <Meter part={solvedOf(list)} of={list.length} />
-                  <span class="row-count">{t("practice.ofN", [solvedOf(list), list.length])}</span>
-                  <Icon name="next" size={14} />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      {C.SHAPES.length > 0 && (
-        <section class="section">
-          <h2 class="section-title">{t("practice.shapes")}</h2>
-          <div class="chips shape-chips">
-            {C.SHAPES.map((sh) => {
-              const id = typeof sh === "string" ? sh : sh.id;
-              const list = C.problemsOfShape(id);
-              if (!list.length) return null;
-              const solved = solvedOf(list);
-              return (
-                <button type="button" class={`chip ${solved === list.length ? "done" : ""}`} onClick={() => C.openShape(id)}>
-                  {C.shapeName(id)}
-                  <span class="chip-count">
-                    {solved}/{list.length}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+      {tab === "course" ? (
+        <section class="section first" aria-label={t("practice.course")}>
+          <CourseMap />
         </section>
+      ) : (
+        <>
+          <section class="section first" aria-label={t("practice.problems")}>
+            <ul class="group topic-list">
+              {TOPICS.map((topic) => {
+                const list = C.problemsOfTopic(topic);
+                if (!list.length) return null;
+                return (
+                  <li>
+                    <button type="button" class="group-row topic-row" data-topic={topic} onClick={() => C.openTopic(topic)}>
+                      <span class="gr-text">
+                        <strong>{t("topic." + topic)}</strong>
+                      </span>
+                      <Meter part={solvedOf(list)} of={list.length} />
+                      <span class="row-count">{t("practice.ofN", [solvedOf(list), list.length])}</span>
+                      <Icon name="next" size={14} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          {C.SHAPES.length > 0 && (
+            <section class="section">
+              <h2 class="section-title">{t("practice.shapes")}</h2>
+              <div class="chips shape-chips">
+                {C.SHAPES.map((sh) => {
+                  const id = typeof sh === "string" ? sh : sh.id;
+                  const list = C.problemsOfShape(id);
+                  if (!list.length) return null;
+                  const solved = solvedOf(list);
+                  return (
+                    <button type="button" class={`chip ${solved === list.length ? "done" : ""}`} onClick={() => C.openShape(id)}>
+                      {C.shapeName(id)}
+                      <span class="chip-count">
+                        {solved}/{list.length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+        </>
       )}
     </div>
   );
