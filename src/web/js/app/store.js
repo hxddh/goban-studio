@@ -27,7 +27,7 @@
  * an `update()`. Updates in the same moment are notified together; one
  * `update()` among them notifies everyone.
  */
-import { useEffect, useState } from "preact/hooks";
+import { useLayoutEffect, useState } from "preact/hooks";
 import { initialModels } from "../models.js";
 import { t } from "../i18n.js";
 
@@ -160,7 +160,9 @@ export function follow(slices, l) {
 export function useSlice(...slices) {
   const [, force] = useState(0);
   const key = slices.join(" ");
-  useEffect(() => follow(key ? key.split(" ") : [], () => force((n) => n + 1)), [key]);
+  // A layout effect, not an effect: a change between the commit and the next
+  // frame (a move played the moment the page appears) was missed.
+  useLayoutEffect(() => follow(key ? key.split(" ") : [], () => force((n) => n + 1)), [key]);
   return state;
 }
 
@@ -185,7 +187,7 @@ export function onClockTick(l) {
 }
 export function useClockTicks() {
   const [, force] = useState(0);
-  useEffect(() => onClockTick(() => force((n) => n + 1)), []);
+  useLayoutEffect(() => onClockTick(() => force((n) => n + 1)), []);
 }
 
 /* ------------------------------------------------------------- toasts */
