@@ -295,6 +295,18 @@ kbd { font: 500 13px/1 var(--font); padding: 3px var(--s-15); border-radius: var
 .app.focus .toolbar { grid-column: 1; grid-row: 1; align-self: start; min-height: var(--top); margin: calc(var(--top) * -1) 0 0; }
 .app.focus .tb-actions { margin-left: auto; }
 
+/* Scrollbars are drawn here: a thin thumb and no track, the same in WebKit and
+ * WebView2. The system's own put a white strip beside the text, and on macOS a
+ * second, stray thumb. The bar stands in the margin, outside the rows. */
+::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { min-height: 32px; border: 4px solid transparent; border-radius: var(--r-pill); background: var(--line-2) content-box; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--text-3); }
+/* Its place is kept when nothing scrolls, so the text never changes width. */
+@supports (scrollbar-gutter: stable) {
+  .app .page, .app .panel { scrollbar-gutter: stable; margin-right: calc(var(--s-3) * -2); }
+}
+
 /* The column's text. Its rows reach a little past it on both sides, so a chosen row has room round its words. */
 .page {
   grid-column: 2; grid-row: 3; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; margin: 0 calc(var(--s-3) * -1);
@@ -389,7 +401,11 @@ a.btn { text-decoration: none; }
 .switch input:checked { background: var(--text); }
 :root[data-theme="dark"] .switch input:checked { background: var(--accent); }
 .switch input:checked::after { transform: translateX(14px); }
-input[type="range"] { accent-color: var(--text); }
+/* A hairline and a stone-dark knob, drawn here so WebKit and WebView2 show the same one. */
+input[type="range"] { appearance: none; -webkit-appearance: none; height: 24px; background: transparent; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 2px; border-radius: var(--r-pill); background: var(--line-2); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: calc((2px - 14px) / 2); border-radius: 50%; background: var(--text); }
+input[type="range"]:disabled { opacity: 0.4; cursor: default; }
 .text-input { width: 100%; height: 32px; padding: 0 var(--s-25); border: 1px solid var(--line-2); border-radius: var(--r-1); background: var(--surface); color: var(--text); }
 .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-2); border-radius: var(--r-1); overflow: hidden; }
 .stepper button { width: 30px; height: 30px; border: 0; background: transparent; cursor: pointer; color: var(--text-2); font-size: 15px; }
@@ -1074,7 +1090,7 @@ button.progress-row:hover { background: var(--fill); }
 .settings-pane .row > .segmented { flex: none; }
 /* A long button (the last restore, with its date) ends in an ellipsis in a wide font rather than leaving the pane. */
 .settings-pane .btn { max-width: 100%; }
-.settings-pane .btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.settings-pane .btn > span { line-height: 1.5; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .settings-pane .fine { max-width: 62ch; }
 .settings-pane[data-pane="playing"] { gap: var(--s-3); }
 .settings-pane[data-pane="playing"] .settings-group + .settings-group { padding-top: var(--s-3); }
@@ -1224,6 +1240,8 @@ button.progress-row:hover { background: var(--fill); }
  * what told focus, buttons and the selected choice apart comes back as
  * system-coloured outlines and borders. */
 @media (forced-colors: active) {
+  ::-webkit-scrollbar-thumb { background-color: ButtonText; }
+  input[type="range"]::-webkit-slider-runnable-track, input[type="range"]::-webkit-slider-thumb { forced-color-adjust: none; background: ButtonText; }
   .tool-tip, .pass-ask, .draft-bar, .paused-veil { border: 1px solid CanvasText; }
     .mastery-bar i, .day-dots i, .dots i { forced-color-adjust: none; }
   .dots i { border-color: CanvasText; }
