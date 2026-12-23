@@ -17,7 +17,7 @@ import { openClassic, openRecord } from "./library-ctl.js";
 
 /* --------------------------------------------------------------- spaces */
 
-/** The four spaces (Today, Play, Practice, Library), in sidebar order. */
+/** The four spaces (Today, Play, Practice, Library), in the order of the words over the column. */
 export const SPACES = ["today", "play", "practice", "library"];
 
 /**

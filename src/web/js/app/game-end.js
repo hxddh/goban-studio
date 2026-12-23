@@ -212,7 +212,7 @@ export function openPostGame(g = state.game, { inPlace = true } = {}) {
 
 /**
  * The board of Play shows the game in play; a finished one is its review.
- * Called where Play's board comes back (history, the sidebar).
+ * Called where Play's board comes back (history, its word over the column).
  */
 export function showFinished() {
   const g = state.game;

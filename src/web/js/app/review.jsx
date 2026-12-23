@@ -278,8 +278,9 @@ function LiveLine() {
   useSlice("analysis");
   const r = state.review;
   const e = C.currentEval();
-  if (!e || !Number.isFinite(e.winrate)) return null;
-  const b = Math.round(e.winrate * 100);
+  if (!e || !(Number.isFinite(e.winrate) || Number.isFinite(e.scoreLead))) return null;
+  // (A classic's own numbers are points only: the bar is full at 30.)
+  const b = Number.isFinite(e.winrate) ? Math.round(e.winrate * 100) : Math.round(50 + (Math.max(-30, Math.min(30, e.scoreLead)) / 30) * 50);
   const live = r.live && r.live.nodeId === r.game.current.id;
   const hv = hoverPreview(r);
   const hvDelta = hv?.delta != null && Math.abs(hv.delta) >= 0.05 ? t("review.candidateDelta", [hv.delta >= 0 ? "+" : "−", formatPoints(Math.round(Math.abs(hv.delta) * 10) / 10)]) : "";
@@ -660,7 +661,7 @@ function ReviewStatus() {
   const progress = r.analyzing ? Math.round((r.analyzed / r.game.mainLine().length) * 100) : 100;
   return (
     <p class="fine review-status" aria-live="polite">
-      {(r.analyzing || r.engine !== "katago") && <span>{r.analyzing ? t(r.engine === "estimate" ? "review.estimating" : "review.analyzing", [progress]) : t("review.estimateNote")}</span>}
+      {(r.analyzing || (r.engine !== "katago" && !r.leads)) && <span>{r.analyzing ? t(r.engine === "estimate" ? "review.estimating" : "review.analyzing", [progress]) : t("review.estimateNote")}</span>}
       <BookExitNote game={r.game} onGoto={C.reviewGoto} inline />
     </p>
   );

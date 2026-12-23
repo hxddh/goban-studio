@@ -17,7 +17,7 @@ await test("shell fonts: the stylesheet's faces are in the package, under their 
   assert.match(read("scripts/sync-dist.mjs"), /Goban-Serif-OFL\.txt/);
 });
 
-await test("shell fonts: every character of the interface's strings and the content's titles has a glyph", () => {
+await test("shell fonts: every character of the interface's strings and the content's titles has a glyph", async () => {
   const have = JSON.parse(read("scripts/assets/serif-chars.json"));
   for (const lang of ["zh", "ja", "ko"]) {
     let text = read(`src/web/js/content-lazy/strings-${lang}.json`);
@@ -28,7 +28,8 @@ await test("shell fonts: every character of the interface's strings and the cont
         walk(v);
       }
     };
-    for (const name of ["course", "problems", "classics"]) walk(JSON.parse(read(`src/web/js/content-lazy/${name}.json`)));
+    // (From the sources: the built files leave the titles in the start-up script.)
+    for (const name of ["course", "problems", "classics"]) walk({ ...(await import(`../../src/web/js/content/${name}.js`)) });
     const missing = [...new Set(text.match(CJK) || [])].filter((c) => !have[lang].includes(c));
     // (U+00B7 and the Latin letters are the Latin face's.)
     assert.deepEqual(missing.filter((c) => !/[—‘’“”…]/.test(c)), [], `${lang}: run scripts/make-fonts.py`);

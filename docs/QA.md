@@ -69,7 +69,7 @@ report: the bridge and the shell; KataGo on 9×9 and 19×19, a handicap
 move, analysis off the UI thread (async, stream, incremental, cancel); the
 menus; `localFiles` (every content part, the opening book and a sound read
 from the package); `languages` (each language's strings read and shown in
-the sidebar); and **`userPath`** (`src/web/js/selftest-path.js`): a
+the names of the places); and **`userPath`** (`src/web/js/selftest-path.js`): a
 player's first minutes walked with the app's own controller, each step
 read back from the page — the language changed and changed back, the first
 lesson with its first step, the first problem with its goal, the first
@@ -276,8 +276,8 @@ marked *by hand* is in "What people have not verified" below.
 | KataGo (`studio.katago*`, `studio.katagoHumanPolicy`) | Metal or Eigen on macOS, AVX2 or plain on Windows, and the fallback | self-test (analysis, handicap move, async, stream, incremental, cancel); *by hand*: speed and fallback on real machines |
 | Optional networks (`studio.model*`) | download, resume, verify, remove | self-test with `GOBAN_SELFTEST_MODELS` |
 | Updates (`studio.updateStatus/Download/Cancel/Apply`, `studio.checkUpdate`) | swap and rollback per platform | updater tests in the release builds; update probe |
-| The native menu bar (`studio.setMenus`) | macOS only; on Windows the same menus sit behind the sidebar's Menu button | self-test `menus`; UI test of the page's menu |
-| Window chrome, theme and drag (`studio.windowChrome/Theme/Drag`) | macOS title bar, Windows frame | screenshot tour (looked at, not asserted); *by hand*: the title bar following light and dark |
+| The native menu bar (`studio.setMenus`) | macOS only; on Windows the same menus sit behind the Menu button beside Settings | self-test `menus`; UI test of the page's menu |
+| Window chrome, theme and drag (`studio.windowChrome/Theme/Drag`) | macOS title bar, Windows frame | screenshot tour (looked at, not asserted); *by hand*: the title bar following light and dark, on Windows in the page's own colours (`src/win_frame.zig`) |
 | Open and save dialogs (`studio.openFileDialog`, `studio.saveFileDialog`), reading and writing a chosen file | system dialogs | Zig tests of the file commands; *by hand*: a dialog cannot be driven on CI |
 | Opening a `.sgf` from the system (`studio.takeOpenFiles`, single instance) | Finder and Explorer hand-over | Zig tests; *by hand* |
 | Show data folder (`studio.revealDataDir`), release page (`studio.openReleasePage`), issue page (`studio.openFeedback`) | Finder / Explorer, the default browser | Zig tests; *by hand* |

@@ -79,7 +79,11 @@ export function applyAppearance() {
   // The board's colours follow the theme and the board style (theme.js).
   applyBoardTheme({ style: s.boardStyle });
   // So does the window's own frame (macOS title bar and controls).
-  setWindowTheme(s.appearance);
+  setWindowTheme(s.appearance, () => {
+    if (typeof getComputedStyle !== "function" || matchMedia("(forced-colors: active)").matches) return { dark };
+    const css = getComputedStyle(root);
+    return { dark, page: css.getPropertyValue("--bg").trim(), text: css.getPropertyValue("--text").trim() };
+  });
 }
 
 export function setSetting(key, value) {

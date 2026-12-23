@@ -49,13 +49,15 @@ function windowDrag() {
 
 /**
  * The window frame follows the app's Appearance setting: "light", "dark",
- * or "auto" (the system's). macOS only; elsewhere, and on an older shell,
- * nothing happens.
+ * or "auto" (the system's). On Windows the title bar is drawn in the page's
+ * own colours: `look()` is the page as it is now ({ dark, page, text },
+ * "#RRGGBB"; no colours in high contrast, which has its own). On an older
+ * shell nothing happens.
  */
-export function setWindowTheme(appearance) {
+export function setWindowTheme(appearance, look = () => ({})) {
   if (!hasNative()) return;
   const scheme = appearance === "light" || appearance === "dark" ? appearance : "system";
-  invoke("studio.windowTheme", { scheme }).catch(() => {});
+  invoke("studio.windowTheme", { scheme, ...look() }).catch(() => {});
 }
 
 /* ------------------------------------------------------- the user's files */

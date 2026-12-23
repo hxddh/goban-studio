@@ -388,6 +388,9 @@ await check("a classic opens in review within budget", async () => {
     await page.click(".home-classics .collection-row >> nth=0");
     await page.waitForSelector(".review-layer .chart");
     const ms = Date.now() - t0;
+    // The curve is KataGo's own, there at once and complete, in points: no offline estimate over it.
+    const shown = await page.evaluate(() => ({ leads: window.__state.review.leads?.length, moves: window.__state.review.game.mainLine().length, pass: window.__state.review.analyzing, mode: document.querySelector(".chart figcaption").innerText, status: document.querySelector(".review-status").innerText, bar: document.querySelector(".eval-bar").innerText }));
+    assert(shown.leads === shown.moves && !shown.pass && /Score/.test(shown.mode) && !/stimate/.test(shown.status) && /White/.test(shown.bar), `a classic's own curve: ${JSON.stringify(shown)}`);
     await page.close();
     return ms;
   });

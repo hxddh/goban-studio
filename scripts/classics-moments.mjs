@@ -180,6 +180,9 @@ export function withMoments(classics, report, min) {
     const out = { ...c };
     if (moments.length) out.moments = moments;
     else delete out.moments;
+    // Who was ahead after each move, in points for Black: the review's curve before (or without) an analysis of its own.
+    if (game) out.leads = game.moves.map((m) => m.lead).join(" ");
+    else delete out.leads;
     return out;
   });
 }

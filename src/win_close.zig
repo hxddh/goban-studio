@@ -55,13 +55,20 @@ var g_original: isize = 0;
 /// The next WM_CLOSE is ours (`proceed`): let it through.
 var g_allow: bool = false;
 
+/// The app's one window, or null (UI thread only; Windows only).
+pub fn hostWindow() @TypeOf(g_hwnd) {
+    if (comptime !is_windows) return null;
+    if (g_hwnd) |known| return known;
+    var found: ?win.HWND = null;
+    _ = win.EnumThreadWindows(win.GetCurrentThreadId(), findHost, @bitCast(@intFromPtr(&found)));
+    return found;
+}
+
 /// Subclass the app's window. Returns true when it is in place.
 pub fn install(context: *anyopaque, callback: Callback) bool {
     if (comptime !is_windows) return false;
     if (g_hwnd != null) return true;
-    var found: ?win.HWND = null;
-    _ = win.EnumThreadWindows(win.GetCurrentThreadId(), findHost, @bitCast(@intFromPtr(&found)));
-    const hwnd = found orelse return false;
+    const hwnd = hostWindow() orelse return false;
     g_context = context;
     g_callback = callback;
     const previous = win.SetWindowLongPtrW(hwnd, win.GWLP_WNDPROC, @bitCast(@intFromPtr(&windowProc)));

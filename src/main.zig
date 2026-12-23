@@ -149,6 +149,7 @@ test {
     std.testing.refAllDecls(@import("durable.zig"));
     std.testing.refAllDecls(files_mod);
     std.testing.refAllDecls(win_close);
+    std.testing.refAllDecls(@import("win_frame.zig"));
     std.testing.refAllDecls(json);
     std.testing.refAllDecls(paths_mod);
     std.testing.refAllDecls(instance_mod);

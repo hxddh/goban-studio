@@ -13,12 +13,12 @@ One Latin face for the four languages (regular for years, semibold for
 headings) and one semibold face each for Chinese, Japanese and Korean, cut
 to the national standard's everyday characters: GB 2312 level 1, JIS X 0208
 level 1 with kana, KS X 1001 hangul — and whatever else the interface's own
-strings and titles use (src/web/js/content-lazy, so run `npm run
-build` first). A character outside them falls back to the system's
+strings (src/web/js/content-lazy, so run `npm run build` first) and the
+content's titles use. A character outside them falls back to the system's
 serif. scripts/tests/shell-fonts.mjs checks the headings are covered,
 from the list of characters this writes to scripts/assets/serif-chars.json.
 """
-import glob, json, os, re, sys, tarfile, tempfile
+import glob, json, os, re, subprocess, sys, tarfile, tempfile
 from fontTools import merge, subset
 from fontTools.ttLib import TTFont
 
@@ -58,9 +58,9 @@ def used(which):
             for v in x:
                 walk(v)
 
-    for name in ("course", "problems", "classics"):
-        with open(os.path.join(lazy, f"{name}.json"), encoding="utf-8") as f:
-            walk(json.load(f))
+    # From the sources: the built files leave the titles in the start-up script.
+    dump = 'Promise.all(["course","problems","classics"].map((n) => import(`./src/web/js/content/${n}.js`))).then((m) => process.stdout.write(JSON.stringify(m)))'
+    walk(json.loads(subprocess.run(["node", "-e", dump], cwd=ROOT, check=True, capture_output=True).stdout))
     return set(CJK.findall(text))
 
 

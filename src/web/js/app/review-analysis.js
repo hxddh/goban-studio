@@ -277,6 +277,7 @@ function realign(r, before) {
     if (j >= 0) refined[j] = a;
   }
   r.refined = refined;
+  if (r.leads) r.leads = line.map((n) => (at.has(n) ? r.leads[at.get(n)] : null));
   r.analyzed = r.points.filter(Boolean).length;
   r.variation = null;
   r.focus = null;

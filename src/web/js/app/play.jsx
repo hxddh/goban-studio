@@ -482,7 +482,7 @@ function PlayPanel() {
         )}
         {g.ghost && <p class="fine">{t("play.confirmHint")}</p>}
       </div>
-      {!veil && (
+      {!veil && !g.scoring && (
         <NarrowFold label={t("play.moveList")}>
           <MoveStrip />
         </NarrowFold>

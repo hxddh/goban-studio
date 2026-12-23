@@ -81,6 +81,8 @@ await test("classics: the moments are the famous moves, written in four language
     const ms = c.moments || [];
     assert.ok(ms.length <= 5, `${c.id}: ${ms.length} moments`);
     const n = mainLine(c.sgf).moves.length;
+    // The review's curve: a lead for every move.
+    if (byId[c.id]) assert.equal(c.leads?.split(" ").filter((x) => Number.isFinite(Number(x))).length, n, `${c.id}: leads`);
     ms.forEach((mo, i) => {
       written++;
       assert.ok(Number.isInteger(mo.index) && mo.index >= 1 && mo.index <= n, `${c.id} ${mo.index}`);

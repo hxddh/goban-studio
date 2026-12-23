@@ -19,6 +19,18 @@ import { replyInDraft } from "./review-reply.js";
 /* ------------------------------------------------------------- open */
 
 /**
+ * A classic's balance as KataGo counted it for the app (docs/classics-katago.json):
+ * a lead for each position of the main line, or null when it does not cover the game.
+ */
+function classicLeads(classic, line) {
+  const leads = classic?.leads?.split(" ").map(Number);
+  if (!leads?.length || !leads.every(Number.isFinite) || line.filter((n) => n.move).length !== leads.length) return null;
+  let i = 0;
+  let last = leads[0];
+  return line.map((n) => ({ scoreLead: n.move ? (last = leads[i++]) : last, source: "katago" }));
+}
+
+/**
  * Open the review of a game. meta: { source: "current" | "record" |
  * "classic", recordId, classic, classicId, name, humanColor, space, back,
  * startAt, autoJump, points, existing, inPlace }. A saved game brings its stored
@@ -48,6 +60,7 @@ export function openReview(game, meta = {}) {
     source,
     meta,
     points: new Array(line.length).fill(null),
+    leads: classicLeads(meta.classic, line),
     analyzing: false,
     analyzed: 0,
     engine: null,
@@ -115,6 +128,8 @@ export function openReview(game, meta = {}) {
   });
   // A free board has no game to analyse: the position on it is looked at live.
   if (meta.free && !points) review.autoJump = false;
+  // A classic's own curve is better than the offline estimate: only KataGo adds to it.
+  else if (!points && review.leads && !state.engine.available) review.autoJump = false;
   else if (!points) analyzeReview(review, { existing });
   else {
     if (review.autoJump) jumpToFirst(review);

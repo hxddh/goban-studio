@@ -396,7 +396,7 @@ export const SHELL = {
     "アップデートを開始できませんでした。もう一度試すか、ダウンロードページから新しいバージョンを入手してください。",
   ),
 
-  // The sidebar's quiet line for an update or a download (app/status-chip.jsx).
+  // The quiet line beside Settings for an update or a download (app/status-chip.jsx).
   "status.updateReady": m("更新已就绪", "Update ready", "업데이트 준비됨", "更新の準備完了"),
   "status.updateAvailable": m("有新版本", "Update available", "새 버전이 있습니다", "新しいバージョンあり"),
   "status.downloading": m("正在下载 {0}%", "Downloading {0}%", "내려받는 중 {0}%", "ダウンロード中 {0}%"),

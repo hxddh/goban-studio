@@ -35,7 +35,8 @@ const LABEL_GAP = 26;
 export function Chart() {
   useSlice("analysis");
   const r = state.review;
-  const pts = r.points;
+  // (A classic brings who was ahead, in points; the win rate waits for KataGo here.)
+  const pts = r.leads ? r.points.map((p, i) => p || r.leads[i]) : r.points;
   const n = pts.length;
   // Drawn at its size on screen, so lines and numbers keep theirs at any window.
   const svg = useRef(null);
@@ -50,8 +51,9 @@ export function Chart() {
   const H = FULL - LABELS;
   const [hover, setHover] = useState(null);
   const [mode, setMode] = useState("winrate");
+  const hasRate = pts.every((p) => !p || Number.isFinite(p.winrate));
   const hasScore = pts.some((p) => p && Number.isFinite(p.scoreLead));
-  const useScore = mode === "score" && hasScore;
+  const useScore = (mode === "score" || !hasRate) && hasScore;
   const peak = useScore ? Math.max(15, Math.min(40, Math.ceil(Math.max(...pts.map((p) => (p && Number.isFinite(p.scoreLead) ? Math.abs(p.scoreLead) : 0))) / 5) * 5)) : 1;
   const x = (i) => (n <= 1 ? 0 : (i / (n - 1)) * W);
   const yOf = (p) => {
@@ -141,7 +143,8 @@ export function Chart() {
         <span>
           <Stone color={BLACK} size={10} /> {t("review.blackAhead")}
         </span>
-        {hasScore && (
+        {hasScore && !hasRate && <span>{t("review.chartScore")}</span>}
+        {hasScore && hasRate && (
           <button type="button" class="chart-mode" onClick={() => setMode(useScore ? "winrate" : "score")} title={t("review.chartMode")}>
             {t(useScore ? "review.chartScore" : "review.chartWinrate")}
           </button>

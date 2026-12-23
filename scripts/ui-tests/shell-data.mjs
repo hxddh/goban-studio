@@ -205,18 +205,23 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.close();
   });
 
-  await check("shell data: on Windows (no menu bar) the sidebar's Menu holds the menus, with Windows shortcuts and settings checked; About opens the issue page through the host", async () => {
+  await check("shell data: on Windows (no menu bar) the Menu beside Settings holds the menus, with Windows shortcuts and settings checked; About opens the issue page through the host", async () => {
     const page = await fresh();
     await page.context().addInitScript(failingExportHost);
     await page.context().addInitScript(() => {
       window.__feedback = 0;
+      window.__frame = null;
       const invoke = window.zero.invoke;
       window.zero.invoke = async (command, p) => {
         if (command === "studio.openFeedback") return (window.__feedback++, { ok: true });
+        if (command === "studio.windowTheme") window.__frame = p;
         return invoke(command, p);
       };
     });
     await onboard(page, 1);
+    // The title bar is told the page's own colours.
+    const frame = await page.evaluate(() => window.__frame);
+    assert(/^(light|dark|system)$/.test(frame?.scheme) && typeof frame.dark === "boolean" && /^#[0-9a-f]{6}$/i.test(frame.page) && /^#[0-9a-f]{6}$/i.test(frame.text), `the window's frame: ${JSON.stringify(frame)}`);
     const button = page.locator(".topnav .nav-foot > .menu-wrap [aria-haspopup=menu]");
     assert((await button.getAttribute("aria-label")) === "Menu", "the button says what it is");
     await button.click();

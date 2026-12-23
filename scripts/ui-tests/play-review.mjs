@@ -491,7 +491,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     await page.click(".sheet .segmented >> nth=2 >> button >> nth=2");
     await page.click(".sheet-foot .btn.primary");
     await page.waitForSelector(".clock-pause");
-    assert(await page.evaluate(() => window.__state.game.clock.b.left === 180), "9x9 byo-yomi starts with 3 minutes");
+    assert(await page.evaluate(() => window.__state.game.clock.b.main === 180), "9x9 byo-yomi starts with 3 minutes");
     await page.click(".clock-pause");
     await page.waitForSelector(".paused-veil");
     await page.click(".paused-veil .btn.primary");

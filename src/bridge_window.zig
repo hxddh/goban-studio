@@ -4,6 +4,7 @@ const std = @import("std");
 const builtin = @import("builtin");
 const native_sdk = @import("native_sdk");
 const shell = @import("shell.zig");
+const win_frame = @import("win_frame.zig");
 const App = shell.App;
 
 /// 隐藏标题栏(macOS hidden_inset_tall)下,前端顶栏的空白处就是标题栏:mousedown 时
@@ -33,6 +34,11 @@ pub fn windowChrome(context: *anyopaque, invocation: native_sdk.bridge.Invocatio
 
 const ThemePayload = struct {
     scheme: []const u8 = "",
+    /// The page as it is drawn now, for the Windows title bar: its theme and,
+    /// outside high contrast, its background and text ("#RRGGBB").
+    dark: ?bool = null,
+    page: []const u8 = "",
+    text: []const u8 = "",
 };
 
 /// "light", "dark" or "system" (the app's Appearance setting on Auto).
@@ -46,13 +52,18 @@ fn windowColorScheme(name: []const u8) ?native_sdk.platform.WindowColorScheme {
 /// `studio.windowTheme` {scheme}: the window frame (macOS title bar, traffic
 /// lights, sheets and the window's own controls) follows the app's theme
 /// rather than the system's when the user picked Light or Dark in Settings
-/// (SDK 0.11.1). Windows keeps the system title bar, whose colour the SDK
-/// takes from the OS setting; there the call does nothing.
+/// (SDK 0.11.1). Windows keeps the system title bar, which takes the page's
+/// own colours (win_frame.zig).
 pub fn windowTheme(context: *anyopaque, invocation: native_sdk.bridge.Invocation, output: []u8) anyerror![]const u8 {
     const self: *App = @ptrCast(@alignCast(context));
     const parsed = std.json.parseFromSlice(ThemePayload, self.allocator, invocation.request.payload, .{ .ignore_unknown_fields = true }) catch return error.InvalidRequest;
     defer parsed.deinit();
     const scheme = windowColorScheme(parsed.value.scheme) orelse return error.InvalidRequest;
+    if (parsed.value.dark) |dark| {
+        const page = win_frame.colorRef(parsed.value.page) orelse win_frame.system_color;
+        const text = win_frame.colorRef(parsed.value.text) orelse win_frame.system_color;
+        if (win_frame.paint(dark, page, text)) return std.fmt.bufPrint(output, "true", .{}) catch "true";
+    }
     const runtime = self.runtime orelse return std.fmt.bufPrint(output, "false", .{}) catch "false";
     runtime.options.platform.services.setWindowColorScheme(invocation.source.window_id, scheme) catch {
         return std.fmt.bufPrint(output, "false", .{}) catch "false";
