@@ -13,6 +13,7 @@ import { t, tn } from "../i18n.js";
 import { resultText } from "../app/ctl-core.js";
 import { storyText } from "../app/story.js";
 import { boardPalette } from "../theme.js";
+import { drawThumb, fromString, thumbPlan } from "../thumb.js";
 
 /* ------------------------------------------------------------ words */
 
@@ -62,115 +63,31 @@ const LIGHT = {
   text3: "#8a8780",
   good: "#2e7d4f",
   bad: "#b3402c",
-  // The board's own wood and the thumbnails' line (theme.js), not colours of its own.
-  board: boardPalette().base,
-  boardLine: boardPalette().thumb.line,
 };
 
 /**
- * The position before a moment's move, `px` wide at (x0, y0): the move
- * played as a stone ringed in the mistake colour, the better move as a ring
- * in the good colour.
+ * The position before a moment's move, `px` wide at (x0, y0), drawn as the
+ * app's own small boards are (thumb.js): the move played as a stone ringed in
+ * the mistake colour, the better move as a ring in the good colour.
  */
-function drawMoment(g, x0, y0, px, mo, size, colors = {}) {
-  const c = { ...LIGHT, ...colors };
-  const cell = px / size;
-  const stars = size === 19 ? [3, 9, 15] : size === 13 ? [3, 6, 9] : size === 9 ? [2, 4, 6] : [];
+function drawMoment(g, x0, y0, px, mo, size) {
+  const side = Math.floor(px);
+  const pal = boardPalette();
+  const plan = thumbPlan(size, size, side);
+  const cells = (mo.thumb || "").padEnd(size * size, ".").split("");
+  if (mo.played) cells[mo.played.y * size + mo.played.x] = mo.color === BLACK ? "b" : "w";
   g.save();
-  g.translate(x0, y0);
-  // Rounded kaya wood board with subtle top-left directional warmth and rim bevel.
-  g.beginPath();
-  if (typeof g.roundRect === "function") g.roundRect(0, 0, px, px, 8);
-  else g.rect(0, 0, px, px);
-  g.clip();
-  g.fillStyle = c.board;
-  g.fillRect(0, 0, px, px);
-  if (typeof g.createLinearGradient === "function") {
-    const wash = g.createLinearGradient(0, 0, px, px);
-    wash.addColorStop(0, "rgba(255, 250, 236, 0.12)");
-    wash.addColorStop(1, "rgba(84, 50, 12, 0.1)");
-    g.fillStyle = wash;
-    g.fillRect(0, 0, px, px);
-  }
-  g.strokeStyle = c.boardLine;
-  g.lineWidth = Math.max(0.6, cell / 14);
-  g.beginPath();
-  for (let i = 0; i < size; i++) {
-    const p = cell * (i + 0.5);
-    g.moveTo(cell / 2, p);
-    g.lineTo(px - cell / 2, p);
-    g.moveTo(p, cell / 2);
-    g.lineTo(p, px - cell / 2);
-  }
-  g.stroke();
-  if (stars.length) {
-    g.fillStyle = c.boardLine;
-    for (const sx of stars) {
-      for (const sy of stars) {
-        g.beginPath();
-        g.arc(cell * (sx + 0.5), cell * (sy + 0.5), Math.max(1.5, cell * 0.1), 0, Math.PI * 2);
-        g.fill();
-      }
-    }
-  }
-  const stone = (x, y, color, alpha = 1) => {
-    const cx = cell * (x + 0.5);
-    const cy = cell * (y + 0.5);
-    const r = cell * 0.47;
-    g.globalAlpha = alpha;
-    // Soft contact shadow.
-    g.fillStyle = "rgba(44, 26, 6, 0.24)";
-    g.beginPath();
-    g.arc(cx + r * 0.09, cy + r * 0.14, r * 1.02, 0, Math.PI * 2);
-    g.fill();
-    if (typeof g.createRadialGradient === "function") {
-      const grad = g.createRadialGradient(cx - r * 0.34, cy - r * 0.38, r * 0.06, cx, cy, r);
-      if (color === BLACK) {
-        grad.addColorStop(0, "#4c4a46");
-        grad.addColorStop(0.45, "#1b1b19");
-        grad.addColorStop(1, "#0d0d0c");
-      } else {
-        grad.addColorStop(0, "#ffffff");
-        grad.addColorStop(0.65, "#f6f2e8");
-        grad.addColorStop(1, "#dad3c4");
-      }
-      g.fillStyle = grad;
-    } else {
-      g.fillStyle = color === BLACK ? "#1d1d1b" : "#f7f4ec";
-    }
-    g.beginPath();
-    g.arc(cx, cy, r, 0, Math.PI * 2);
-    g.fill();
-    if (color !== BLACK) {
-      g.strokeStyle = "rgba(40, 27, 12, 0.32)";
-      g.lineWidth = Math.max(0.5, cell / 16);
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-  };
-  const thumb = mo.thumb || "";
-  for (let i = 0; i < thumb.length; i++) {
-    const ch = thumb[i];
-    if (ch !== "b" && ch !== "w") continue;
-    stone(i % size, Math.floor(i / size), ch === "b" ? BLACK : -BLACK);
-  }
-  const ring = (x, y, color, r) => {
+  g.translate(Math.round(x0), Math.round(y0));
+  drawThumb(g, fromString(cells.join(""), size), plan, pal, side);
+  const ring = (p, color, r) => {
     g.strokeStyle = color;
-    g.lineWidth = Math.max(1.6, cell * 0.13);
+    g.lineWidth = Math.max(1.6, plan.cell * 0.13);
     g.beginPath();
-    g.arc(cell * (x + 0.5), cell * (y + 0.5), cell * r, 0, Math.PI * 2);
+    g.arc(plan.ox + plan.cell * (p.x + 0.5), plan.oy + plan.cell * (p.y + 0.5), plan.cell * r, 0, Math.PI * 2);
     g.stroke();
   };
-  if (mo.played) {
-    // The move played: its stone, marked inside in the mistake colour.
-    stone(mo.played.x, mo.played.y, mo.color);
-    ring(mo.played.x, mo.played.y, c.bad, 0.26);
-  }
-  if (mo.best) ring(mo.best.x, mo.best.y, c.good, 0.4);
-  // Crisp outer wood edge.
-  g.strokeStyle = "rgba(60, 40, 12, 0.18)";
-  g.lineWidth = 2;
-  g.strokeRect(1, 1, px - 2, px - 2);
+  if (mo.played) ring(mo.played, LIGHT.bad, 0.26);
+  if (mo.best) ring(mo.best, LIGHT.good, 0.4);
   g.restore();
 }
 

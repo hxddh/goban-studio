@@ -159,8 +159,10 @@ force; the table gives the light standard palette.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--board` | #E6C487 | #E6C487 | the board's wood (set by the script) |
-| `--thumb-board` | #E6C487 | #E6C487 | thumbnails and tiles (set by the script) |
+| `--board` | #E7C289 | #E7C289 | the board's wood (set by the script) |
+| `--thumb-board` | #E7C289 | #E7C289 | thumbnails and tiles (set by the script) |
+| `--face` | 10px | 10px | how much of the board's near side shows below it |
+| `--face-shade` | linear-gradient(rgba(255, 238, 204, 0.5) 0 1px, rgba(66, 34, 6, 0.24) 1px, rgba(48, 22, 0, 0.5)) | linear-gradient(rgba(255, 238, 204, 0.5) 0 1px, rgba(66, 34, 6, 0.24) 1px, rgba(48, 22, 0, 0.5)) | the shade on that side, over the wood: a lit edge, then darker towards the table |
 | `--thumb-line` | rgba(60,40,20,.42) | rgba(60,40,20,.42) | their lines (set by the script) |
 | `--stone-black` | #1D1D1B | #1D1D1B | a black stone in an SVG mark (set by the script) |
 | `--stone-white` | #F7F4EC | #F7F4EC | a white stone in an SVG mark (set by the script) |
@@ -180,21 +182,23 @@ force; the table gives the light standard palette.
 
 ## 5. The board
 
-* **Surface (Kaya, default).** Pale kaya (`#E6C487`) with seamless, gently
-  undulating masame grain ribbons, subtle directional warmth and a
-  whisper of cross-grain silk luster drawn once per size by
-  `src/web/js/board-surface.js`, framed by a chamfered wood edge bevel.
-  In the dark theme the board stays light wood, a little dimmer (`#C7A46C`),
-  lit by a warm desk-lamp pool in a dark room: black stones stand at ≥ 7:1
-  on it as by day, lines and coordinates at ≥ 4.5:1 on both, white stones
-  toned down 3 %. Stones: creamy translucent Hyuga shell for white and
-  velvety matte-satin Nachiguro slate for black, both carrying warm kaya
-  bounce light on their lower-right rim and dual-layer grounded contact
-  shadows. The hover preview is a sculptural translucent stone over a wood
-  mask so the grid never cuts through it. All board colours live in one
-  place, `src/web/js/theme.js`; the board, thumbnails, the New game size
-  cards, a hero's empty board and the app's mark in the sidebar read it,
-  and follow the theme live (also when *System* switches while the app is open).
+* **Surface (Kaya, default).** Straight-grained pale kaya (mean `#E7C289`):
+  one picture, `src/web/assets/wood.webp`, computed by
+  `scripts/make-assets.mjs wood`, two pixels to a css pixel so the grain has
+  one width on every screen. The board is a block: its near side shows
+  below it, 10 px, in its own shade. In the dark theme it is the same wood
+  in less light (multiplied, mean `#C79F68`): black stones stand at ≥ 7:1 on
+  it as by day, lines and coordinates at ≥ 4.5:1 on both, white stones are
+  toned down 3 %. The stones, slate and shell, are shaded per pixel at the
+  size they are drawn (`src/web/js/board-material.js`), lit by one large soft
+  light at the upper left; thumbnails from 7 px a cell and the exported
+  review image use the same ones. Every shadow is drawn before any stone:
+  a soft one thrown to the lower right and a tight one under the rim. The
+  hover preview is the stone itself at 55 % on the bare wood. All board
+  colours live in one place, `src/web/js/theme.js`; the board, thumbnails,
+  the New game size cards, a hero's empty board and the app's mark in the
+  sidebar read it, and follow the theme live (also when *System* switches
+  while the app is open).
 * **Paper (Settings → Board).** An archival Japanese Go-book print style:
   warm matte paper (`#F2EFE7` light, `#282723` dark) with zero wood grain,
   crisp ink lines and clean flat-matte rimmed stones for long, fatigue-free
@@ -205,13 +209,16 @@ force; the table gives the light standard palette.
   (the white stone's rim on white, the black stone's on black), no sprites
   and no shadows. Used by itself when the system forces colours (Windows
   high contrast).
-* **Lines.** Inner lines are whole device pixels (1 px at ≤ 30 px cells,
-  2 px above on Retina), snapped to the pixel grid so they never blur. The
-  outer frame is 1.6× the inner width. Line colour is 70 % ink, not black.
-* **Star points.** Diameter 0.13 × cell.
-* **Stones.** Diameter 0.95 × cell; a placement jitter of at most 1.5 % of a
-  cell so neighbours never touch. Contact shadow: short (offset 0.08 r),
-  soft, 25 % opacity — stones sit, they do not float.
+* **Lines.** Inner lines are whole device pixels (2.2 % of a cell, 1 to
+  1.5 css px), snapped to the pixel grid so they never blur. The outer frame
+  is half as heavy again. Ink, not black.
+* **Star points.** Radius 7 % of a cell, 2 to 4.5 px.
+* **Stones.** Diameter 0.964 × cell; a placement jitter of at most 1.5 % of a
+  cell, so they lie as if set down by hand.
+* **Territory and ownership.** Small squares in the side's own stone colour,
+  with that stone's rim where the colour alone would sink into the board.
+  Figures on a candidate's disc are white or near-black, whichever reads
+  (`inkOn`), at ≥ 4.5:1 on every board.
 * **Coordinates.** Outside the grid, 0.3 × cell (11–13 px), `--text-3`-like
   colour, each centred on its line. On by default for 19×19 and 13×13.
 * **Marks.** Last move: a thin ring on the stone, 0.4 × cell across, its

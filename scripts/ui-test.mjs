@@ -74,8 +74,12 @@ let failures = 0;
 let count = 0;
 // UI_ONLY=<text>: run only the checks whose name contains it (to chase one check).
 const ONLY = process.env.UI_ONLY || "";
+// UI_SHARD=<i>/<n>: run every n-th check, starting with the i-th (1-based), so several processes can share the work.
+const [SHARD, SHARDS] = (process.env.UI_SHARD || "1/1").split("/").map(Number);
+let seen = 0;
 async function check(name, fn) {
   if (ONLY && !name.includes(ONLY)) return;
+  if (seen++ % SHARDS !== SHARD - 1) return;
   try {
     const extra = await fn();
     count++;

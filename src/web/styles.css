@@ -40,8 +40,10 @@
   --scrim: rgba(20, 19, 17, 0.3);
 
   /* The board (theme.js): the light standard palette; the script sets these for the theme and board style in force. */
-  --board: #e6c487;
-  --thumb-board: #e6c487;
+  --board: #e7c289;
+  --thumb-board: #e7c289;
+  --face: 10px;
+  --face-shade: linear-gradient(rgba(255, 238, 204, 0.5) 0 1px, rgba(66, 34, 6, 0.24) 1px, rgba(48, 22, 0, 0.5));
   --thumb-line: rgba(60, 40, 20, 0.42);
   --stone-black: #1d1d1b;
   --stone-white: #f7f4ec;
@@ -581,8 +583,15 @@ button.group-row:hover { background: var(--fill); }
 .board-area { flex: 1; width: 100%; min-height: 0; container-type: size; display: grid; place-items: center; }
 .board-frame {
   position: relative; width: min(100cqw, calc(100cqh * var(--aspect, 1))); max-width: 1120px; aspect-ratio: var(--aspect, 1); border-radius: var(--r-0);
-  overflow: hidden; background: var(--board); box-shadow: var(--shadow-board); transition: box-shadow var(--dur-3) var(--ease-out);
+  background: var(--board); box-shadow: var(--shadow-board); transition: box-shadow var(--dur-3) var(--ease-out);
 }
+/* The board is a block, not a sheet: its near side, in the same wood, in its own shade. */
+:root[data-board="standard"] .board-frame { margin-bottom: var(--face); }
+:root[data-board="standard"] .board-frame::after {
+  content: ""; position: absolute; inset: 100% 0 auto; height: var(--face); border-radius: 0 0 2px 2px; pointer-events: none;
+  background: var(--face-shade), url("assets/wood.webp") 0 100% / 1024px, var(--board);
+}
+:root[data-board="standard"][data-theme="dark"] .board-frame::after { filter: brightness(0.78); }
 :root[data-motion="full"] .board-frame { view-transition-name: board-stage; }
 ::view-transition-group(board-stage) { animation-duration: var(--dur-2); animation-timing-function: var(--ease-out); }
 .board { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }

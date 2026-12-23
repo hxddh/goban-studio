@@ -41,12 +41,9 @@ if (fs.existsSync(path.join(root, "assets/icon.png"))) {
   fs.copyFileSync(path.join(root, "assets/icon-144.png"), path.join(dist, "icon-144.png"));
 }
 // Generated stone sprites, sounds and the brand mark
-// (scripts/make-assets.mjs). The preview page is a development aid only.
+// (scripts/make-assets.mjs).
 if (fs.existsSync(path.join(src, "assets"))) {
-  fs.cpSync(path.join(src, "assets"), path.join(dist, "assets"), {
-    recursive: true,
-    filter: (from) => path.basename(from) !== "preview.html",
-  });
+  fs.cpSync(path.join(src, "assets"), path.join(dist, "assets"), { recursive: true });
 }
 if (fs.existsSync(path.join(src, "moka"))) {
   fs.cpSync(path.join(src, "moka"), path.join(dist, "moka"), { recursive: true });

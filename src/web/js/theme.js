@@ -22,8 +22,8 @@
  *   onBoardTheme(fn)                be told when the palette changes
  *                                   (returns the function that stops it)
  *
- * A palette: { key, dark, contrast, base, vignette, line, edge, star, text,
- * shadow, lineScale, sprites, whiteDim, blackRim, stone: { black, white }
+ * A palette: { key, dark, contrast, wood, woodTint, base, line, edge, star, text,
+ * shadow ("r, g, b", board-material.js), lineScale, sprites, whiteDim, stone: { black, white }
  * (each { fill, rim, rimWidth } — rimWidth in cells), onBlack, onWhite
  * (marks and numbers on a stone), tones: { accent, good, bad } (hints,
  * the cursor and marks on the board surface), thumb: { line } }.
@@ -34,24 +34,22 @@ const STANDARD_LIGHT = {
   dark: false,
   contrast: false,
   wood: true,
-  base: "#E6C487",
-  vignette: "rgba(80, 48, 10, 0.04)",
-  line: "rgba(34, 24, 10, 0.75)",
-  edge: "rgba(34, 24, 10, 0.88)",
-  star: "rgba(34, 24, 10, 0.88)",
+  base: "#E7C289",
+  line: "rgba(44, 28, 10, 0.84)",
+  edge: "rgba(44, 28, 10, 0.92)",
+  star: "rgba(44, 28, 10, 0.92)",
   text: "rgba(62, 40, 14, 0.78)",
-  shadow: "rgba(46, 28, 8, 0.3)",
+  shadow: "46, 28, 8",
   lineScale: 1,
   sprites: true,
   whiteDim: 0,
-  blackRim: null,
   stone: {
     black: { fill: "#1D1D1B", rim: null, rimWidth: 0 },
     white: { fill: "#F7F4EC", rim: "rgba(40, 27, 12, 0.5)", rimWidth: 0.035 },
   },
   onBlack: "#F4EFE4",
   onWhite: "#2A241C",
-  tones: { accent: "#34529A", good: "#2E7D4F", bad: "#B3402C" },
+  tones: { accent: "#1F4F93", good: "#2B774B", bad: "#B3402C" },
   thumb: { line: "rgba(60, 40, 20, 0.42)" },
 };
 
@@ -60,15 +58,15 @@ const STANDARD_DARK = {
   key: "standard-dark",
   dark: true,
   wood: true,
-  base: "#C7A46C",
-  vignette: "rgba(20, 10, 0, 0.05)",
+  // The light board's wood, multiplied by this: the same board in less light.
+  woodTint: "#DCD1C2",
+  base: "#C79F68",
   line: "rgba(26, 17, 6, 0.8)",
   edge: "rgba(26, 17, 6, 0.9)",
   star: "rgba(26, 17, 6, 0.9)",
   text: "rgba(36, 22, 6, 0.82)",
-  shadow: "rgba(30, 18, 4, 0.38)",
+  shadow: "30, 18, 4",
   whiteDim: 0.03,
-  blackRim: null,
   stone: {
     // The thumbnails keep a faint rim on black: at two pixels a stone the contrast alone is not enough.
     black: { fill: "#131312", rim: "rgba(255, 244, 222, 0.22)", rimWidth: 0.03 },
@@ -77,7 +75,7 @@ const STANDARD_DARK = {
   onBlack: "#E9E3D6",
   onWhite: "#241F18",
   // The board stays light wood, a little dimmer: the light board's signals, a shade deeper (≥ 3:1 on it).
-  tones: { accent: "#2A4A8C", good: "#185432", bad: "#8E2E1F" },
+  tones: { accent: "#1B4480", good: "#185432", bad: "#8E2E1F" },
   thumb: { line: "rgba(22, 15, 6, 0.5)" },
 };
 
@@ -87,23 +85,21 @@ const PAPER_LIGHT = {
   contrast: false,
   wood: false,
   base: "#F2EFE7",
-  vignette: "rgba(60, 48, 28, 0.025)",
   line: "rgba(30, 28, 24, 0.72)",
   edge: "rgba(24, 22, 18, 0.9)",
   star: "rgba(24, 22, 18, 0.88)",
   text: "rgba(56, 52, 44, 0.82)",
-  shadow: "rgba(32, 26, 16, 0.14)",
+  shadow: "32, 26, 16",
   lineScale: 1,
   sprites: false,
   whiteDim: 0,
-  blackRim: null,
   stone: {
     black: { fill: "#1A1917", rim: null, rimWidth: 0 },
     white: { fill: "#FFFFFF", rim: "rgba(26, 25, 23, 0.72)", rimWidth: 0.045 },
   },
   onBlack: "#F7F5EE",
   onWhite: "#1A1917",
-  tones: { accent: "#2B4A96", good: "#256E44", bad: "#A93824" },
+  tones: { accent: "#1F4F93", good: "#256E44", bad: "#A93824" },
   thumb: { line: "rgba(40, 36, 28, 0.45)" },
 };
 
@@ -113,12 +109,11 @@ const PAPER_DARK = {
   dark: true,
   wood: false,
   base: "#282723",
-  vignette: "rgba(0, 0, 0, 0.04)",
   line: "rgba(222, 218, 208, 0.58)",
   edge: "rgba(232, 228, 218, 0.8)",
   star: "rgba(232, 228, 218, 0.8)",
   text: "rgba(220, 216, 206, 0.76)",
-  shadow: "rgba(0, 0, 0, 0.36)",
+  shadow: "0, 0, 0",
   stone: {
     black: { fill: "#111110", rim: "rgba(228, 224, 214, 0.52)", rimWidth: 0.045 },
     white: { fill: "#EFECE4", rim: "rgba(17, 17, 16, 0.35)", rimWidth: 0.035 },
@@ -135,23 +130,21 @@ const CONTRAST_LIGHT = {
   contrast: true,
   wood: false,
   base: "#FBFAF6",
-  vignette: "rgba(0, 0, 0, 0)",
   line: "#1B1A17",
   edge: "#1B1A17",
   star: "#1B1A17",
   text: "#3A3835",
-  shadow: "rgba(0, 0, 0, 0)",
+  shadow: "0, 0, 0",
   lineScale: 1.5,
   sprites: false,
   whiteDim: 0,
-  blackRim: null,
   stone: {
     black: { fill: "#111110", rim: "#000000", rimWidth: 0.04 },
     white: { fill: "#FFFFFF", rim: "#111110", rimWidth: 0.07 },
   },
   onBlack: "#FFFFFF",
   onWhite: "#111110",
-  tones: { accent: "#27408A", good: "#1F6B40", bad: "#A63420" },
+  tones: { accent: "#1A4684", good: "#1F6B40", bad: "#A63420" },
   thumb: { line: "rgba(27, 26, 23, 0.7)" },
 };
 
