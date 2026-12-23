@@ -246,6 +246,73 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.close();
   });
 
+  await check("shell data: a waiting update is kept only once the first screen is drawn; a first screen that throws never says so, and is rolled back", async () => {
+    const count = (page) => page.evaluate(() => window.__ready);
+    const ready = () => {
+      window.__ready = 0;
+      const invoke = window.zero.invoke;
+      window.zero.invoke = async (command, p) => {
+        // The first answer is a failed write of the acknowledgement: the page asks again.
+        if (command === "studio.uiReady") return { ok: ++window.__ready > 1, drawn: !!document.querySelector("#root .sidebar") };
+        return invoke(command, p);
+      };
+    };
+    const good = await fresh();
+    await good.context().addInitScript(failingExportHost);
+    await good.context().addInitScript(ready);
+    await good.goto(origin + "/");
+    await good.waitForFunction(() => window.__ready === 2, null, { timeout: 4000 });
+    await good.waitForTimeout(700);
+    assert((await count(good)) === 2, "asked until it was written, then no more");
+    await good.close();
+
+    const broken = await fresh();
+    await broken.context().addInitScript(failingExportHost);
+    await broken.context().addInitScript(ready);
+    await broken.context().addInitScript(() => {
+      window.__files["settings.json"] = JSON.stringify({ lang: "en", onboarded: true });
+      const make = document.createElementNS;
+      document.createElementNS = function (ns, tag, ...rest) {
+        if (tag === "h1") throw new Error("render error (test)");
+        return make.call(this, ns, tag, ...rest);
+      };
+    });
+    await broken.goto(origin + "/");
+    await broken.waitForSelector("[data-error-card]");
+    await broken.waitForTimeout(2200);
+    assert((await count(broken)) === 0, "a broken first screen was acknowledged");
+    await broken.close();
+  });
+
+  await check("shell data: files the system opens wait in the shell until the app is up, and one more batch is taken when it says so", async () => {
+    const page = await fresh();
+    await page.context().addInitScript(failingExportHost);
+    await page.context().addInitScript(() => {
+      window.__files["settings.json"] = JSON.stringify({ lang: "en", onboarded: true });
+      window.__queue = ["/a/one.sgf", "/a/two.sgf", "/a/three.sgf"];
+      window.__handlers = {};
+      window.zero.on = (name, fn) => ((window.__handlers[name] = fn), () => {});
+      const sgf = btoa("(;GM[1]FF[4]SZ[9]KM[6.5];B[ee];W[cc];B[gg])");
+      const invoke = window.zero.invoke;
+      window.zero.invoke = async (command, p) => {
+        // Two to a reply: the rest is asked for again.
+        if (command === "studio.takeOpenFiles") return { paths: window.__queue.splice(0, 2), more: window.__queue.length > 0 };
+        if (command === "studio.readTextFile") return { size: 43, b64: sgf };
+        return invoke(command, p);
+      };
+    });
+    await page.goto(origin + "/");
+    const games = (n) => page.waitForFunction((k) => Object.keys(window.__files).filter((f) => f.startsWith("games/") && f !== "games/index.json").length === k, n, { timeout: 6000 });
+    await games(3);
+    // The app is in front already (the Dock): no focus event comes, only the shell's word.
+    await page.evaluate(() => {
+      window.__queue.push("/a/four.sgf");
+      window.__handlers["open:files"]({});
+    });
+    await games(4);
+    await page.close();
+  });
+
   await check("shell data: the packaged page without its bridge is an error screen with Retry, and touches no browser storage", async () => {
     const page = await fresh();
     // The page as WebView2 serves it (https://native-sdk-app.localhost), with no window.zero.

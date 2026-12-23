@@ -9,7 +9,7 @@ import { state, update, toast, announce } from "./store.js";
 import { back, canGoBack, remember, isRestoring, resumeLive } from "./ctl-core.js";
 import { reviewFits } from "../play/review-model.js";
 import { isOwnGame, knownPoints, notePoints, queueAnalysis, storedAnalysis, takeOver } from "../play/analysis.js";
-import { attach, detach, leaveModes, recordIdOf, startLive, stopLive } from "./review-position.js";
+import { attach, detach, dropDraft, leaveModes, recordIdOf, startLive, stopLive } from "./review-position.js";
 import { analyzeReview, editTarget, edited, jumpToFirst, keyMovesOf, persist, refineKeyMoves, refreshModel, saveEdits, stopReviewWork } from "./review-analysis.js";
 import { recountToggle, tryMove } from "./review-try.js";
 import { record, toggleMark } from "./review-edit.js";
@@ -239,6 +239,10 @@ export function reviewPlay(x, y) {
     record(r, { kind: "move", at: cur, atRedo: node, undo: () => detach(r, cur, node), redo: () => attach(cur, node, index) });
     edited(r, { mainBefore: before });
   } else {
+    // One line is tried at a time. Another first move, played from the
+    // position the draft left, takes the place of the line tried before: left
+    // in the tree, that one would be saved with the record.
+    if (r.draft && cur === r.draft.from) dropDraft(r);
     if (!r.draft) {
       r.draft = { from: cur, head: node, aiNodes: new Set() };
       announce(t("review.draft"));

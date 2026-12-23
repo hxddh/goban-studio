@@ -12,17 +12,16 @@ const files_mod = @import("files.zig");
 const bridge_files = @import("bridge_files.zig");
 const App = shell.App;
 
-/// OS "open with" / document-open events. The page subscribes to the
-/// window event "open:files" and imports the first .sgf path. The event may
-/// arrive before the page has subscribed; that is a platform limitation, not
-/// a reason to keep a second copy of the file in native state.
+/// OS "open with" / document-open events. Every path goes into the one queue
+/// (shell.zig queueOpenPath) the page empties with `studio.takeOpenFiles`; the
+/// window event "open:files" only says that some wait (nudgeOpenFiles).
 const OPEN_FILE_VARIANTS = [_][]const u8{ "open_files", "open_file", "open_urls", "open_documents" };
 
-fn forwardOpenFiles(self: *App, runtime: *native_sdk.Runtime, event: native_sdk.Event) void {
+fn forwardOpenFiles(self: *App, event: native_sdk.Event) void {
     inline for (OPEN_FILE_VARIANTS) |variant| {
         if (comptime @hasField(native_sdk.Event, variant)) {
             if (event == @field(std.meta.Tag(native_sdk.Event), variant)) {
-                emitOpenFiles(self, runtime, @field(event, variant));
+                queueOpenFiles(self, @field(event, variant));
             }
         }
     }
@@ -41,67 +40,33 @@ fn openFilePathOf(item: anytype) ?[]const u8 {
     return null;
 }
 
-fn emitOpenFiles(self: *App, runtime: *native_sdk.Runtime, payload: anytype) void {
+fn queueOpenFiles(self: *App, payload: anytype) void {
     const P = @TypeOf(payload);
-    var detail_buf: [8192]u8 = undefined;
-    var n: usize = 0;
-    if (!json.append(&detail_buf, &n, "{\"paths\":[")) return;
-    var count: usize = 0;
-    // The paths go into all but the closing "]}": when they no longer fit,
-    // the ones that did are still sent (they are granted already).
-    const room = detail_buf[0 .. detail_buf.len - 2];
     if (comptime @typeInfo(P) == .pointer) {
-        for (payload) |item| {
-            if (openFilePathOf(item)) |path| {
-                if (!appendOpenPath(self, room, &n, &count, path)) break;
-            }
-        }
+        for (payload) |item| if (openFilePathOf(item)) |path| self.queueOpenPath(path);
     } else if (comptime @typeInfo(P) == .@"struct") {
         if (comptime @hasField(P, "paths")) {
-            for (payload.paths) |item| {
-                if (openFilePathOf(item)) |path| {
-                    if (!appendOpenPath(self, room, &n, &count, path)) break;
-                }
-            }
+            for (payload.paths) |item| if (openFilePathOf(item)) |path| self.queueOpenPath(path);
         } else if (comptime @hasField(P, "files")) {
-            for (payload.files) |item| {
-                if (openFilePathOf(item)) |path| {
-                    if (!appendOpenPath(self, room, &n, &count, path)) break;
-                }
-            }
+            for (payload.files) |item| if (openFilePathOf(item)) |path| self.queueOpenPath(path);
         } else if (comptime @hasField(P, "path")) {
-            if (openFilePathOf(payload.path)) |path| {
-                if (!appendOpenPath(self, room, &n, &count, path)) return;
-            }
-        } else return;
-    } else return;
-    if (count == 0) return;
-    if (!json.append(&detail_buf, &n, "]}")) return;
-    runtime.emitWindowEvent(1, "open:files", detail_buf[0..n]) catch {};
+            if (openFilePathOf(payload.path)) |path| self.queueOpenPath(path);
+        }
+    }
 }
 
-/// One opened document into the event detail (and the page may read it).
-/// A path that cannot be sent (empty, too long, not UTF-8) is skipped,
-/// never the whole event.
-pub fn appendOpenPath(self: *App, buf: []u8, n: *usize, count: *usize, path: []const u8) bool {
-    if (path.len == 0 or path.len > 4096 or !std.unicode.utf8ValidateSlice(path)) return true;
-    const mark = n.*;
-    if (count.* > 0 and !json.append(buf, n, ",")) return false;
-    if (!json.appendString(buf, n, path)) {
-        n.* = mark;
-        return false;
-    }
-    _ = self.grants.grant(path, .read, false);
-    bridge_files.noteRecent(self, path);
-    count.* += 1;
-    return true;
+/// Files wait: say so to the page, at every tick until it has taken them.
+/// An event the page was not there to hear (still starting) costs nothing.
+fn nudgeOpenFiles(self: *App, runtime: *native_sdk.Runtime) void {
+    if (self.quitting or self.open_paths.items.len == 0) return;
+    runtime.emitWindowEvent(1, "open:files", "{}") catch {};
 }
 
 pub fn onEvent(context: *anyopaque, runtime: *native_sdk.Runtime, event: native_sdk.Event) anyerror!void {
     const self: *App = @ptrCast(@alignCast(context));
     self.runtime = runtime;
     lifecycle.startInboxTimer(self);
-    forwardOpenFiles(self, runtime, event);
+    forwardOpenFiles(self, event);
     switch (event) {
         .command => |cmd| forwardCommand(runtime, cmd.name, cmd.window_id),
         // Dropped on the window: the user chose these, the page may read
@@ -127,7 +92,10 @@ pub fn onEvent(context: *anyopaque, runtime: *native_sdk.Runtime, event: native_
             if (timer.id == shell.update_timer_id) bridge_update.drainUpdate(self);
             if (timer.id == shell.install_timer_id) bridge_update.drainInstall(self);
             if (timer.id == shell.gate_timer_id) lifecycle.runGate(self);
-            if (timer.id == shell.inbox_timer_id) lifecycle.pollInbox(self);
+            if (timer.id == shell.inbox_timer_id) {
+                lifecycle.pollInbox(self);
+                nudgeOpenFiles(self, runtime);
+            }
         },
         else => {},
     }

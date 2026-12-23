@@ -332,21 +332,16 @@ function layout(g, model, { W, date, draw, rating = null }) {
   return Math.ceil(y);
 }
 
-/** The review as a PNG blob (≤ 380 KB, so it fits the native file bridge). */
+/** The review as a PNG blob, always `W` pixels wide (the file bridge writes it in chunks, host.js). */
 export async function renderReviewPNG(model, { date = Date.now(), W = 1080, rating = null } = {}) {
   const measure = document.createElement("canvas").getContext("2d");
   const H = layout(measure, model, { W, date, draw: false, rating });
-  for (const scale of [1, 0.8, 0.6]) {
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(W * scale);
-    canvas.height = Math.round(H * scale);
-    const g = canvas.getContext("2d");
-    g.scale(scale, scale);
-    g.fillStyle = LIGHT.bg;
-    g.fillRect(0, 0, W, H);
-    layout(g, model, { W, date, draw: true, rating });
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-    if (blob && blob.size <= 380 * 1024) return blob;
-  }
-  return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext("2d");
+  g.fillStyle = LIGHT.bg;
+  g.fillRect(0, 0, W, H);
+  layout(g, model, { W, date, draw: true, rating });
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }

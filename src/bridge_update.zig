@@ -175,6 +175,17 @@ fn stopInstallTimer(self: *App) void {
     self.install_timer_running = false;
 }
 
+/// `studio.uiReady` {}: the page drew its first screen without an error. Only
+/// now is a waiting update helper told that this version works, and lets go
+/// of the old one; a page that never gets here is rolled back
+/// (updater/apply-*). Replies `{ok}`; false asks the page to try again.
+pub fn uiReady(context: *anyopaque, invocation: native_sdk.bridge.Invocation, output: []u8) anyerror![]const u8 {
+    _ = invocation;
+    const self: *App = @ptrCast(@alignCast(context));
+    const ok = install_apply.writeAck(self.io, &self.installer.note);
+    return std.fmt.bufPrint(output, "{{\"ok\":{}}}", .{ok}) catch error.HandlerFailed;
+}
+
 const StatusPayload = struct {
     probe: bool = false,
 };
@@ -189,7 +200,6 @@ const StatusPayload = struct {
 /// next to the app, once a session) has looked.
 pub fn updateStatus(context: *anyopaque, invocation: native_sdk.bridge.Invocation, output: []u8) anyerror![]const u8 {
     const self: *App = @ptrCast(@alignCast(context));
-    install_apply.writeAck(self.io, &self.installer.note);
     const snap = self.installer.snapshot();
     var probe = false;
     if (std.json.parseFromSlice(StatusPayload, self.allocator, invocation.request.payload, .{ .ignore_unknown_fields = true })) |parsed| {

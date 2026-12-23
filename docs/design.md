@@ -578,7 +578,8 @@ force; the table gives the light standard palette.
   does not make a row. Opening its row continues it — the same record,
   opponent, colour, clock and rating setting; *Look at it* in the row's
   menu opens it in the review instead, without touching the game on the
-  board. Finishing it fills in that record. An unfinished game is not
+  board. A rated game looked at this way is not rated any more, as with
+  *Review so far*. Finishing it fills in that record. An unfinished game is not
   rated, does not count in the week, and is not analysed in the background
   until it is finished. This was chosen over a confirmation sheet
   ("Replace the game in progress?"): saving costs the player nothing and

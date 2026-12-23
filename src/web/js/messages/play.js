@@ -25,6 +25,7 @@ export const PLAY = {
   "play.resignConfirm": m("确定认输？", "Resign this game?", "이 대국을 기권할까요?", "投了しますか？"),
   "play.hintAt": m("可以考虑 {0}", "Consider {0}", "{0} 자리를 생각해 보세요", "{0}を考えてみましょう"),
   "play.hintPass": m("这里停一手也可以。", "Passing is fine here.", "여기서는 패스해도 됩니다.", "ここはパスでかまいません。"),
+  "play.hintFailed": m("没有得到提示，请再试一次。", "No hint came back. Try again.", "힌트를 받지 못했습니다. 다시 시도해 보세요.", "ヒントを取得できませんでした。もう一度お試しください。"),
   "play.reviewSoFar": m("复盘到此", "Review so far", "여기까지 복기", "ここまで検討"),
   "play.save": m("保存到棋谱", "Save to library", "기보에 저장", "棋譜に保存"),
   "play.saveAgain": m("更新棋谱", "Update in library", "기보 업데이트", "棋譜を更新"),

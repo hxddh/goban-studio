@@ -130,6 +130,7 @@ function recordMeta(g) {
     opponent: g.opponent,
     rank: g.opponent === "ai" ? g.rank : null,
     impl: g.opponent === "ai" ? g.impl : null,
+    playStyle: g.playStyle === "classical" ? "classical" : undefined,
     undos: g.undos,
     hints: g.hints,
     reviewed: g.reviewed || undefined,

@@ -292,12 +292,32 @@ export function onOpenFiles(handler) {
  */
 export async function takeOpenFiles() {
   if (!hasNative()) return [];
+  const out = [];
   try {
-    const value = await invoke("studio.takeOpenFiles");
-    return normalizePaths(value && typeof value === "object" ? value.paths : value);
-  } catch (_) {
-    return [];
+    // A long queue comes in several replies (`more`), as much as fits in each.
+    for (let more = true; more; ) {
+      const value = await invoke("studio.takeOpenFiles");
+      out.push(...normalizePaths(value && typeof value === "object" ? value.paths : value));
+      more = value?.more === true;
+    }
+  } catch (_) {}
+  return out;
+}
+
+/**
+ * The first screen is drawn: a waiting update helper may keep this version
+ * (`studio.uiReady`). Until then it holds the old one, and puts it back when
+ * this never comes. Asked again a few times when the answer is not `ok`.
+ */
+export async function uiReady(tries = 3) {
+  if (!hasNative()) return false;
+  for (let i = 0; i < tries; i++) {
+    try {
+      if ((await invoke("studio.uiReady"))?.ok) return true;
+    } catch (_) {}
+    await new Promise((resolve) => setTimeout(resolve, 500));
   }
+  return false;
 }
 
 /**

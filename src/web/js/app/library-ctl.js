@@ -46,6 +46,7 @@ export function openRecord(id, { look = false } = {}) {
   if (!rec) return;
   // A game left unfinished continues where it stopped (play-ctl resumeRecord).
   if (Games.isUnfinished(rec) && !look) return resumeRecord(id);
+  if (look) unrateLooked(rec);
   try {
     const { game } = loadSGF(rec.sgf);
     // The same review as after a game: its stored analysis opens at once.
@@ -55,6 +56,23 @@ export function openRecord(id, { look = false } = {}) {
     console.error("SGF open failed", e);
     toast(t("library.importError"), "error");
   }
+}
+
+/**
+ * A rated game left unfinished and opened in the review is analysed before
+ * it is over: it is not rated any more, as with "Review so far" on the board
+ * (game-end.js reviewCurrentGame). Said once, when it happens.
+ */
+function unrateLooked(rec) {
+  if (!Games.isUnfinished(rec) || rec.opponent !== "ai" || rec.rated !== true) return;
+  Games.patchGame(rec.id, { reviewed: true, rated: false });
+  const g = state.game;
+  if (g?.recordId === rec.id) {
+    g.reviewed = true;
+    g.rated = false;
+    persistCurrent();
+  }
+  if (!(rec.undos || rec.hints)) toast(t("play.unratedNowReview"), "info", { key: "unrated" });
 }
 
 /** "Look at it": an unfinished game in the review, without continuing it. */

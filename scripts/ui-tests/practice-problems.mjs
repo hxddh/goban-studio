@@ -71,6 +71,23 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.close();
   });
 
+  await check("practice problems: a retired drill is never due and comes after the ones that are", async () => {
+    const page = await fresh();
+    await page.addInitScript(() => {
+      const drill = (id, more) => ({ id, gameId: "g", index: Number(id.slice(2)), size: 9, sgf: "(;GM[1]FF[4]SZ[9];B[ee];W[cc])", color: 1, best: { x: 2, y: 2 }, played: { x: 4, y: 4 }, loss: 3, at: 1000, tries: 1, ...more });
+      localStorage.setItem("goban9:settings.json", JSON.stringify({ v: 13, onboarded: true, lang: "en", experience: "player", playerRank: 5 }));
+      localStorage.setItem("goban9:profile.json", JSON.stringify({ v: 13, rating: {}, history: [], games: [], problems: {}, mistakes: [drill("g-1", { retired: true, due: 0, at: 9000 }), drill("g-2", { due: 0 })], lessons: {}, classics: {}, week: null, placement: { skipped: true, at: 1 }, days: {}, marks: {}, seed: "1f3a9c2e" }));
+    });
+    await page.goto(origin + "/");
+    await page.waitForFunction(() => window.__state?.ready);
+    assert(await page.evaluate(() => window.__state.profile.mistakes.some((m) => m.retired)), "the retired drill was read");
+    await page.keyboard.press("Control+3");
+    await page.click(".catalog-tabs button >> nth=1");
+    const rows = await page.locator(".mistakes-list .mistake-row").allInnerTexts();
+    assert(rows.length === 2 && /Due/.test(rows[0]) && !/Due/.test(rows[1]), JSON.stringify(rows));
+    await page.close();
+  });
+
   await check("practice problems: a problem first shown in White says White to play on its tile and board, and takes White's answer", async () => {
     const page = await fresh();
     // A player whose seed makes some of the life problems White to play (practice/transform.js firstTransform).

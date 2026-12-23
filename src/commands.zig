@@ -50,6 +50,7 @@ pub const sync_commands = [_]SyncCommand{
     // Release self-test and screenshot tour.
     .{ .name = "studio.selftest", .invoke = bridge_files.selftestConfig },
     // Updates.
+    .{ .name = "studio.uiReady", .invoke = bridge_update.uiReady },
     .{ .name = "studio.openReleasePage", .invoke = bridge_update.openReleasePage },
     .{ .name = "studio.updateStatus", .invoke = bridge_update.updateStatus },
     .{ .name = "studio.updateCancel", .invoke = bridge_update.updateCancel },

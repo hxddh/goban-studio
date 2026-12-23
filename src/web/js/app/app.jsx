@@ -372,6 +372,23 @@ function onPaste(e) {
   C.pasteSGF(text);
 }
 
+/**
+ * Tell the shell the interface came up, once the first screen has been drawn
+ * and none of it is an error card (host.js uiReady). A window in the
+ * background gets no animation frames, so a timer stands in for them.
+ */
+function announceReady() {
+  let asked = false;
+  const check = () => {
+    if (asked) return;
+    asked = true;
+    const root = document.getElementById("root");
+    if (state.ready && root?.firstElementChild && !root.querySelector(".error-page")) Host.uiReady();
+  };
+  requestAnimationFrame(() => requestAnimationFrame(check));
+  setTimeout(check, 1500);
+}
+
 export async function start() {
   // First, so nothing that goes wrong from here on is silent (feedback.jsx).
   installErrorHandlers();
@@ -393,6 +410,7 @@ export async function start() {
     </ErrorBoundary>,
     document.getElementById("root"),
   );
+  announceReady();
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("paste", onPaste);
   installKeys();
@@ -403,7 +421,8 @@ export async function start() {
   });
   setTimeout(() => setupChrome().catch(() => {}), 0);
   onDropFiles(importPaths);
-  onOpenFiles(importPaths);
+  // The event only says that files wait in the shell's queue (events.zig nudgeOpenFiles).
+  onOpenFiles(drainOpenFiles);
   C.onMenusChanged(installMenus);
   if (typeof Host.onMenuCommand === "function") Host.onMenuCommand(runCommand);
   setInterval(C.clockTick, 250);

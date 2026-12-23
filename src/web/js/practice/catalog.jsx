@@ -127,11 +127,11 @@ export function CatalogSections({ first = true } = {}) {
 function MistakesSection({ mistakes }) {
   if (!mistakes?.length) return null;
   const now = Date.now();
+  // A retired drill (answered well over months, model/memory.js) never comes due again.
+  const isDue = (m) => !m.retired && (m.due || 0) <= now;
   const ordered = [...mistakes]
     .sort((a, b) => {
-      const aDue = (a.due || 0) <= now ? 1 : 0;
-      const bDue = (b.due || 0) <= now ? 1 : 0;
-      if (aDue !== bDue) return bDue - aDue;
+      if (isDue(a) !== isDue(b)) return isDue(a) ? -1 : 1;
       return (b.at || 0) - (a.at || 0);
     })
     .slice(0, 6);
@@ -140,7 +140,7 @@ function MistakesSection({ mistakes }) {
       <h2 class="section-title">{t("practice.mistakes.title")}</h2>
       <ul class="group mistakes-list">
         {ordered.map((m) => {
-          const due = (m.due || 0) <= now;
+          const due = isDue(m);
           return (
             <li key={m.id}>
               <button type="button" class="group-row mistake-row" onClick={() => C.openMistakeDrill(m.id)}>

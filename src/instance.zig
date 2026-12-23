@@ -33,7 +33,8 @@ const request_suffix = ".txt";
 const temp_prefix = ".tmp-";
 /// Requests read in one poll, and paths taken from one request.
 pub const max_requests = 8;
-pub const max_paths = 16;
+/// As many files as one batch of the open dialog (files.zig max_open_batch).
+pub const max_paths = 256;
 const max_request_bytes = 64 * 1024;
 const max_path_bytes = 4096;
 /// How long a second launch waits for the running app to take its request.
