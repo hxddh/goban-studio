@@ -1,7 +1,7 @@
 /**
  * Practice: what Practice and Today show about progress (practice/progress.js,
- * practice/tile.jsx, practice/milestones.js) and the rules around a problem's
- * name — the tile marks, the path's merged rows, the rating trend, mastery,
+ * practice/milestones.js) and the rules around a problem's
+ * name — the states of a problem, the path's merged rows, the rating trend, mastery,
  * the difficulty bands, when a review comes back, this week's line, the
  * milestones kept and said once, the day's size, and a name that is not
  * shown before the problem is solved.
@@ -16,7 +16,7 @@ import * as PM from "../../src/web/js/model/player.js";
 const DAY = PM.DAY;
 const NOW = new Date(2026, 10, 11, 12).getTime();
 
-await test("practice progress: a tile's state — new, tried, solved (clean at first sight), due, mastered; due comes first", () => {
+await test("practice progress: a problem's state — new, tried, solved (clean at first sight), due, mastered; due comes first", () => {
   assert.equal(G.problemStatus(undefined, NOW), "new");
   assert.equal(G.problemStatus({ tries: 0 }, NOW), "new");
   let p = PM.recordProblem(PM.newProfile(), "a", { solved: false }, NOW - DAY / 2);
@@ -155,11 +155,10 @@ const A = await bundle([
   'export { PROBLEMS } from "./src/web/js/content/problems.js";',
   'export { setLang } from "./src/web/js/i18n.js";',
   'export * as M from "./src/web/js/practice/milestones.js";',
-  'export * as Tile from "./src/web/js/practice/tile.jsx";',
   'export * as Path from "./src/web/js/practice/path.jsx";',
   'export * as Today from "./src/web/js/app/today.jsx";',
 ]);
-const { C, state, M, Tile, Path, Today } = A;
+const { C, state, M, Path, Today } = A;
 
 function player(extra = {}) {
   A.setLang("en");
@@ -171,31 +170,6 @@ function player(extra = {}) {
   C.resetSession();
   M.resetMilestoneWatch();
 }
-
-await test("practice progress: a tile shows the board's own edges where the position touches them, and marks the stones the goal is about", () => {
-  // A corner problem: anchored top left, the board goes on to the right and below.
-  const corner = { diagram: ["x O .", "O O .", ". . ."], corner: "tl" };
-  const w = Tile.tileWindow(corner);
-  assert.equal(w.n, 6, "never a cramped window");
-  assert.deepEqual(w.edge, { l: true, t: true, r: false, b: false });
-  assert.deepEqual(w.stones.find((s) => s.key), { x: 0, y: 0, black: true, key: true });
-  assert.equal(w.stones.length, 4);
-  // Bottom right: the window keeps both edges.
-  const br = Tile.tileWindow({ diagram: [". . .", ". o X", ". X ."], corner: "br" });
-  assert.deepEqual(br.edge, { l: false, t: false, r: true, b: true });
-  assert.deepEqual(br.stones.find((s) => s.key), { x: 4, y: 4, black: false, key: true });
-  // In the middle of the board: no edge, the diagram centred.
-  const mid = Tile.tileWindow({ diagram: ["X o X"], at: [8, 9] });
-  assert.deepEqual(mid.edge, { l: false, t: false, r: false, b: false });
-  assert.deepEqual(mid.stones.map((s) => s.y), [2, 2, 2]);
-  assert.equal(Tile.tileWindow({ id: "x" }), null, "nothing before the problem's body is here");
-  // Every problem of the bank fits its window.
-  for (const d of PROBLEMS) {
-    const win = Tile.tileWindow(d);
-    assert.ok(win.stones.length > 0 && win.stones.every((s) => s.x >= 0 && s.y >= 0 && s.x < win.n && s.y < win.n), d.id);
-    assert.ok(win.stones.some((s) => s.key) || d.goal === "endgame", `${d.id}: its key stones`);
-  }
-});
 
 await test("practice progress: a problem's goal from its definition is the goal of its puzzle, for every problem", () => {
   A.setLang("en");
@@ -281,7 +255,6 @@ await test("practice progress: the path's rows — problems of one theme as one 
     assert.ok(r.title.includes(defs.length === 1 ? "1 problem" : `${defs.length} problems`), r.title);
     assert.equal(r.why, { new: "New at your level", stretch: "A step up" }[r.role], r.role);
     assert.match(r.more, /^Level \d(–\d)?$/);
-    assert.equal(r.diagrams.length, defs.length);
     // The theme's own name is the row's label ("Cutting"); a problem named by a
     // part of it ("Cut") is in the row only if it appears outside that label.
     const unlabelled = r.title.replace(C.themeName(defs[0].theme), "");

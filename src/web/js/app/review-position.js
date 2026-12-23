@@ -155,7 +155,7 @@ export function currentEval() {
   if (!r) return null;
   if (r.live && r.live.nodeId === r.game.current.id) return r.live;
   const i = reviewIndex();
-  return i >= 0 ? r.points[i] : null;
+  return i >= 0 ? r.points[i] || r.leads?.[i] || null : null;
 }
 
 export function toggleOwnership() {

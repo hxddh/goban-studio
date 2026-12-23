@@ -135,6 +135,20 @@ export default async function ({ test, assert, root }) {
     await settle();
   });
 
+  await test("play races: a hint that brings nothing back says so and costs the game nothing", async () => {
+    const g = liveGame(4, { opponent: "ai", humanColor: BLACK });
+    g.rated = true;
+    state.toasts = [];
+    const hinted = Play.askHint();
+    await until(() => hintReq(), 2000, "the hint's search");
+    A.Engine.sched.cancelOwner(g.owner);
+    await hinted;
+    assert.equal(g.hints, 0);
+    assert.equal(g.rated, true);
+    assert.ok(state.toasts.some((x) => x.message === A.t("play.hintFailed")), JSON.stringify(state.toasts));
+    await settle();
+  });
+
   await test("play races: the engine's searches are for the position asked about, not the one on the board when they run", async () => {
     const game = new Game({ size: 9 });
     for (const p of [[2, 2], [6, 6], [2, 6], [6, 2]]) game.play(...p);

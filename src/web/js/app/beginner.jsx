@@ -11,6 +11,7 @@ import { ataris } from "./insight.js";
 import { bridgeAfter } from "../model/plan.js";
 import { Board, Button, Stone } from "./parts.jsx";
 import { Toolbar } from "./chrome.jsx";
+import { StageBoard, lessonBoard } from "./stage.jsx";
 
 /* ------------------------------------------------------ lesson complete */
 
@@ -32,14 +33,14 @@ export function LessonDone({ L }) {
   );
   return (
     <>
-      <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} title={C.tx(L.lesson.title)} />
-      <div class="page center-page">
-        <section class="card celebrate" data-bridge={bridge || undefined}>
+      <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} />
+      <div class="page">
+        <section class="hero celebrate" data-bridge={bridge || undefined}>
           <span class="eyebrow">{C.tx(L.unit.title)}</span>
           <h1>{t("practice.lessonDone")}</h1>
           <p class="muted">{C.tx(L.lesson.title)}</p>
           {bridge && <p class="bridge-lead">{t(bridge === "capture" ? "capture.invite" : "firstGame.invite")}</p>}
-          <div class="actions center wrap">
+          <div class="actions wrap">
             {bridge === "capture" && (
               <Button kind="primary" onClick={() => C.startCapture({ from: L.lesson.id })}>
                 {t("capture.play")}
@@ -57,6 +58,7 @@ export function LessonDone({ L }) {
           </div>
         </section>
       </div>
+      <StageBoard model={lessonBoard(L.lesson)} label={C.tx(L.lesson.title)} />
     </>
   );
 }
@@ -74,14 +76,14 @@ function SessionLessonDone({ L }) {
   const at = C.sessionPlace();
   return (
     <>
-      <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} title={C.tx(L.lesson.title)} sub={at ? t("practice.session.of", [at.n, at.total]) : ""} />
-      <div class="page center-page">
-        <section class="card celebrate" data-bridge={bridge || undefined}>
+      <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} sub={at ? t("practice.session.of", [at.n, at.total]) : ""} />
+      <div class="page">
+        <section class="hero celebrate" data-bridge={bridge || undefined}>
           <span class="eyebrow">{C.tx(L.unit.title)}</span>
           <h1>{t("practice.lessonDone")}</h1>
           <p class="muted">{C.tx(L.lesson.title)}</p>
           {bridge && <p class="bridge-lead">{t(bridge === "capture" ? "capture.invite" : "firstGame.invite")}</p>}
-          <div class="actions center wrap">
+          <div class="actions wrap">
             <Button kind="primary" onClick={C.continuePath}>
               {continueLabel(next)}
             </Button>
@@ -91,6 +93,7 @@ function SessionLessonDone({ L }) {
           </div>
         </section>
       </div>
+      <StageBoard model={lessonBoard(L.lesson)} label={C.tx(L.lesson.title)} />
     </>
   );
 }
@@ -132,7 +135,7 @@ export function CaptureView() {
   const at = C.sessionPlace();
   return (
     <>
-      <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} title={title} sub={at ? t("practice.session.of", [at.n, at.total]) : `${game.size} × ${game.size}`} />
+      <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} sub={at ? t("practice.session.of", [at.n, at.total]) : `${game.size} × ${game.size}`} />
       <div class={`workspace capture ${over ? "is-over" : ""}`}>
         <section class="stage" aria-label={title}>
           <Board model={model} onPlay={C.capturePlay} onHover={(v) => (v ? C.captureCanPlay(v.x, v.y) : true)} />
@@ -142,7 +145,7 @@ export function CaptureView() {
             <h1>{title}</h1>
           </div>
           <p class="goal">
-            <Stone color={K.human} size={14} /> {t("capture.goal")}
+            <Stone color={K.human} size={16} /> {t("capture.goal")}
           </p>
           <section class="players" aria-label={t("play.players")}>
             <CapturePlayer K={K} color={BLACK} />
@@ -159,7 +162,7 @@ export function CaptureView() {
                 <span class="eyebrow">{title}</span>
                 <strong class="result-big">{C.captureResultLine(K)}</strong>
                 {daily ? (
-                  <div class="actions center wrap">
+                  <div class="actions wrap">
                     {/* Today's session: on to its next item after a win; after a loss, again first. */}
                     {won && (
                       <Button kind="primary" onClick={C.continuePath}>
@@ -176,7 +179,7 @@ export function CaptureView() {
                     )}
                   </div>
                 ) : (
-                <div class="actions center wrap">
+                <div class="actions wrap">
                   {/* One primary, first: move on after a win, try again after a loss. */}
                   {won && next && (
                     <Button kind="primary" onClick={() => C.openLesson(next.lesson.id)}>
@@ -207,7 +210,7 @@ function CapturePlayer({ K, color }) {
   const mine = color === K.human;
   return (
     <div class={`player ${active ? "active" : ""}`}>
-      <Stone color={color} size={22} />
+      <Stone color={color} size={36} />
       <div class="player-name">
         <strong>{mine ? t("play.you") : t("capture.computer")}</strong>
       </div>

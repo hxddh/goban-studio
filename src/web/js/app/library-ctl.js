@@ -46,6 +46,7 @@ export function openRecord(id, { look = false } = {}) {
   if (!rec) return;
   // A game left unfinished continues where it stopped (play-ctl resumeRecord).
   if (Games.isUnfinished(rec) && !look) return resumeRecord(id);
+  if (look) unrateLooked(rec);
   try {
     const { game } = loadSGF(rec.sgf);
     // The same review as after a game: its stored analysis opens at once.
@@ -55,6 +56,23 @@ export function openRecord(id, { look = false } = {}) {
     console.error("SGF open failed", e);
     toast(t("library.importError"), "error");
   }
+}
+
+/**
+ * A rated game left unfinished and opened in the review is analysed before
+ * it is over: it is not rated any more, as with "Review so far" on the board
+ * (game-end.js reviewCurrentGame). Said once, when it happens.
+ */
+function unrateLooked(rec) {
+  if (!Games.isUnfinished(rec) || rec.opponent !== "ai" || rec.rated !== true) return;
+  Games.patchGame(rec.id, { reviewed: true, rated: false });
+  const g = state.game;
+  if (g?.recordId === rec.id) {
+    g.reviewed = true;
+    g.rated = false;
+    persistCurrent();
+  }
+  if (!(rec.undos || rec.hints)) toast(t("play.unratedNowReview"), "info", { key: "unrated" });
 }
 
 /** "Look at it": an unfinished game in the review, without continuing it. */
@@ -95,21 +113,20 @@ export function clearUnfinished() {
 }
 
 /**
- * A classic's face (data/games.js classicFace: the corner of a key moment,
- * not the crowded final position) as { thumb, size, crop }, once the
- * classics are here; read once each.
+ * A classic's position for the board beside the list (data/games.js
+ * classicFace), once the classics are here; read once each.
  */
-const classicThumbs = new Map();
-export function classicThumb(id) {
-  if (classicThumbs.has(id)) return classicThumbs.get(id);
+const faces = new Map();
+export function classicFace(id) {
+  if (faces.has(id)) return faces.get(id);
   if (!loaded("classics")) return null;
   const c = CLASSICS.find((g) => g.id === id);
-  let thumb = null;
+  let face = null;
   try {
-    if (c?.sgf) thumb = Games.classicFace(loadSGF(c.sgf).game, c.moments);
+    if (c?.sgf) face = Games.classicFace(loadSGF(c.sgf).game, c.moments);
   } catch (_) {}
-  classicThumbs.set(id, thumb);
-  return thumb;
+  faces.set(id, face);
+  return face;
 }
 
 export function openClassic(id) {

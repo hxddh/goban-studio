@@ -9,7 +9,10 @@ with KataGo.
 
 ## What you can do
 
-The app has four places and opens on the first.
+The app has four places and opens on the first. A board stands in the
+same place, at the same size, in all of them, with one column of text
+beside it: what is on the board is the game, the problem or the record the
+text is about.
 
 - **Today** (⌘1) — the game in progress or a suggested game behind one
   button, today's practice, and your progress: your level with its
@@ -30,7 +33,7 @@ The app has four places and opens on the first.
   and says so. A beginner is offered 9×9, then 13×13, then 19×19.
 - **The review** — when a game ends, the same board transitions smoothly
   into its review (reusing KataGo evaluations cached during play): the
-  result, a win-rate and score-lead balance chart with phase bands, live
+  result, a win-rate and score-lead balance chart with its moments numbered, live
   analysis where hovering any candidate previews its principal variation
   on the board, up to three key moments with their explained lines, the
   game in three phases (with KataGo), comments, marks and a variation
@@ -43,12 +46,12 @@ The app has four places and opens on the first.
   that are due, this week's focus, one stretch problem, new problems at
   your level; 3, 5 or 10 items), and beneath it a quiet switch between the
   course (23 units, 104 lessons, 377 steps) and the 543 problems by topic,
-  classic shape and your own game mistakes, shown as positions with their
-  status. A problem's name appears once you solve it. Reviews are spaced
+  classic shape and your own game mistakes, as numbers that show their
+  status; the one you point at is on the board. A problem's name appears once you solve it. Reviews are spaced
   by a memory model and come back turned, mirrored or in the other colour.
   Difficulty is Level 1–5.
 - **Library** (⌘4) — your games (the one in progress and unfinished ones
-  in their own group), 20 classics with their final positions and at least three key moments each, openings and joseki, and a free board. Import SGF from a
+  in their own group), 20 classics with KataGo's score after every move and at least three key moments each, openings and joseki, and a free board. Import SGF from a
   file, several files, a collection or the clipboard; export SGF or an
   image.
 - **Settings** (⌘, / Ctrl+,) — four panes: General, Board, Playing, Data
@@ -290,8 +293,8 @@ three packages on the CPUs they ship for, and only then creates the tag
 and the GitHub release:
 
 ```bash
-gh workflow run release.yml --ref main -f tag=v19.0.0
-gh workflow run release.yml -f tag=v19.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
+gh workflow run release.yml --ref main -f tag=v20.0.0
+gh workflow run release.yml -f tag=v20.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
 ```
 
 The tag must be `v` + the version in `package.json`, its notes must exist

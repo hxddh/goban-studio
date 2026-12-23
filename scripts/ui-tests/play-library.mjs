@@ -40,7 +40,7 @@ export default async function ({ check, assert, fresh, clickPoint, origin }) {
     const page = await fresh();
     await page.addInitScript(seed, files);
     await page.goto(origin + "/");
-    await page.waitForSelector(".sidebar");
+    await page.waitForSelector(".topnav");
     await page.keyboard.press("Control+4");
     await page.waitForSelector(".library-home");
     return page;
@@ -64,7 +64,7 @@ export default async function ({ check, assert, fresh, clickPoint, origin }) {
     assert((await page.textContent(".unfinished-group .slot-title")).trim() === "Unfinished", "the group is named");
     assert((await page.locator(".unfinished-group .game-item").count()) === 3, "three shown at first");
     assert((await titles(page)).join("|") === "Game 1|Game 2", "finished games are their own list: " + (await titles(page)).join("|"));
-    assert((await page.locator(".unfinished-group .row-continue").count()) === 3 && (await page.textContent(".unfinished-group .row-continue")).trim() === "Continue", "each row says Continue");
+    assert((await page.locator(".unfinished-group .row-action").count()) === 3 && (await page.textContent(".unfinished-group .row-action")).trim() === "Continue", "each row says Continue");
     await page.click(".show-unfinished");
     await page.waitForFunction(() => document.querySelectorAll(".unfinished-group .game-item").length === 5);
     // A game in progress on the board first, to see that looking leaves it alone.
@@ -168,17 +168,13 @@ export default async function ({ check, assert, fresh, clickPoint, origin }) {
     await page.close();
   });
 
-  await check("play library: ⌘V and the Import menu paste an SGF; text that is not a record says so", async () => {
+  await check("play library: ⌘V and Paste SGF paste an SGF; text that is not a record says so", async () => {
     const page = await open(library({ finished: 1 }));
     await page.waitForSelector(".game-item");
-    // The Import menu.
-    await page.click(".toolbar .menu-wrap .icon-btn");
-    await page.waitForSelector(".menu [role=menuitem]");
-    assert(JSON.stringify(await menuItems(page)) === JSON.stringify(["Choose files…", "Paste SGF"]), (await menuItems(page)).join(" | "));
     // Paste SGF reads the clipboard.
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.evaluate((text) => navigator.clipboard.writeText(text), GAME(7));
-    await page.click(".menu [role=menuitem] >> nth=1");
+    await page.click(".library-home .paste-sgf");
     await page.waitForSelector(".review-layer");
     assert(await page.evaluate(() => window.__state.review.source === "record" && window.__state.review.game.playerBlack === "Black 7"), "the pasted record opens in the review");
     await page.keyboard.press("Escape");
@@ -227,7 +223,7 @@ export default async function ({ check, assert, fresh, clickPoint, origin }) {
     await page.waitForFunction(() => document.querySelectorAll(".library-home .game-item").length === 1);
     await page.waitForFunction(() => Object.keys(localStorage).filter((k) => k.startsWith("goban9:games/")).length === 1, null, { timeout: 3000 });
     await page.reload();
-    await page.waitForSelector(".sidebar");
+    await page.waitForSelector(".topnav");
     await page.keyboard.press("Control+4");
     await page.waitForSelector(".library-home .game-item");
     assert((await page.locator(".library-home .game-item").count()) === 1, "the undo holds after a reload");
@@ -301,15 +297,16 @@ export default async function ({ check, assert, fresh, clickPoint, origin }) {
     await page.close();
   });
 
-  await check("play library: the explorer has its own section, and its rows say nothing that is noise — no \"0 visits\", no loss within half a point", async () => {
+  await check("play library: the openings are a list of their own, and its rows say nothing that is noise — no \"0 visits\", no loss within half a point", async () => {
     for (const locale of ["en-US", "zh-CN"]) {
       const page = await fresh(locale);
       await page.addInitScript(seed, { "settings.json": { v: 13, lang: locale === "zh-CN" ? "zh" : "en", onboarded: true, playerRank: 12 } });
       await page.goto(origin + "/");
-      await page.waitForSelector(".sidebar");
+      await page.waitForSelector(".topnav");
       await page.keyboard.press("Control+4");
+      await page.click("[data-tab=openings]");
       await page.waitForSelector(".home-explorer");
-      assert((await page.textContent(".home-explorer .section-title")).trim().length > 0 && (await page.textContent(".home-explorer .section-note")).trim().length > 10, "the section has a title and a line saying what it is");
+      assert((await page.textContent(".library-home h1")).trim().length > 0 && (await page.textContent(".home-explorer > p")).trim().length > 10, "the list has a title and a line saying what it is");
       await page.click('.home-explorer [data-explorer="whole"]');
       await page.waitForSelector(".explorer-row");
       const check1 = async (where) => {

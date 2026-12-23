@@ -190,3 +190,29 @@ await test("play review: a key moment with a story opens on the story's first fi
   R.storyStep(-1);
   assert.equal(r.variation.moves.length, 4, "← steps back");
 });
+
+await test("play review: a second first move tried replaces the first; neither reaches the saved record", async () => {
+  const { R, state, Lib, P, PM } = await loadControllers();
+  state.settings = { ...P.DEFAULT_SETTINGS, liveAnalysis: false };
+  state.profile = PM.newProfile();
+  const base = v5Review({ losses: { 25: 8 } });
+  const rec = Lib.saveGame(base.game, { name: "two tries", opponent: "ai", humanColor: BLACK });
+  R.openReview(base.game, { source: "record", recordId: rec.id, humanColor: BLACK, points: base.points, startAt: base.game.mainLine().length - 1 });
+  const r = state.review;
+  const from = r.game.current;
+  const free = [];
+  for (let y = 0; y < r.game.size; y++) for (let x = 0; x < r.game.size; x++) if (r.game.canPlay(x, y).ok) free.push([x, y]);
+  R.reviewPlay(...free[0]);
+  const first = r.draft.head;
+  R.reviewStep(-1);
+  assert.ok(r.draft, "stepping back stays in the draft");
+  R.reviewPlay(...free[1]);
+  assert.notEqual(r.draft.head, first);
+  assert.deepEqual(from.children, [r.draft.head], "one line is tried at a time");
+  R.setComment("a note while trying");
+  R.saveEdits();
+  R.dropReview();
+  assert.equal(from.children.length, 0);
+  assert.equal(Lib.getGame(rec.id).sgf.match(/\(/g).length, 1, "the record has no variation");
+  Lib.deleteGame(rec.id);
+});

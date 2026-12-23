@@ -400,6 +400,9 @@ await test("play edits: counting a finished game again replaces its result and i
   // Once another game on that board is rated, this one's step can no longer be replaced.
   C.changeProfile((q) => PM.recordGame(q, { id: "later", at: mine.at + 1000, size: 9, won: true, result: "B+R", moves: 30, color: BLACK, handicap: 0, opponent: rec.rateBase.opponent }));
   assert.equal(C.canRecount(), false);
+  // Nor once the profile has forgotten the game (it keeps the last 30): it would be rated a second time.
+  C.changeProfile((q) => ({ ...q, games: q.games.filter((x) => x.id !== id) }));
+  assert.equal(C.canRecount(), false);
   C.dropReview();
 });
 

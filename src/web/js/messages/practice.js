@@ -7,10 +7,10 @@
 import { m } from "./m.js";
 
 export const PRACTICE = {
-  "today.morning": m("早上好", "Good morning", "좋은 아침입니다", "おはようございます"),
-  "today.afternoon": m("下午好", "Good afternoon", "안녕하세요", "こんにちは"),
-  "today.evening": m("晚上好", "Good evening", "좋은 저녁 되세요", "こんばんは"),
-  "today.night": m("夜深了", "Late night", "늦은 밤이네요", "夜更けですね"),
+  // Today's heading for the game in progress: {0} the number of the move to come.
+  "today.moveYours": m("第 {0} 手，轮到你。", "Move {0}. Your turn.", "{0}수째, 내 차례입니다.", "{0}手目、あなたの番です。"),
+  "today.moveTheirs": m("第 {0} 手，轮到对手。", "Move {0}. Your opponent’s turn.", "{0}수째, 상대 차례입니다.", "{0}手目、相手の番です。"),
+  "today.moveOf": m("第 {0} 手，轮到{1}方。", "Move {0}. {1} to play.", "{0}수째, {1} 차례입니다.", "{0}手目、{1}番です。"),
   "today.practice": m("今天的练习", "Today's practice", "오늘의 연습", "今日の練習"),
   "today.next": m("下一项", "Next", "다음", "次"),
   "today.week": m("本周", "This week", "이번 주", "今週"),
@@ -19,7 +19,6 @@ export const PRACTICE = {
   "today.goalTodo.one": m("今天有 {0} 项练习", "{0} thing to practise today", "오늘 연습할 것 {0}개", "今日の練習は {0} 項目"),
   "today.goalDone": m("今天的练习完成了。", "Today's practice is done.", "오늘의 연습을 마쳤습니다.", "今日の練習は終わりました。"),
   "today.weekNone": m("这周还没有下棋或做题。", "No games or problems yet this week.", "이번 주에는 아직 대국이나 문제가 없습니다.", "今週はまだ対局も問題もありません。"),
-  "today.recent": m("最近的对局", "Recent games", "최근 대국", "最近の対局"),
   "today.weekOne": m("{0}。", "{0}.", "{0}.", "{0}。"),
   // Today's week line, one count at a time (each with its plural form).
   "today.week.games": m("下了 {0} 盘棋", "{0} games played", "대국 {0}판", "対局 {0} 局"),
@@ -43,7 +42,6 @@ export const PRACTICE = {
   "practice.path.firstGame": m("你的第一盘棋", "Your first game", "첫 대국", "はじめての対局"),
   "practice.path.start": m("开始", "Start", "시작", "始める"),
   "practice.path.resume": m("继续", "Continue", "계속", "続ける"),
-  "practice.path.done": m("已完成", "Done", "완료", "完了"),
   "practice.path.doneToday": m("今天的都做完了", "Done for today", "오늘은 여기까지", "今日はここまで"),
   "practice.path.doneLine": m("明天会有新的复习和题目。", "Tomorrow brings new reviews and problems.", "내일 새 복습과 문제가 기다립니다.", "明日はまた新しい復習と問題があります。"),
   // Today's session, one item after another.

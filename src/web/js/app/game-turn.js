@@ -548,9 +548,14 @@ export async function askHint() {
   if (state.game !== g || gen !== g.gen) return;
   g.thinking = false;
   if (g.game.current !== node) return update();
+  // No answer is no hint: it costs the game nothing.
+  if (!h) {
+    toast(t("play.hintFailed"), "warn");
+    return update();
+  }
   noteAssisted(g);
   g.hints++;
-  if (h && !h.pass) {
+  if (!h.pass) {
     g.hint = { x: h.x, y: h.y, reason: hintReason(node.board.signMap, g.game.turn, h) };
     announce(hintText(coordLabel(h.x, h.y, g.game.size), g.hint.reason));
   } else toast(t("play.hintPass"));

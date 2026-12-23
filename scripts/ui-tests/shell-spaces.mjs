@@ -32,18 +32,18 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, brow
   await check("shell spaces: four spaces in the sidebar; Today leads with one hero, Play is the board, Practice has the path and the catalog, the Library the games", async () => {
     const page = await fresh();
     await onboard(page, 1);
-    const items = await page.locator(".sidebar .sb-list .sb-item").allInnerTexts();
+    const items = await page.locator(".topnav .nav-list .nav-item").allInnerTexts();
     assert(JSON.stringify(items.map((s) => s.trim())) === JSON.stringify(["Today", "Play", "Practice", "Library"]), `sidebar: ${items.join(", ")}`);
-    assert((await page.locator(".sidebar .sb-foot .sb-item").innerText()).trim() === "Settings", "Settings below");
+    assert((await page.locator(".topnav .nav-foot > .nav-item:not(.status-chip)").innerText()).trim() === "Settings", "Settings below");
     // The first game ("I know the rules", started from Today's hero) is on the board; Play again stays on it.
     assert(await page.evaluate(() => window.__state.space === "play" && window.__state.play.view === "game"), "the first game is on the board");
-    await page.click(".sidebar .sb-item >> nth=1");
+    await page.click(".topnav .nav-item >> nth=1");
     assert(await page.evaluate(() => window.__state.space === "play" && window.__state.play.view === "game"), "Play again: the board");
     // Today: the suggested game before any move, one primary.
     await page.keyboard.press("Control+1");
     await page.waitForSelector(".today .hero");
     assert((await page.locator(".btn.primary:visible").count()) === 1, "one primary action on Today");
-    assert((await page.textContent(".today .hero")).includes("Suggested game"), "the suggested game before any move");
+    assert((await page.locator(".today .hero[data-hero=suggested]").count()) === 1, "the suggested game before any move");
     // A move makes it a game in progress: Today offers to continue it.
     await page.keyboard.press("Control+2");
     await page.waitForFunction(() => window.__state.play.view === "game" && window.__board?.geom?.cell > 20);
@@ -51,7 +51,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, brow
     await page.waitForFunction(() => window.__state.game.game.moveNumber >= 1);
     await page.keyboard.press("Control+1");
     await page.waitForSelector(".today .hero");
-    assert((await page.textContent(".today .hero")).includes("Game in progress"), "the game in progress leads Today");
+    assert(/^Move \d+\. (Your|Your opponent’s) turn\.$/.test((await page.innerText(".today .hero[data-hero=continue] h1")).trim()), "the game in progress leads Today");
     await page.click(".today .hero .btn.primary");
     await page.waitForFunction(() => window.__state.space === "play" && window.__state.play.view === "game");
     // Practice: the path, one primary (start it), then the course and the problems on the same page.
@@ -64,9 +64,13 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, brow
     assert((await page.locator(".practice-home .topic-row").count()) === 8, "the problem topics are on the Problems tab");
     // The Library: your games, the classics, the explorer, Import SGF.
     await page.keyboard.press("Control+4");
-    await page.waitForSelector(".library-home .collection-row");
+    await page.waitForSelector(".library-home");
+    assert(JSON.stringify(await page.locator(".library-home .word-tabs button").allInnerTexts()) === JSON.stringify(["My games", "Classic games", "Openings and joseki"]), "three lists, by name");
+    await page.click("[data-tab=classics]");
+    assert((await page.locator(".library-home .home-classics .collection-row").count()) >= 20, "all the classics");
+    assert(await page.evaluate(() => window.__board.model.board.flat().filter(Boolean).length > 10 && !!document.querySelector(".collection-row.shown")), "one of them is on the board");
+    await page.click("[data-tab=openings]");
     assert((await page.locator(".library-home .home-explorer [data-explorer]").count()) === 2, "the explorer's rows: the whole board and the corner");
-    assert(await page.evaluate(() => !!(document.querySelector(".home-explorer").compareDocumentPosition(document.querySelector(".home-classics")) & Node.DOCUMENT_POSITION_FOLLOWING)), "the explorer has its own section, before the classics");
     assert((await page.locator(".btn.primary:visible").count()) === 0, "no primary in the Library");
     assert(page.errors.length === 0, page.errors.join("; "));
     await page.close();
@@ -78,7 +82,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, brow
     await clickPoint(page, 4, 4);
     await page.waitForFunction(() => window.__state.game.game.moveNumber >= 1);
     await page.keyboard.press("Control+3");
-    await page.click(".practice-path .btn.primary");
+    await page.click(".practice-home .btn.primary");
     await page.waitForSelector(".steps");
     await page.waitForFunction(() => !!localStorage.getItem("goban9:current.json"), null, { timeout: 3000 });
     const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("goban9:")).sort());
@@ -89,7 +93,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, brow
     await page.waitForSelector(".today .hero");
     const s = await page.evaluate(() => ({ space: window.__state.space, view: window.__state.play.view, moves: window.__state.game.game.moveNumber, sheet: window.__state.sheet, onboarded: window.__state.settings.onboarded }));
     assert(s.space === "today" && s.view === "game" && s.moves >= 1 && !s.sheet && s.onboarded, JSON.stringify(s));
-    assert((await page.textContent(".today .hero")).includes("Game in progress"), "the game is offered again");
+    assert((await page.locator(".today .hero[data-hero=continue]").count()) === 1, "the game is offered again");
     await page.keyboard.press("Control+2");
     await page.waitForSelector("canvas.board");
     assert(page.errors.length === 0, page.errors.join("; "));

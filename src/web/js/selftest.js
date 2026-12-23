@@ -24,7 +24,7 @@
  *                         status 0: local-file.js)
  *   languages             each language's strings are read from the package
  *                         (content/strings-<id>.json) and, chosen as in
- *                         Settings, the sidebar shows that language at once
+ *                         Settings, the places show that language at once
  *   userPath              a player's first minutes walked with the app's own
  *                         controller, each step read back from the page:
  *                         a language change, a lesson, a problem, a classic,
@@ -223,7 +223,7 @@ async function localFileChecks(checks, report) {
  * The languages as the packaged app reads them: the raw file for each
  * (status, type and its first characters, so a fallback page or an error
  * shows in the report), the strings loaded, and a change made as Settings
- * makes it, read back from the sidebar. The language it started in is put back.
+ * makes it, read back from the names of the places. The language it started in is put back.
  */
 async function languageChecks(checks, report) {
   const I18n = await import("./i18n.js");
@@ -245,8 +245,8 @@ async function languageChecks(checks, report) {
     Ctl.setSetting("lang", id);
     await sleep(400);
     const want = I18n.t("nav.today");
-    one.sidebar = (document.querySelector("nav")?.textContent || "").replace(/\s+/g, " ").slice(0, 60);
-    one.shown = I18n.currentLang() === id && want !== "Today" && one.sidebar.includes(want);
+    one.places = (document.querySelector("nav")?.textContent || "").replace(/\s+/g, " ").slice(0, 60);
+    one.shown = I18n.currentLang() === id && want !== "Today" && one.places.includes(want);
     ok = ok && one.loaded === true && one.shown;
     out[id] = one;
   }

@@ -30,7 +30,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
       const text = document.body.innerText;
       const set = new Set(keys);
       const raw = [...new Set(text.match(/\b[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+){1,3}\b/g) || [])].filter((s) => set.has(s));
-      const clipped = [...document.querySelectorAll(".btn, .sb-item, .chip, .segmented button, .settings-tab")]
+      const clipped = [...document.querySelectorAll(".btn, .nav-item, .chip, .segmented button, .settings-tab")]
         .filter((el) => el.offsetParent !== null && el.scrollWidth > el.clientWidth + 1)
         .map((el) => el.textContent.trim());
       const visible = (el) => el.offsetParent !== null && el.getBoundingClientRect().width > 0;
@@ -70,7 +70,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
       // The Library, the explorer in both modes, a classic in review.
       await page.keyboard.press("Control+4");
       await inspect(page, "the Library");
-      await page.waitForSelector(".collection-row[data-explorer]");
+      await page.click("[data-tab=openings]");
       await page.click('.collection-row[data-explorer="whole"]');
       await page.waitForSelector(".explorer-panel");
       await inspect(page, "explorer (whole board)");
@@ -78,6 +78,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
       await page.waitForFunction(() => window.__state.explorer?.mode === "corner");
       await inspect(page, "explorer (corner)");
       await page.keyboard.press("Escape");
+      await page.click("[data-tab=classics]");
       await page.click(".home-classics .collection-row >> nth=0");
       await page.waitForSelector(".review-layer .chart");
       const rtabs = await page.locator(".review-tabs button").count();
@@ -113,6 +114,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
       }
       await page.keyboard.press("Escape");
       await page.keyboard.press("Control+4");
+      await page.click("[data-tab=mine]");
       await page.waitForSelector(".library-home .game-row");
       await page.click(".library-home .menu-wrap > button >> nth=0");
       await inspect(page, "history row menu");

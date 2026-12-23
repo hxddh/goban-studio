@@ -196,8 +196,15 @@ const counted = (result) => !!result && (/^draw$/i.test(result) || result === "0
 /**
  * "Count again" is offered for a game of your own that ended by counting.
  * A rated game only while its rating step can be replaced: nothing on that
- * board size was rated after it (model/rerate.js canRerate).
+ * board size was rated after it (model/rerate.js canRerate). A rated game
+ * the profile no longer lists (it keeps the last MAX_GAMES) cannot be taken
+ * back either: counting it again would rate it a second time.
  */
+function ratedAndForgotten(rec, result) {
+  if (rec.undos || rec.hints) return false;
+  return !!rec.rating || (!!rec.rateBase?.eligible && !/^(draw|0)$/i.test(result));
+}
+
 export function canRecount(r = state.review) {
   if (!r || r.meta.classic || r.meta.free || !ownGame(r)) return false;
   if (!counted(r.game.mainLine().at(-1).result)) return false;
@@ -206,7 +213,7 @@ export function canRecount(r = state.review) {
   if (!rec) return false;
   if (rec.opponent !== "ai") return true;
   const known = state.profile.games.some((g) => g.id === String(id));
-  return !known || canRerate(state.profile, id, rec.rateBase || null);
+  return known ? canRerate(state.profile, id, rec.rateBase || null) : !ratedAndForgotten(rec, r.game.mainLine().at(-1).result);
 }
 
 /** Open the count of the finished game again: KataGo marks the dead stones, the player corrects them. */

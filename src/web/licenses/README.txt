@@ -6,6 +6,8 @@ Goban-Studio-MIT.txt. The application also redistributes the following
 components; their licence texts sit beside this file.
 
   @sabaki/go-board 1.4.3 — MIT — sabaki-go-board-MIT.txt
+  Goban Serif, the heading fonts (cut from Source Serif 4 and Noto Serif
+    SC, JP and KR) — SIL Open Font License 1.1 — Goban-Serif-OFL.txt
   Preact 10.29.8 — MIT — Preact-MIT.txt
   Moka v2.1 9×9 network and player — MIT — Moka-MIT.txt
   KataGo 1.18.1 (the engine) — MIT — KataGo-MIT.txt

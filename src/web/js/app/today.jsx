@@ -1,11 +1,12 @@
 /**
- * Today: the one screen to start from. One hero — the game in progress, or
- * the suggested game — carries the only primary button; below it one row
- * for today's practice (or the placement quiz first), showing the next
- * problem's board when that is what comes next; then your progress,
- * kept calm: the level with its line over the last games, what is
- * mastered, the last four weeks as dots (days, never a streak) and the
- * newest milestones; then this week in one line and your last games.
+ * Today: the one screen to start from. The board shows the game in
+ * progress, or an empty one waiting for the suggested game, and the
+ * heading says what it waits for, with the page's one primary button.
+ * At the foot, level with the foot of the board: today's practice (or the
+ * placement quiz first) as one row with a dot for each thing in it, and
+ * the level with its line over the last games. The rest of your progress
+ * — what is mastered, the last four weeks as dots (days, never a streak),
+ * the newest milestones, this week in one line — is one click away.
  * Whatever has nothing to show is left out — a new player sees no empty
  * chart and no "0".
  */
@@ -15,24 +16,18 @@ import { PLACEMENT } from "../model/profile.js";
 import { masteryByTheme } from "../model/review.js";
 import { practiceDays, ratingHistory } from "../model/level.js";
 import { GRADES, PROBLEMS } from "../content.js";
-import { t, textLang, tn } from "../i18n.js";
-import { state } from "./store.js";
+import { t, tn } from "../i18n.js";
+import { state, update } from "./store.js";
 import * as C from "./controller.js";
-import { DiagramThumb, Icon, Thumb } from "./parts.jsx";
-import { Toolbar } from "./chrome.jsx";
-import { estimateLabel } from "./estimate-label.js";
-import { ContinueHero, SuggestedHero, gameInProgress } from "../play/home.jsx";
-import { outcome, recordTitle } from "../play/library.jsx";
+import { Dots, Icon } from "./parts.jsx";
+import { estimateLabel, rankText } from "./estimate-label.js";
+import { ContinueHero, NextGameBoard, SuggestedHero, gameInProgress } from "../play/home.jsx";
 import { pathRows } from "../practice/path.jsx";
 import { activeDays, masteryTotals, ratingTrend, recentMilestones, sparkline, themesMet, weekParts } from "../practice/progress.js";
 import { milestoneText, reachedMilestones } from "../practice/milestones.js";
-import { FirstLessonHero } from "./first-run.jsx";
+import { FirstBoard, FirstLessonHero } from "./first-run.jsx";
 
 const DAY = 86400000;
-
-function greeting(h = new Date().getHours()) {
-  return t(h < 5 ? "today.night" : h < 12 ? "today.morning" : h < 18 ? "today.afternoon" : "today.evening");
-}
 
 const localeOf = (lang) => (lang === "zh" ? "zh-CN" : lang);
 
@@ -63,39 +58,27 @@ export function weekText(counts) {
 
 export function TodayView() {
   const date = new Date().toLocaleDateString(localeOf(state.settings.lang), { weekday: "long", month: "long", day: "numeric" });
+  const first = !gameInProgress() && C.firstRunOffer() === "lesson";
   return (
     <>
-      <Toolbar />
       <div class="page today">
-        <header class="page-head">
-          <span class="eyebrow">{date}</span>
-          <h1>{greeting()}</h1>
-        </header>
-        <div class="cols">
-          <div class="col-main">
-            {gameInProgress() ? <ContinueHero /> : C.firstRunOffer() === "lesson" ? <FirstLessonHero /> : <SuggestedHero />}
-            <TodayList />
-          </div>
-          <div class="col-side">
-            <Progress />
-            <Week />
-            <Recent />
-          </div>
+        {gameInProgress() ? <ContinueHero eyebrow={date} other /> : first ? <FirstLessonHero /> : <SuggestedHero eyebrow={date} />}
+        <div class="page-foot">
+          <TodayPractice />
+          <Progress />
         </div>
       </div>
+      {first ? <FirstBoard /> : <NextGameBoard />}
     </>
   );
 }
 
 /** What else is for today: the placement quiz first, else today's practice. */
-function TodayList() {
+function TodayPractice() {
   let row;
   if (C.placementOffered()) {
     row = (
       <button type="button" class="group-row today-row" data-row="placement" onClick={() => C.startPlacement()}>
-        <span class="gr-icon">
-          <Icon name="target" size={18} />
-        </span>
         <span class="gr-text">
           <strong>{t("placement.title")}</strong>
           <span>{t("placement.leadRange", [PLACEMENT.MIN, PLACEMENT.MAX])}</span>
@@ -110,24 +93,14 @@ function TodayList() {
     const done = now.items.filter((it) => now.done.has(it.key)).length;
     // The row the next item is in: a problem is named by its theme there, never by its own name.
     const nextRow = rows.find((r) => r.items.some((it) => !now.done.has(it.key)));
-    // When the next item is a problem, the row shows it: one click and its board is open, waiting for the first stone.
-    const next = now.items.find((it) => !now.done.has(it.key));
-    const diagram = !now.finished && next?.kind === "problem" ? rows.flatMap((r) => r.diagrams || []).find((d) => d.key === next.key) : null;
     row = (
-      <button type="button" class={`group-row today-row ${now.finished ? "done" : ""} ${diagram ? "has-diagram" : ""}`} data-row="path" onClick={now.finished ? C.practiceHome : C.startPath}>
-        {diagram ? (
-          <DiagramThumb diagram={diagram.diagram} size={56} label={t("today.practice")} />
-        ) : (
-          <span class="gr-icon">
-            <Icon name="practice" size={18} />
-          </span>
-        )}
+      <button type="button" class={`group-row today-row ${now.finished ? "done" : ""}`} data-row="path" onClick={now.finished ? C.practiceHome : C.startPath}>
         <span class="gr-text">
           <strong>{t("today.practice")}</strong>
           <span>{now.finished ? t("practice.path.doneLine") : nextRow ? t("common.labelValue", [t("today.next"), nextRow.title]) : ""}</span>
         </span>
-        <span class="row-count">{t("practice.ofN", [done, now.items.length])}</span>
-        {now.finished ? <Icon name="check" size={16} /> : <span class="row-action">{now.started ? t("practice.path.resume") : t("practice.path.start")}</span>}
+        <Dots done={done} of={now.items.length} />
+        {!now.finished && <span class="row-action">{now.started ? t("practice.path.resume") : t("practice.path.start")}</span>}
       </button>
     );
   }
@@ -148,25 +121,31 @@ export function trendText(trend) {
 }
 
 /** The level: the estimate with its ±, and (from three rated games) its line over the last games. */
-function LevelRow({ est, trend }) {
+function LevelLine({ est, trend }) {
   const label = estimateLabel(est);
   const said = trend ? trendText(trend) : tn("play.home.levelGames", est.games);
-  const W = 160;
-  const H = 36;
+  const W = 200;
+  const H = 44;
   const sp = trend ? sparkline(trend.points, W, H) : null;
   return (
-    <li class="progress-row" data-row="level">
-      <span class="gr-text">
-        <strong>{t("common.labelValue", [t("play.home.level"), label])}</strong>
-        <span>{said}</span>
-      </span>
-      {sp && (
-        <svg class="spark" viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={t("progress.sparkLabel", [label, said])}>
-          <polyline points={sp.line} />
-          <circle cx={sp.end.x} cy={sp.end.y} r="2.5" />
-        </svg>
-      )}
-    </li>
+    <div class="level-line" data-row="level">
+      <p class="level-now">
+        <span class="fine">{t("play.home.level")}</span>
+        <strong title={label}>
+          {rankText(est.rank)}
+          <small>±{est.pm}</small>
+        </strong>
+      </p>
+      <p class="level-trend">
+        {sp && (
+          <svg class="spark" viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={t("progress.sparkLabel", [label, said])}>
+            <polyline points={sp.line} />
+            <circle cx={sp.end.x} cy={sp.end.y} r="3" />
+          </svg>
+        )}
+        <span class="fine">{said}</span>
+      </p>
+    </div>
   );
 }
 
@@ -247,14 +226,20 @@ function Progress() {
   const marks = recentMilestones(reachedMilestones(now))
     .map((m) => ({ ...m, text: milestoneText(m) }))
     .filter((m) => m.text);
-  if (!rated && !met && !practised && !marks.length) return null;
+  const more = met || practised || marks.length > 0;
+  if (!rated && !more) return null;
   return (
-    <section class="section today-progress" aria-labelledby="progress-title">
-      <h2 class="section-title" id="progress-title">
-        {t("progress.title")}
-      </h2>
+    <section class="today-progress" aria-label={t("progress.title")}>
+      {rated && <LevelLine est={est} trend={trend} />}
+      {more && (
+        <button type="button" class="disclosure" aria-expanded={!!state.ui.progress} onClick={() => update((s) => (s.ui.progress = !s.ui.progress))}>
+          <Icon name={state.ui.progress ? "down" : "next"} size={14} /> {t("progress.title")}
+        </button>
+      )}
+      {more && state.ui.progress && (
+      <>
+      <Week />
       <ul class="group progress-list">
-        {rated && <LevelRow est={est} trend={trend} />}
         {met && <MasteryRow byTheme={byTheme} totals={totals} />}
         {practised && <DaysRow days={days} />}
         {marks.length > 0 && (
@@ -273,6 +258,8 @@ function Progress() {
           </li>
         )}
       </ul>
+      </>
+      )}
     </section>
   );
 }
@@ -288,49 +275,13 @@ function Week() {
   const done = path.items.filter((it) => path.done.has(it.key)).length;
   const goal = path.items.length > 0 && !C.placementOffered();
   return (
-    <section class="section today-week">
-      <h2 class="section-title">{t("today.week")}</h2>
-      <p class="muted">{weekText(weekCounts())}</p>
+    <div class="today-week">
+      <p class="muted">{t("common.labelValue", [t("today.week"), weekText(weekCounts())])}</p>
       {goal && (
         <p class="week-goal">
           {path.finished ? t("today.goalDone") : done === 0 ? tn("today.goalTodo", path.items.length) : t("today.goal", [t("practice.ofN", [done, path.items.length])])}
-          {done > 0 && !path.finished && (
-            <span class="meter" aria-hidden="true">
-              <i style={{ width: `${Math.round((done / path.items.length) * 100)}%` }} />
-            </span>
-          )}
         </p>
       )}
-    </section>
-  );
-}
-
-/** The last three games; the rest are in the Library. */
-function Recent() {
-  const games = Games.listGames().slice(0, 3);
-  if (!games.length) return null;
-  return (
-    <section class="section today-recent">
-      <h2 class="section-title">{t("today.recent")}</h2>
-      <ul class="group games">
-        {games.map((g) => {
-          const o = outcome(g);
-          return (
-            <li class="game-item">
-              <button type="button" class="group-row game-row" onClick={() => C.openRecord(g.id)} aria-label={`${recordTitle(g)} · ${o.label}`}>
-                <Thumb thumb={g.thumb} size={g.size} />
-                <span class="gr-text">
-                  <strong lang={textLang(recordTitle(g)) || undefined}>{recordTitle(g)}</strong>
-                  <span>
-                    {g.size} × {g.size} · {tn("play.moveN", g.moves)}
-                  </span>
-                </span>
-                <span class={`outcome ${o.cls}`}>{o.label}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    </div>
   );
 }

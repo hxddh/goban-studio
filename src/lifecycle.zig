@@ -6,10 +6,8 @@ const builtin = @import("builtin");
 const native_sdk = @import("native_sdk");
 const install_apply = @import("install_apply.zig");
 const win_close = @import("win_close.zig");
-const json = @import("json.zig");
 const instance_mod = @import("instance.zig");
 const bridge_update = @import("bridge_update.zig");
-const events = @import("events.zig");
 const shell = @import("shell.zig");
 const App = shell.App;
 
@@ -18,46 +16,29 @@ const App = shell.App;
 // instance.zig: this process holds the data directory's lock. A second
 // launch leaves a request in the inbox (the .sgf files it was given, or
 // none: "come to the front") and waits for it to be taken; a timer here
-// takes it.
+// takes it, and tells the page about files that wait (events.zig).
 
 pub fn startInboxTimer(self: *App) void {
-    if (self.inbox_timer_running or self.instance_lock == null) return;
+    if (self.inbox_timer_running) return;
     const runtime = self.runtime orelse return;
     runtime.options.platform.services.startTimer(shell.inbox_timer_id, shell.inbox_timer_interval_ns, true) catch return;
     self.inbox_timer_running = true;
 }
 
-const InboxBatch = struct {
-    app: *App,
-    buf: [8192]u8 = undefined,
-    n: usize = 0,
-    count: usize = 0,
-    ok: bool = true,
-
-    fn add(context: *anyopaque, path: []const u8) void {
-        const batch: *InboxBatch = @ptrCast(@alignCast(context));
-        const self = batch.app;
-        // The page is not up yet: it asks for the queue when it is.
-        if (!self.flush_hook_ready) return self.queueOpenPath(path);
-        if (!batch.ok) return;
-        if (batch.n == 0) batch.ok = json.append(&batch.buf, &batch.n, "{\"paths\":[");
-        if (batch.ok) batch.ok = events.appendOpenPath(self, &batch.buf, &batch.n, &batch.count, path);
-    }
-};
+fn queueFromInbox(context: *anyopaque, path: []const u8) void {
+    const self: *App = @ptrCast(@alignCast(context));
+    self.queueOpenPath(path);
+}
 
 pub fn pollInbox(self: *App) void {
     // On its way out: the other launch sees its request untouched and the
     // lock come free, and starts as the one instance.
     if (self.quitting or self.instance_lock == null) return;
-    var batch: InboxBatch = .{ .app = self };
-    const taken = instance_mod.takeRequests(self.io, self.store.root(), &batch, InboxBatch.add);
+    const taken = instance_mod.takeRequests(self.io, self.store.root(), self, queueFromInbox);
     if (taken.requests == 0) return;
     const runtime = self.runtime orelse return;
     // Someone opened the app again: show them the window that exists.
     runtime.options.platform.services.focusWindow(1) catch {};
-    if (batch.count == 0 or !batch.ok) return;
-    if (!json.append(&batch.buf, &batch.n, "]}")) return;
-    runtime.emitWindowEvent(1, "open:files", batch.buf[0..batch.n]) catch {};
 }
 
 /// Make this process the one that uses `data_dir`, or hand its arguments
@@ -105,7 +86,7 @@ pub fn claimInstance(app_state: *App, init: std.process.Init, data_dir: []const 
     }
     // The new version did start; the helper that launched it must not
     // take a second window for a failed update and roll back.
-    install_apply.writeAck(io, &note);
+    _ = install_apply.writeAck(io, &note);
     std.debug.print("goban-studio: already running; this launch {s}\n", .{
         if (result.outcome == .taken) "handed over to it" else "got no answer and does nothing",
     });

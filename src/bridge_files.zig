@@ -302,41 +302,48 @@ pub fn storeRemove(context: *anyopaque, invocation: native_sdk.bridge.Invocation
     return "true";
 }
 
-/// The page polls this once after boot (and while running) instead of relying
-/// on an event that may fire before the webview exists. The queue is consumed
-/// on read; a path never opens twice. The queue is cleared whatever
-/// happens, and a path that cannot be sent (not UTF-8, or past the reply's
-/// room) is dropped alone instead of failing every later call.
+/// Files the OS opened with the app wait in one queue until the page takes
+/// them, after boot and whenever events.zig nudgeOpenFiles says some wait.
+/// The queue is consumed on read; a path never opens twice. What does not fit
+/// in this reply stays for the next call (`more`); a path that can never be
+/// sent (not UTF-8, or longer than a whole reply) is dropped alone.
 pub fn takeOpenFiles(context: *anyopaque, invocation: native_sdk.bridge.Invocation, output: []u8) anyerror![]const u8 {
     _ = invocation;
     const self: *App = @ptrCast(@alignCast(context));
-    defer {
-        for (self.open_paths.items) |path| self.allocator.free(path);
-        self.open_paths.clearRetainingCapacity();
-    }
-    return openPathsJson(self.open_paths.items, output) orelse error.HandlerFailed;
+    var used: usize = 0;
+    const reply = openPathsJson(self.open_paths.items, output, &used);
+    for (self.open_paths.items[0..used]) |path| self.allocator.free(path);
+    self.open_paths.replaceRangeAssumeCapacity(0, used, &.{});
+    return reply orelse error.HandlerFailed;
 }
 
-/// `{"paths":[…]}` with every path that is valid UTF-8 and fits.
-fn openPathsJson(paths: []const []const u8, output: []u8) ?[]const u8 {
-    const tail = "]}";
+/// `{"paths":[…],"more":…}` with the paths that fit, in order. `used` is how
+/// many of `paths` this reply settles: sent, or dropped because they can
+/// never be (not UTF-8, or too long for an empty reply); `more` is true when
+/// some are left.
+fn openPathsJson(paths: []const []const u8, output: []u8, used: *usize) ?[]const u8 {
+    const tail = "],\"more\":false}";
+    used.* = 0;
     if (output.len < tail.len) return null;
     const room = output[0 .. output.len - tail.len];
     var n: usize = 0;
     if (!json.append(room, &n, "{\"paths\":[")) return null;
     var count: usize = 0;
     for (paths) |path| {
-        if (!std.unicode.utf8ValidateSlice(path)) continue;
-        const mark = n;
-        const ok = (count == 0 or json.append(room, &n, ",")) and json.appendString(room, &n, path);
-        if (!ok) {
-            n = mark;
-            continue;
+        if (std.unicode.utf8ValidateSlice(path)) {
+            const mark = n;
+            const ok = (count == 0 or json.append(room, &n, ",")) and json.appendString(room, &n, path);
+            if (ok) {
+                count += 1;
+            } else {
+                n = mark;
+                if (count > 0) break;
+            }
         }
-        count += 1;
+        used.* += 1;
     }
-    @memcpy(output[n..][0..tail.len], tail);
-    return output[0 .. n + tail.len];
+    const end = std.fmt.bufPrint(output[n..], "],\"more\":{}}}", .{used.* < paths.len}) catch return null;
+    return output[0 .. n + end.len];
 }
 
 /// A closed packaged app can be launched with GOBAN_SELFTEST_OUT set by the
@@ -349,8 +356,6 @@ fn openPathsJson(paths: []const []const u8, output: []u8) ?[]const u8 {
 pub fn selftestConfig(context: *anyopaque, invocation: native_sdk.bridge.Invocation, output: []u8) anyerror![]const u8 {
     _ = invocation;
     const self: *App = @ptrCast(@alignCast(context));
-    // The page is up: tell a waiting update helper (if it launched us).
-    install_apply.writeAck(self.io, &self.installer.note);
     const path = self.env_map.get("GOBAN_SELFTEST_OUT") orelse "";
     const tour = self.env_map.get("GOBAN_TOUR_OUT") orelse "";
     var n: usize = 0;
@@ -419,17 +424,21 @@ pub fn grantReportFiles(self: *App) void {
 test "open paths are sent escaped; one bad path never blocks the others" {
     var out: [256]u8 = undefined;
     const paths = [_][]const u8{ "/a/x.sgf", "/a/tab\there.sgf", "/a/bell\x07.sgf", "/a/bad\xff.sgf", "/a/q\"uote.sgf" };
-    const got = openPathsJson(&paths, &out).?;
-    try std.testing.expectEqualStrings("{\"paths\":[\"/a/x.sgf\",\"/a/tab\\there.sgf\",\"/a/bell\\u0007.sgf\",\"/a/q\\\"uote.sgf\"]}", got);
+    var used: usize = 0;
+    const got = openPathsJson(&paths, &out, &used).?;
+    try std.testing.expectEqualStrings("{\"paths\":[\"/a/x.sgf\",\"/a/tab\\there.sgf\",\"/a/bell\\u0007.sgf\",\"/a/q\\\"uote.sgf\"],\"more\":false}", got);
+    try std.testing.expectEqual(paths.len, used);
     // The reply is valid JSON.
-    const parsed = try std.json.parseFromSlice(struct { paths: []const []const u8 }, std.testing.allocator, got, .{});
+    const parsed = try std.json.parseFromSlice(struct { paths: []const []const u8, more: bool }, std.testing.allocator, got, .{});
     defer parsed.deinit();
     try std.testing.expectEqual(@as(usize, 4), parsed.value.paths.len);
     try std.testing.expectEqualStrings("/a/bell\x07.sgf", parsed.value.paths[2]);
-    // Paths that do not fit are dropped one by one, the reply stays whole.
-    var small: [30]u8 = undefined;
-    const some = openPathsJson(&paths, &small).?;
-    try std.testing.expectEqualStrings("{\"paths\":[\"/a/x.sgf\"]}", some);
-    var tiny: [12]u8 = undefined;
-    try std.testing.expectEqualStrings("{\"paths\":[]}", openPathsJson(&paths, &tiny).?);
+    // What does not fit is left for the next call, in order.
+    var small: [42]u8 = undefined;
+    try std.testing.expectEqualStrings("{\"paths\":[\"/a/x.sgf\"],\"more\":true}", openPathsJson(&paths, &small, &used).?);
+    try std.testing.expect(used >= 1 and used < paths.len);
+    // A path no reply can hold is dropped alone, never the ones after it.
+    const long = [_][]const u8{ "/a/a-very-long-name-that-never-fits-in-the-reply.sgf", "/a/x.sgf" };
+    try std.testing.expectEqualStrings("{\"paths\":[\"/a/x.sgf\"],\"more\":false}", openPathsJson(&long, &small, &used).?);
+    try std.testing.expectEqual(long.len, used);
 }

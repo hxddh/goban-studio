@@ -9,7 +9,7 @@
  * A change that concerns one area only says which: `updateSlice("game")`.
  * Then only the components that subscribed to that slice re-render
  * (`useSlice("game")`), with everything below them; the shell around them
- * (the sidebar, the toolbar's history, the sheets layer) stays as it is.
+ * (the four places, the sheets layer) stays as it is.
  * The slices:
  *
  *   game      the game on the board: a move, the computer thinking, an evaluation
@@ -27,7 +27,7 @@
  * an `update()`. Updates in the same moment are notified together; one
  * `update()` among them notifies everyone.
  */
-import { useEffect, useState } from "preact/hooks";
+import { useLayoutEffect, useState } from "preact/hooks";
 import { initialModels } from "../models.js";
 import { t } from "../i18n.js";
 
@@ -63,7 +63,7 @@ export const state = {
   practice: { view: "home", topic: null, lesson: null, problem: null, daily: null },
   // What the views remember for the session, not saved: the review's tab,
   // the Settings pane last shown, the lists opened in full.
-  ui: { reviewTab: "analysis", settingsPane: "general", catalogTab: "course", allGames: false, allUnfinished: false, allClassics: false },
+  ui: { reviewTab: "analysis", settingsPane: "general", catalogTab: "course", libraryTab: "mine", progress: false, allMoves: false, allGames: false, allUnfinished: false, allClassics: false },
   models: initialModels(), // optional downloads (app/models-ctl.js)
   bootError: null, // { kind: "bridge" } when the packaged app has no bridge (app/safety.jsx)
   storeProblem: null, // The safe state, boot.js storeProblemOf (+ continued)
@@ -160,7 +160,9 @@ export function follow(slices, l) {
 export function useSlice(...slices) {
   const [, force] = useState(0);
   const key = slices.join(" ");
-  useEffect(() => follow(key ? key.split(" ") : [], () => force((n) => n + 1)), [key]);
+  // A layout effect, not an effect: a change between the commit and the next
+  // frame (a move played the moment the page appears) was missed.
+  useLayoutEffect(() => follow(key ? key.split(" ") : [], () => force((n) => n + 1)), [key]);
   return state;
 }
 
@@ -185,7 +187,7 @@ export function onClockTick(l) {
 }
 export function useClockTicks() {
   const [, force] = useState(0);
-  useEffect(() => onClockTick(() => force((n) => n + 1)), []);
+  useLayoutEffect(() => onClockTick(() => force((n) => n + 1)), []);
 }
 
 /* ------------------------------------------------------------- toasts */

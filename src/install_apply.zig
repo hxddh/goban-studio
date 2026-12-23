@@ -213,13 +213,19 @@ pub fn validAckPath(path: []const u8) bool {
     return name.len > ack_prefix.len + 4;
 }
 
-/// Tell the waiting helper that this (new) app started and its page is up.
-pub fn writeAck(io: std.Io, note: *LaunchNote) void {
-    if (note.acked or note.ack_len == 0) return;
-    note.acked = true;
-    var file = std.Io.Dir.createFileAbsolute(io, note.ackPath(), .{ .exclusive = true }) catch return;
+/// Tell the waiting helper that this (new) app started and its first screen
+/// is drawn. The file's existence is the message. False when it could not
+/// be made: the page asks again.
+pub fn writeAck(io: std.Io, note: *LaunchNote) bool {
+    if (note.acked or note.ack_len == 0) return true;
+    var file = std.Io.Dir.createFileAbsolute(io, note.ackPath(), .{ .exclusive = true }) catch |err| {
+        note.acked = err == error.PathAlreadyExists;
+        return note.acked;
+    };
     defer file.close(io);
+    note.acked = true;
     file.writeStreamingAll(io, "ok\n") catch {};
+    return true;
 }
 
 /// The error names the page sees (`{ok:false, error}`).
@@ -504,6 +510,26 @@ test "launch arguments from the helper" {
     if (builtin.os.tag == .windows) {
         try testing.expect(validAckPath("C:\\Users\\a\\AppData\\Local\\Temp\\GobanStudio-update\\goban-update-ack-ab12.txt"));
     }
+}
+
+test "the launch is acknowledged once, and asked again after a failed write" {
+    const io = testing.io;
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    var root_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    const root = root_buf[0..try tmp.dir.realPath(io, &root_buf)];
+    var none: LaunchNote = .{};
+    try testing.expect(writeAck(io, &none)); // Not started by a helper: nothing to say.
+    var arg_buf: [std.Io.Dir.max_path_bytes + 64]u8 = undefined;
+    var note: LaunchNote = .{};
+    note.noteArg(try std.fmt.bufPrint(&arg_buf, "{s}{s}{c}later{c}goban-update-ack-ab12.txt", .{ ack_arg, root, std.fs.path.sep, std.fs.path.sep }));
+    try testing.expect(note.ack_len > 0);
+    // The folder is not there: not acknowledged, so the next try can succeed.
+    try testing.expect(!writeAck(io, &note) and !note.acked);
+    try tmp.dir.createDirPath(io, "later");
+    try testing.expect(writeAck(io, &note) and note.acked);
+    try tmp.dir.access(io, "later/goban-update-ack-ab12.txt", .{});
+    try testing.expect(writeAck(io, &note));
 }
 
 test "status and download replies" {

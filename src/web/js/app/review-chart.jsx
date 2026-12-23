@@ -4,7 +4,7 @@
  * follows the "analysis" slice (store.js), so a tick of the analysis
  * re-renders the chart and not the review around it. Out of review.jsx.
  */
-import { useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { BLACK, WHITE, coordLabel, formatPoints } from "../rules.js";
 import { t } from "../i18n.js";
 import { state, useSlice } from "./store.js";
@@ -13,28 +13,47 @@ import { Stone, Thumb } from "./parts.jsx";
 import { colorName } from "./game-view.js";
 
 /**
- * The moments the chart marks: KataGo's key mistakes (with their stories),
- * or the offline estimate's turning points (nothing more), never while
- * the analysis is still running.
+ * The moments the chart marks: a classic's famous moves; else KataGo's key
+ * mistakes (with their stories), or the offline estimate's turning points
+ * (nothing more), never while the analysis is still running.
  */
 function chartMoments(r) {
   const m = r.model;
+  if (r.meta.classic) {
+    const line = r.game.mainLine();
+    return (r.meta.classic.moments || []).filter((mo) => line[mo.index]?.move).map((mo) => ({ index: mo.index, color: line[mo.index].move.color, played: line[mo.index].move, km: null, famous: true }));
+  }
   if (r.analyzing || !m || m.confidence === "none") return [];
   if (m.confidence === "high") return r.keyMoves.map((km) => ({ index: km.index, color: km.move.color, played: km.move, km }));
   return m.moments.map((mo) => ({ index: mo.index, color: mo.color, played: mo.played, km: null }));
 }
 
+/** The band over the curve where the moments' numbers stand, in px, and the least room between two of them. */
+const LABELS = 18;
+const LABEL_GAP = 26;
+
 export function Chart() {
   useSlice("analysis");
   const r = state.review;
-  const pts = r.points;
+  // (A classic brings who was ahead, in points; the win rate waits for KataGo here.)
+  const pts = r.leads ? r.points.map((p, i) => p || r.leads[i]) : r.points;
   const n = pts.length;
-  const W = 300;
-  const H = 124;
+  // Drawn at its size on screen, so lines and numbers keep theirs at any window.
+  const svg = useRef(null);
+  const [{ W, FULL }, setBox] = useState({ W: 440, FULL: 148 });
+  useLayoutEffect(() => {
+    const measure = () => svg.current?.clientWidth && setBox((b) => (b.W === svg.current.clientWidth && b.FULL === svg.current.clientHeight ? b : { W: svg.current.clientWidth, FULL: svg.current.clientHeight }));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(svg.current);
+    return () => ro.disconnect();
+  }, []);
+  const H = FULL - LABELS;
   const [hover, setHover] = useState(null);
   const [mode, setMode] = useState("winrate");
+  const hasRate = pts.every((p) => !p || Number.isFinite(p.winrate));
   const hasScore = pts.some((p) => p && Number.isFinite(p.scoreLead));
-  const useScore = mode === "score" && hasScore;
+  const useScore = (mode === "score" || !hasRate) && hasScore;
   const peak = useScore ? Math.max(15, Math.min(40, Math.ceil(Math.max(...pts.map((p) => (p && Number.isFinite(p.scoreLead) ? Math.abs(p.scoreLead) : 0))) / 5) * 5)) : 1;
   const x = (i) => (n <= 1 ? 0 : (i / (n - 1)) * W);
   const yOf = (p) => {
@@ -60,13 +79,14 @@ export function Chart() {
   };
   const line = r.game.mainLine();
   const hv = hover != null ? line[hover] : null;
-  // Subtle opening / middlegame / endgame phase band (middlegame tinted quietly).
-  const midPhase = !r.analyzing && r.model?.phases?.find((ph) => ph.id === "middle");
-  const midBand = midPhase && n > 2 && Number.isFinite(midPhase.from) && Number.isFinite(midPhase.to) ? { x: x(midPhase.from), w: Math.max(0, x(midPhase.to) - x(midPhase.from)) } : null;
+  // Numbers over the moments, left to right, while there is room; the one on the board always has its own.
+  const moments = chartMoments(r).filter((k) => pts[k.index]).sort((a, b) => a.index - b.index);
+  const numbered = new Set(moments.filter((k) => k.index === cur).map((k) => k.index));
+  for (const k of moments) if (![...numbered].some((i) => i !== k.index && Math.abs(x(i) - x(k.index)) < LABEL_GAP)) numbered.add(k.index);
   return (
     <figure class="chart big">
       <div class="chart-box" onPointerLeave={() => setHover(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t("review.chartLabel")} onClick={(e) => C.reviewGoto(idxAt(e))} onPointerMove={(e) => setHover(idxAt(e))}>
+        <svg ref={svg} viewBox={`0 ${-LABELS} ${W} ${FULL}`} role="img" aria-label={t("review.chartLabel")} onClick={(e) => C.reviewGoto(idxAt(e))} onPointerMove={(e) => setHover(idxAt(e))}>
           <defs>
             <clipPath id="above">
               <rect x="0" y="0" width={W} height={H / 2} />
@@ -74,45 +94,39 @@ export function Chart() {
             <clipPath id="below">
               <rect x="0" y={H / 2} width={W} height={H / 2} />
             </clipPath>
-            <linearGradient id="chartGradB" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" class="chart-stop-b-hi" />
-              <stop offset="100%" class="chart-stop-b-lo" />
-            </linearGradient>
-            <linearGradient id="chartGradW" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" class="chart-stop-w-lo" />
-              <stop offset="100%" class="chart-stop-w-hi" />
-            </linearGradient>
           </defs>
-          <rect class="chart-bg" x="0" y="0" width={W} height={H} rx="6" />
-          {midBand && midBand.w > 2 && <rect class="chart-phase" x={midBand.x.toFixed(1)} y="0" width={midBand.w.toFixed(1)} height={H} />}
-          <line x1="0" x2={W} y1={H * 0.25} y2={H * 0.25} class="chart-guide" />
-          <line x1="0" x2={W} y1={H * 0.75} y2={H * 0.75} class="chart-guide" />
-          {area && <path d={area} class="chart-black" fill="url(#chartGradB)" clip-path="url(#above)" />}
-          {area && <path d={area} class="chart-white" fill="url(#chartGradW)" clip-path="url(#below)" />}
+          {area && <path d={area} class="chart-black" clip-path="url(#above)" />}
+          {area && <path d={area} class="chart-white" clip-path="url(#below)" />}
           <line x1="0" x2={W} y1={H / 2} y2={H / 2} class="chart-mid" />
           {started && <path d={d} class="chart-line" />}
           {cur >= 0 && <line x1={x(cur)} x2={x(cur)} y1="0" y2={H} class="chart-cursor" />}
-          {cur >= 0 && pts[cur] && <circle cx={x(cur)} cy={yOf(pts[cur])} r="3.5" class="chart-dot" />}
+          {cur >= 0 && pts[cur] && <circle cx={x(cur)} cy={yOf(pts[cur])} r="4.5" class="chart-dot" />}
           {hover != null && <line x1={x(hover)} x2={x(hover)} y1="0" y2={H} class="chart-hover" />}
           {hover != null && pts[hover] && <circle cx={x(hover)} cy={yOf(pts[hover])} r="3" class="chart-hover-dot" />}
-          {chartMoments(r).map(
-            (k) =>
-              pts[k.index] && (
-                <circle
-                  cx={x(k.index)}
-                  cy={yOf(pts[k.index])}
-                  r="4.5"
-                  class="chart-key"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (k.km) C.focusMistake(k.km);
-                    else C.reviewGoto(k.index);
-                  }}
-                >
-                  <title>{t("review.moveLabel", [k.index, colorName(k.color), coordLabel(k.played.x, k.played.y, r.game.size)])}</title>
-                </circle>
-              ),
-          )}
+          {moments.map((k) => {
+            const kx = x(k.index);
+            const ky = yOf(pts[k.index]);
+            return (
+              <g
+                class={`chart-key ${k.famous ? "" : "bad"} ${k.index === cur ? "on" : ""}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (k.km) C.focusMistake(k.km);
+                  else C.reviewGoto(k.index);
+                }}
+              >
+                <title>{t("review.moveLabel", [k.index, colorName(k.color), coordLabel(k.played.x, k.played.y, r.game.size)])}</title>
+                <rect x={kx - 8} y={ky - 8} width="16" height="16" />
+                {numbered.has(k.index) && k.index !== cur && <line x1={kx} x2={kx} y1="-2" y2={ky} />}
+                {k.index !== cur && <circle cx={kx} cy={ky} r="3.5" />}
+                {numbered.has(k.index) && (
+                  <text x={Math.max(8, Math.min(W - 8, kx))} y="-6">
+                    {k.index}
+                  </text>
+                )}
+              </g>
+            );
+          })}
         </svg>
         {hv && (
           // Under the chart (over it, it covered the result line), and kept inside its width at both ends.
@@ -129,7 +143,8 @@ export function Chart() {
         <span>
           <Stone color={BLACK} size={10} /> {t("review.blackAhead")}
         </span>
-        {hasScore && (
+        {hasScore && !hasRate && <span>{t("review.chartScore")}</span>}
+        {hasScore && hasRate && (
           <button type="button" class="chart-mode" onClick={() => setMode(useScore ? "winrate" : "score")} title={t("review.chartMode")}>
             {t(useScore ? "review.chartScore" : "review.chartWinrate")}
           </button>

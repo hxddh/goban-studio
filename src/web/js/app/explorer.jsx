@@ -49,7 +49,6 @@ export function ExplorerView() {
   const e = X.explorerState();
   // The book is fetched on first use; a moment's empty page until then.
   if (!e) return <Toolbar crumbs={[{ label: t("nav.library"), onClick: X.closeExplorer }]} title={t("explorer.title")} />;
-  const mode = e.mode;
   const node = e.game.current;
   const cands = X.explorerCandidates(e);
   // A symmetric image is a faint dot with no letter: one letter, one move (the list says what the dots are).
@@ -69,10 +68,9 @@ export function ExplorerView() {
     hoverColor: node.turn,
     interactive: true,
   };
-  const title = t(mode === "corner" ? "explorer.corner" : "explorer.whole");
   return (
     <>
-      <Toolbar crumbs={[{ label: t("nav.library"), onClick: X.closeExplorer }]} title={t("explorer.title")} sub={title}>
+      <Toolbar crumbs={[{ label: t("nav.library"), onClick: X.closeExplorer }]} title={t("explorer.title")}>
         <div class="tool-group">
           {X.explorerZoomable(e) && (
             <IconButton
@@ -88,7 +86,6 @@ export function ExplorerView() {
       <div class="workspace explorer-layer">
         <section class="stage" aria-label={t("explorer.title")}>
           <Board model={model} onPlay={X.explorerPlay} label={t("explorer.boardLabel")} />
-          <ExplorerNav />
         </section>
         <ExplorerPanel cands={cands} />
       </div>
@@ -130,7 +127,7 @@ function ExplorerPanel({ cands }) {
         ]}
       />
       <section class="explorer-status" aria-live="polite">
-        <h2 class="slot-title">{name || t(mode === "corner" ? "explorer.corner" : "explorer.whole")}</h2>
+        <h2>{name || t(mode === "corner" ? "explorer.corner" : "explorer.whole")}</h2>
         <p class="explorer-line">
           {t("explorer.toPlay", [toPlay])} · {hit ? t("explorer.inBook") : <strong class="explorer-out">{t("explorer.outOfBook")}</strong>}
         </p>
@@ -199,9 +196,12 @@ function ExplorerPanel({ cands }) {
         {mode === "corner" && <p class="fine">{t("explorer.aboutCorner")}</p>}
       </details>
       <div class="panel-foot">
-        <Button kind="primary" icon="resume" class="block" onClick={X.explorerPlayFromHere}>
+        <ExplorerNav />
+        <div class="actions">
+          <Button kind="primary" onClick={X.explorerPlayFromHere}>
           {t("review.playFromHere")}
         </Button>
+        </div>
       </div>
     </aside>
   );

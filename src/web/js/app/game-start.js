@@ -73,6 +73,9 @@ export async function resumeRecord(id) {
       impl: rec.impl,
       undos: rec.undos,
       hints: rec.hints,
+      playStyle: rec.playStyle,
+      reviewed: rec.reviewed,
+      early: rec.early,
       clock: rec.clock || null,
       rated: rec.rated === true,
     });

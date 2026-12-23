@@ -9,7 +9,7 @@
 // The app itself: starting up, the four spaces, the Library's games, the player's data
 export { boot, finishOnboarding, startFirstRun, setPlayerRank } from "./boot.js";
 export { SPACES, playHome, playBoard, goSpace, toggleFocus, restore } from "./spaces.js";
-export { openRecord, lookAtRecord, reviewUnfinished, clearUnfinished, openClassic, classicThumb, deleteRecord, renameRecord, exportRecord, undoImport, importSGFText, importFromCollection, importAllFromCollection, importSources, importFiles, importPaths, pickImport, pasteSGF } from "./library-ctl.js";
+export { openRecord, lookAtRecord, reviewUnfinished, clearUnfinished, openClassic, classicFace, deleteRecord, renameRecord, exportRecord, undoImport, importSGFText, importFromCollection, importAllFromCollection, importSources, importFiles, importPaths, pickImport, pasteSGF } from "./library-ctl.js";
 export { setReloader, retryStore, continueReadOnly, resetDamaged, exportBackup, importBackup, restoreSnapshot, revealDataFolder, undoRestore, clearData, clearDataNow } from "./data-ctl.js";
 
 // The shell: settings, sheets, history, menus
@@ -36,7 +36,7 @@ export { openFreeBoard, freeBoardEmpty, setFreeBoardSize, saveFreeBoard, exportR
 export { lossesOf, describeMistakes } from "./explain.js";
 
 // Practice: lessons and problems, today's session, placement, the beginner's bridges
-export { gradeOf, gradeBandText, allLessons, nextLesson, openLesson, lessonContinue, lessonBack, practiceHome, openCatalog, openTopic, openShape, problemsOfTopic, problemsOfTheme, practiseTheme, problemsOfShape, shapeName, themeName, openProblem, openMistakeDrill, practicePlay, feedbackKey, endgameArgs, answerValue, retryProblem, undoProblemMove, clearProblemGhost, problemHint, showAnswer, nextProblem, prevProblem, goalText, defGoalText, defToMove, problemNamed, nameKnown, stepGoalText, revealMistake, nextAfterMistake } from "./practice-ctl.js";
+export { gradeOf, gradeBandText, allLessons, nextLesson, buildStep, shownDef, openLesson, lessonContinue, lessonBack, practiceHome, openCatalog, openTopic, openShape, problemsOfTopic, problemsOfTheme, practiseTheme, problemsOfShape, shapeName, themeName, openProblem, openMistakeDrill, practicePlay, feedbackKey, endgameArgs, answerValue, retryProblem, undoProblemMove, clearProblemGhost, problemHint, showAnswer, nextProblem, prevProblem, goalText, defGoalText, defToMove, problemNamed, nameKnown, stepGoalText, revealMistake, nextAfterMistake } from "./practice-ctl.js";
 export { practicePath, focusName, weekFocus, todaysSession, setDailySize, upNext, pathNow, sessionPlace, sessionItem, startPath, openPathItem, itemDone, lessonFinished, continuePath, resetSession } from "../practice/session.js";
 export { placementOffered, placementPlace, startPlacement, placementAnswer, continuePlacement, skipPlacement } from "../practice/placement.js";
 export { startFirstGame, startCapture, captureAgain, captureCanPlay, capturePlay, captureResultLine } from "./capture-ctl.js";

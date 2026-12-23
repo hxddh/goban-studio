@@ -16,6 +16,7 @@ const store_mod = @import("store.zig");
 const files_mod = @import("files.zig");
 const commands = @import("commands.zig");
 const events = @import("events.zig");
+const bridge_files = @import("bridge_files.zig");
 
 const OpenCallback = *const fn (context: ?*anyopaque, path: [*:0]const u8) callconv(.c) void;
 pub extern fn goban_install_open_handler(context: ?*anyopaque, callback: OpenCallback) void;
@@ -25,7 +26,8 @@ const QuitCallback = *const fn (context: ?*anyopaque) callconv(.c) c_int;
 pub extern fn goban_install_quit_handler(context: ?*anyopaque, callback: QuitCallback) void;
 pub extern fn goban_reply_quit() void;
 
-const max_open_paths = 16;
+/// Files waiting for the page: one batch, as from the open dialog.
+const max_open_paths = files_mod.max_open_batch;
 
 // Startup menus are empty → host default bar. The page installs its own,
 // localized menus with `studio.setMenus` (macOS); with the SDK patch from
@@ -212,17 +214,16 @@ pub const App = struct {
 
     pub fn queueOpenPath(self: *@This(), path: []const u8) void {
         if (path.len == 0 or path.len > 4096) return;
-        // The OS handed it over: the page may read it (files.zig).
-        _ = self.grants.grant(path, .read, false);
         if (self.open_paths.items.len >= max_open_paths) return;
         if (self.open_paths.items.len > 0) {
             const last = self.open_paths.items[self.open_paths.items.len - 1];
             if (std.mem.eql(u8, last, path)) return;
         }
         const copy = self.allocator.dupe(u8, path) catch return;
-        self.open_paths.append(self.allocator, copy) catch {
-            self.allocator.free(copy);
-        };
+        self.open_paths.append(self.allocator, copy) catch return self.allocator.free(copy);
+        // The OS handed it over: the page may read it (files.zig).
+        _ = self.grants.grant(path, .read, false);
+        bridge_files.noteRecent(self, path);
     }
 
     pub fn queueLaunchArgs(self: *@This(), args: std.process.Args) void {

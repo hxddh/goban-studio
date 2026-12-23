@@ -6,7 +6,7 @@
 import { useEffect, useRef } from "preact/hooks";
 import { BLACK, WHITE, coordLabel, formatPoints, rulesetById } from "../rules.js";
 import { t, tn } from "../i18n.js";
-import { state, useClockTicks } from "./store.js";
+import { state, update, useClockTicks } from "./store.js";
 import * as C from "./controller.js";
 import { ataris } from "./insight.js";
 import { simulate } from "./story.js";
@@ -88,15 +88,7 @@ export function PlayView() {
   };
   return (
     <>
-      <Toolbar title={t("nav.play")} sub={gameFacts(g)}>
-        {focus ? (
-          <FocusTools />
-        ) : (
-          <Button kind="secondary" size="sm" icon="plus" onClick={() => C.openNewGame()} title={`${t("common.newGame")} (${MOD}N)`}>
-            {t("common.newGame")}
-          </Button>
-        )}
-      </Toolbar>
+      <Toolbar sub={focus ? null : gameFacts(g)}>{focus && <FocusTools />}</Toolbar>
       <div class={`workspace ${focus ? "focus" : ""} ${scoring ? "is-scoring" : ""} ${node.result ? "is-over" : ""}`}>
         <section class="stage" aria-label={t("nav.play")}>
           <Board model={model} onPlay={C.humanPlay} onHover={(v) => (v ? C.canPlayHere(v.x, v.y) : true)} inert={paused} hidden={veil} />
@@ -235,7 +227,7 @@ function PassAsk({ float = false }) {
     <div class={`pass-ask enter-up ${float ? "float-bar" : ""}`} role="group" aria-label={t("play.passConfirm")} ref={ref}>
       <p>{C.passAskText()}</p>
       <div class="actions">
-        <Button kind="primary" size="sm" icon="pass" onClick={C.passNow}>
+        <Button kind="primary" size="sm" onClick={C.passNow}>
           {t("common.pass")}
         </Button>
         <Button kind="ghost" size="sm" onClick={C.cancelPass}>
@@ -268,15 +260,18 @@ function PlayerRow({ color }) {
   const showPause = active && !!g.clock && !g.pending;
   return (
     <div class={`player ${active ? "active" : ""}`}>
-      <Stone color={color} size={22} />
+      <Stone color={color} size={36} />
       <div class="player-name">
         <strong>{name}</strong>
-        {sub && <span>{sub}</span>}
+        <span>
+          {sub}
+          {sub && caps > 0 && " · "}
+          <span class={`player-caps ${fx ? "bump" : ""}`} title={t("play.captures")} key={fx ? fx.at : "caps"}>
+            {caps > 0 ? t("play.capturesN", [caps]) : ""}
+            {fx && <em class="cap-fx">+{fx.n}</em>}
+          </span>
+        </span>
       </div>
-      <span class={`player-caps ${fx ? "bump" : ""}`} title={t("play.captures")} key={fx ? fx.at : "caps"}>
-        {caps > 0 ? t("play.capturesN", [caps]) : ""}
-        {fx && <em class="cap-fx">+{fx.n}</em>}
-      </span>
       {g.clock && (
         <span class="clock-group">
           <ClockFace color={color} active={active && !g.paused} />
@@ -306,8 +301,11 @@ function ClockFace({ color, active = false, mini = false }) {
   if (mini) return <span class="clock mini">{formatClock(side)}</span>;
   const low = side.left <= 10 && active;
   return (
-    <span class={`clock ${active ? "running" : ""} ${low ? "low" : ""}`} aria-label={t("play.clock")}>
-      {side.inByo && clock.mode === "byoyomi" ? `${formatClock(side)} ×${side.periods}` : formatClock(side)}
+    <span class="clock-face">
+      <span class={`clock ${active ? "running" : ""} ${low ? "low" : ""}`} aria-label={t("play.clock")}>
+        {formatClock(side)}
+      </span>
+      {clock.mode === "byoyomi" && <span class="clock-byo">{t("play.byoLeft", [side.periods])}</span>}
     </span>
   );
 }
@@ -350,15 +348,20 @@ function LastVerdict() {
   );
 }
 
+/** How many of the last moves the closed list shows. */
+const RECENT = 5;
+
 function MoveStrip() {
   const g = state.game;
   const game = g.game;
   const ref = useRef(null);
   const line = game.mainLine().slice(1);
+  // The last five in a line, or all of them (kept for the session).
+  const all = state.ui.allMoves;
   useEffect(() => {
     const el = ref.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [line.length]);
+  }, [line.length, all]);
   const peek = (i) => {
     if (g.paused) return;
     C.reviewCurrentGame();
@@ -368,9 +371,9 @@ function MoveStrip() {
   // teaching, else where to start and how to find the keys) instead of a
   // heading, "No moves yet" and a table of keys.
   const tip = line.length < 12 && C.teachingOn() && g.opponent === "ai" && game.size >= 13;
+  const from = all ? 0 : Math.max(0, line.length - RECENT);
   return (
-    <section class="moves" aria-label={t("play.moveList")}>
-      {line.length > 0 && <h2 class="slot-title">{t("play.moveList")}</h2>}
+    <section class={`moves ${all && line.length ? "open" : ""}`} aria-label={t("play.moveList")}>
       {tip && <p class="quiet-note opening-tip">{t("tip.opening." + (Math.floor(line.length / 4) + 1))}</p>}
       {line.length === 0 ? (
         !tip && (
@@ -384,9 +387,9 @@ function MoveStrip() {
       ) : (
         <ol class="move-grid" ref={ref}>
           {/* A pair a row, Black first: when White plays first (handicap), the row starts with an empty cell. */}
-          {line[0]?.move?.color === WHITE && <li class="gap" aria-hidden="true" />}
-          {line.map((n, k) => {
-            const i = k + 1;
+          {all && line[0]?.move?.color === WHITE && <li class="gap" aria-hidden="true" />}
+          {line.slice(from).map((n, k) => {
+            const i = from + k + 1;
             const m = n.move;
             const v = verdictShown(g) ? verdictOf(g.verdicts[n.id], state.settings.playerRank) : null;
             const marked = v === "slack" || v === "mistake";
@@ -403,6 +406,11 @@ function MoveStrip() {
           })}
         </ol>
       )}
+      {line.length > RECENT && (
+        <button type="button" class="link quiet moves-all" aria-expanded={!!all} onClick={() => update((s) => (s.ui.allMoves = !all))}>
+          {t(all ? "play.lastMoves" : "play.allMoves")}
+        </button>
+      )}
     </section>
   );
 }
@@ -415,11 +423,11 @@ function TeachCard() {
       <h2 id="teach-title">{t("teach.title")}</h2>
       <p>{warningText(formatPoints(p.loss), p.reason)}</p>
       <div class="actions wrap">
-        <Button kind="primary" icon="undo" onClick={C.teachTakeBack}>
+        <Button kind="primary" onClick={C.teachTakeBack}>
           {t("teach.takeBack")}
         </Button>
         {p.best && !p.showBest && (
-          <Button kind="ghost" icon="bulb" onClick={C.teachShowBest}>
+          <Button kind="ghost" onClick={C.teachShowBest}>
             {t("teach.showBetter")}
           </Button>
         )}
@@ -442,7 +450,8 @@ function PlayPanel() {
   const myTurn = g.opponent === "human" || game.turn === g.humanColor;
   const canUndo = !!game.current.parent && !g.thinking;
   return (
-    <aside class={`panel play-panel ${playing ? "live-play" : ""}`} aria-label={t("play.panel")}>
+    <aside class="panel play-panel" aria-label={t("play.panel")}>
+      <h1 class="sr-only">{t("nav.play")}</h1>
       <section class="players" aria-label={t("play.players")}>
         <PlayerRow color={BLACK} />
         <PlayerRow color={WHITE} />
@@ -466,31 +475,6 @@ function PlayPanel() {
         {g.scoring && <ScoringCard />}
         {over && !g.scoring && <ResultCard />}
         {playing && g.passAsk && <PassAsk />}
-        {playing && !g.pending && !g.passAsk && (
-          <div class="actions">
-            <Button icon="pass" onClick={C.requestPass} disabled={paused || !myTurn || g.thinking}>
-              {t("common.pass")}
-            </Button>
-            <Button icon="undo" onClick={C.undo} disabled={paused || !canUndo} title={`${t("common.undo")} (${MOD}Z)`}>
-              {t("common.undo")}
-            </Button>
-            <MoreMenu
-              id="play-more"
-              items={[
-                { icon: "redo", label: t("common.redo"), kbd: `${SHIFT}${MOD}Z`, onClick: C.redo, disabled: paused || !C.canRedo() },
-                { icon: "bulb", label: t("common.hint"), kbd: `${SHIFT}${MOD}H`, onClick: C.askHint, disabled: paused || !myTurn || g.thinking },
-                { icon: "chart", label: t("play.reviewSoFar"), onClick: C.reviewCurrentGame, disabled: paused || game.mainLine().length < 2 },
-                { icon: "check", label: t("play.countNow"), onClick: C.acceptCount, disabled: paused || game.moveNumber < game.size * 2 },
-                "-",
-                { icon: "save", label: g.saved ? t("play.saveAgain") : t("play.save"), onClick: () => C.saveToLibrary(), disabled: game.moveNumber === 0 },
-                { icon: "share", label: t("common.exportSgf"), onClick: () => C.exportSGF(), disabled: veil },
-                { icon: "focus", label: t("play.focus"), kbd: `${MOD}.`, onClick: C.toggleFocus },
-                "-",
-                { icon: "flag", label: t("common.resign"), onClick: C.requestResign, danger: true },
-              ]}
-            />
-          </div>
-        )}
         {g.hint && (
           <p class="note">
             <Icon name="bulb" size={15} /> {hintText(coordLabel(g.hint.x, g.hint.y, game.size), g.hint.reason)}
@@ -498,12 +482,44 @@ function PlayPanel() {
         )}
         {g.ghost && <p class="fine">{t("play.confirmHint")}</p>}
       </div>
-      {!veil && (
+      {!veil && !g.scoring && (
         <NarrowFold label={t("play.moveList")}>
           <MoveStrip />
         </NarrowFold>
       )}
-      {!state.engine.available && g.opponent === "ai" && <p class="fine panel-note">{t("play.offlineNote")}</p>}
+      {!state.engine.available && g.opponent === "ai" && <p class="fine offline-note">{t("play.offlineNote")}</p>}
+      {playing && !g.pending && !g.passAsk && (
+        <div class="panel-foot">
+          <div class="actions">
+            <Button onClick={C.requestPass} disabled={paused || !myTurn || g.thinking}>
+              {t("common.pass")}
+            </Button>
+            <Button onClick={C.undo} disabled={paused || !canUndo} title={`${t("common.undo")} (${MOD}Z)`}>
+              {t("common.undo")}
+            </Button>
+            <Button onClick={C.askHint} disabled={paused || !myTurn || g.thinking} title={`${t("common.hint")} (${SHIFT}${MOD}H)`}>
+              {t("common.hint")}
+            </Button>
+          </div>
+          <MoreMenu
+            id="play-more"
+            icon={null}
+            text={t("common.more")}
+            items={[
+              { icon: "redo", label: t("common.redo"), kbd: `${SHIFT}${MOD}Z`, onClick: C.redo, disabled: paused || !C.canRedo() },
+              { icon: "chart", label: t("play.reviewSoFar"), onClick: C.reviewCurrentGame, disabled: paused || game.mainLine().length < 2 },
+              { icon: "check", label: t("play.countNow"), onClick: C.acceptCount, disabled: paused || game.moveNumber < game.size * 2 },
+              { icon: "focus", label: t("play.focus"), kbd: `${MOD}.`, onClick: C.toggleFocus },
+              "-",
+              { icon: "save", label: g.saved ? t("play.saveAgain") : t("play.save"), onClick: () => C.saveToLibrary(), disabled: game.moveNumber === 0 },
+              { icon: "share", label: t("common.exportSgf"), onClick: () => C.exportSGF(), disabled: veil },
+              { icon: "plus", label: t("common.newGame"), kbd: `${MOD}N`, onClick: () => C.openNewGame() },
+              "-",
+              { icon: "flag", label: t("common.resign"), onClick: C.requestResign, danger: true },
+            ]}
+          />
+        </div>
+      )}
     </aside>
   );
 }
@@ -550,8 +566,8 @@ function ResultCard() {
       {C.unratedReason(g) && <span class="fine unrated-note">{C.unratedReason(g)}</span>}
       <GameTally />
       {g.opponent === "ai" && <HumanHint />}
-      <div class="actions center">
-        <Button kind="primary" icon="chart" onClick={() => C.openPostGame(g, { inPlace: false })}>
+      <div class="actions">
+        <Button kind="primary" onClick={() => C.openPostGame(g, { inPlace: false })}>
           {t("play.reviewGame")}
         </Button>
         <Button kind="ghost" onClick={() => C.openNewGame()}>

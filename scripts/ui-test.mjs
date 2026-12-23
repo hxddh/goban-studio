@@ -74,8 +74,12 @@ let failures = 0;
 let count = 0;
 // UI_ONLY=<text>: run only the checks whose name contains it (to chase one check).
 const ONLY = process.env.UI_ONLY || "";
+// UI_SHARD=<i>/<n>: run every n-th check, starting with the i-th (1-based), so several processes can share the work.
+const [SHARD, SHARDS] = (process.env.UI_SHARD || "1/1").split("/").map(Number);
+let seen = 0;
 async function check(name, fn) {
   if (ONLY && !name.includes(ONLY)) return;
+  if (seen++ % SHARDS !== SHARD - 1) return;
   try {
     const extra = await fn();
     count++;
@@ -204,7 +208,7 @@ async function onboard(page, choice = 1, { placement = false } = {}) {
   if (choice >= 1 && !placement) {
     const space = await page.evaluate(() => window.__state.space);
     await page.keyboard.press("Control+3");
-    await page.click(".placement-offer .link");
+    await page.click(".placement-offer .btn:not(.primary)");
     await page.waitForSelector(".practice-path .path-row");
     await page.waitForFunction(() => !!window.zero || JSON.parse(localStorage.getItem("goban9:profile.json") || "{}").placement?.skipped === true, null, { timeout: 3000 });
     await page.keyboard.press(space === "play" ? "Control+2" : space === "practice" ? "Control+3" : space === "library" ? "Control+4" : "Control+1");
@@ -272,7 +276,7 @@ await check("first run → Today, then lesson one in one click for a new player,
   await page.click(".choice >> nth=0");
   // Nobody is dropped into a lesson: the app's home first, its hero offering lesson one.
   await page.waitForSelector('.page.today [data-hero="first-lesson"]');
-  assert((await page.locator(".steps, canvas.board").count()) === 0, "a lesson or a board opened by itself");
+  assert((await page.locator(".steps, .workspace").count()) === 0, "a lesson or a game opened by itself");
   await page.click(".today .hero .btn.primary");
   await page.waitForSelector(".steps");
   assert((await page.textContent(".panel")).includes("Step 1"), "lesson one did not open");
@@ -380,9 +384,13 @@ await check("a classic opens in review within budget", async () => {
     // Play again: its home, with the history and the classics.
     await page.keyboard.press("Control+4");
     const t0 = Date.now();
+    await page.click("[data-tab=classics]");
     await page.click(".home-classics .collection-row >> nth=0");
     await page.waitForSelector(".review-layer .chart");
     const ms = Date.now() - t0;
+    // The curve is KataGo's own, there at once and complete, in points: no offline estimate over it.
+    const shown = await page.evaluate(() => ({ leads: window.__state.review.leads?.length, moves: window.__state.review.game.mainLine().length, pass: window.__state.review.analyzing, mode: document.querySelector(".chart figcaption").innerText, status: document.querySelector(".review-status").innerText, bar: document.querySelector(".eval-bar").innerText }));
+    assert(shown.leads === shown.moves && !shown.pass && /Score/.test(shown.mode) && !/stimate/.test(shown.status) && /White/.test(shown.bar), `a classic's own curve: ${JSON.stringify(shown)}`);
     await page.close();
     return ms;
   });
@@ -465,7 +473,7 @@ await check("all four languages render every place without overflow or missing s
       const bad = await page.evaluate(() => {
         const text = document.body.innerText;
         const raw = text.match(/\b[a-z]+\.[a-zA-Z]+(\.[a-zA-Z]+)?\b/g)?.filter((s) => /^(nav|play|review|practice|library|settings|teach|summary|common|score|error|goal|grade|topic|mistakes|explain|time|newGame|menu|store)\./.test(s));
-        const over = [...document.querySelectorAll(".btn, .sb-item, .chip, .segmented button")].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim());
+        const over = [...document.querySelectorAll(".btn, .nav-item, .chip, .segmented button")].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim());
         // docs/design.md §1: one primary action per screen.
         const visible = (el) => el.offsetParent !== null && el.getBoundingClientRect().width > 0;
         const primaries = [...document.querySelectorAll(".btn.primary")].filter(visible).length;
@@ -484,6 +492,7 @@ await check("explorer: opens from the Library, a book move shows candidates, out
   const page = await fresh();
   await onboard(page, 1);
   await page.keyboard.press("Control+4");
+  await page.click("[data-tab=openings]");
   await page.click('.collection-row[data-explorer="whole"]');
   await page.waitForSelector(".explorer-panel");
   // Onboarding plays on 9×9 now; wait for the explorer's own 19×19 board.
@@ -613,6 +622,7 @@ for (const [locale, scheme] of [["en-US", "light"], ["ja-JP", "dark"]]) {
     await page.click(".game-item .icon-btn");
     await audit(page, "history row menu");
     await page.keyboard.press("Escape");
+    await page.click("[data-tab=classics]");
     await page.click(".home-classics .collection-row >> nth=0");
     await page.waitForSelector(".review-layer .chart");
     await audit(page, "review");
@@ -636,7 +646,7 @@ await check("a11y: every Tab stop shows a focus ring (§10)", async () => {
   await onboard(page, 1);
   const missing = [];
   const stops = async (where) => {
-    await page.evaluate(() => document.querySelector(".sb-item")?.focus());
+    await page.evaluate(() => document.querySelector(".nav-item")?.focus());
     const seen = new Set();
     for (let i = 0; i < 80; i++) {
       await page.keyboard.press("Tab");
@@ -660,6 +670,7 @@ await check("a11y: every Tab stop shows a focus ring (§10)", async () => {
     total += await stops("space " + k);
   }
   await page.keyboard.press("Control+4");
+  await page.click("[data-tab=classics]");
   await page.click(".home-classics .collection-row >> nth=0");
   await page.waitForSelector(".review-layer .chart");
   total += await stops("review");
@@ -767,20 +778,20 @@ await check("a11y: radio groups take arrow keys, menus give focus back on Esc", 
   await page.keyboard.press("Escape");
   await page.waitForSelector(".sheet", { state: "detached" });
   await page.waitForFunction(() => window.__state.play.view === "game");
-  await page.focus(".panel .menu-wrap .icon-btn");
+  await page.focus(".panel .menu-wrap > button");
   await page.keyboard.press("Enter");
   await page.waitForSelector(".menu [role=menuitem]");
   await page.waitForFunction(() => document.activeElement?.getAttribute("role") === "menuitem", null, { timeout: 2000 }); // the menu takes focus
   await page.keyboard.press("Escape");
   await page.waitForSelector(".menu", { state: "detached" });
-  await page.waitForFunction(() => document.activeElement?.matches(".menu-wrap .icon-btn"), null, { timeout: 2000 }); // Esc gives it back to the button
+  await page.waitForFunction(() => document.activeElement?.matches(".panel .menu-wrap > button"), null, { timeout: 2000 }); // Esc gives it back to the button
   // Larger text: one step up the type scale, and back.
   const body = (px) => page.waitForFunction((px) => getComputedStyle(document.body).fontSize === px, px, { timeout: 2000 });
-  await body("13px");
-  await page.keyboard.press("Control+Equal");
   await body("15px");
+  await page.keyboard.press("Control+Equal");
+  await body("17px");
   await page.keyboard.press("Control+Minus");
-  await body("13px");
+  await body("15px");
   await page.close();
 });
 
@@ -827,14 +838,14 @@ for (const vp of [
     }
     const out = [];
     out.push(await snap(page, `play-${vp.tag}`));
-    // Today: the game in progress, today's practice, this week (the date and greeting change with the day).
+    // Today: the game in progress, today's practice (the date changes with the day).
     await page.keyboard.press("Control+1");
     await page.waitForSelector(".today .hero");
-    out.push(await snap(page, `today-${vp.tag}`, [".today .page-head", ".today-row .gr-text span"]));
+    out.push(await snap(page, `today-${vp.tag}`, [".today .hero .eyebrow", ".today-row .gr-text span"]));
     // Practice: the path (its problems change with the day), then the course/problems switch.
     await page.keyboard.press("Control+3");
     await page.waitForSelector(".practice-home .catalog .catalog-tabs");
-    out.push(await snap(page, `practice-${vp.tag}`, [".practice-path .path-list"]));
+    out.push(await snap(page, `practice-${vp.tag}`, [".practice-next", ".practice-path .path-list", ".stage.still"]));
     // The Library: your games (empty: nothing saved), the classics, the explorer.
     await page.keyboard.press("Control+4");
     await page.waitForSelector(".library-home");

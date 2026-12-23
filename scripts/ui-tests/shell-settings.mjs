@@ -431,7 +431,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     const out = [];
     const WANT = [
       { choice: 0, hero: /Start here[\s\S]*Start lesson one/, after: () => window.__state.space === "practice" && window.__state.practice.view === "lesson" && window.__state.practice.lesson?.index === 0 },
-      { choice: 1, hero: /Suggested game[\s\S]*9×9/, after: () => window.__state.space === "play" && window.__state.game?.game.size === 9 && window.__state.settings.opponentRank === 30 && window.__state.game.game.handicap === 0 },
+      { choice: 1, hero: /9×9 vs/, after: () => window.__state.space === "play" && window.__state.game?.game.size === 9 && window.__state.settings.opponentRank === 30 && window.__state.game.game.handicap === 0 },
       { choice: 2, hero: null, after: () => window.__state.space === "play" && window.__state.game?.game.size === 19 && window.__state.game.game.handicap === 0 },
     ];
     for (const w of WANT) {
@@ -452,7 +452,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
         continue;
       }
       await firstLanding(page);
-      // Today, as every day: the date and greeting, one hero, one primary; nothing was started.
+      // Today, as every day: the date, one hero, one primary; nothing was started.
       const st = await page.evaluate(() => ({
         space: window.__state.space,
         game: window.__state.game === null,
@@ -461,8 +461,8 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
         onboarded: window.__state.settings.onboarded,
         primaries: [...document.querySelectorAll(".btn.primary")].filter((el) => el.offsetParent !== null).length,
         heroes: document.querySelectorAll(".today .hero").length,
-        board: document.querySelectorAll("canvas.board").length,
-        current: document.querySelector(".sidebar [aria-current=page]")?.textContent.trim(),
+        board: document.querySelectorAll(".workspace").length,
+        current: document.querySelector(".topnav [aria-current=page]")?.textContent.trim(),
       }));
       assert(st.space === "today" && st.current === "Today", `answer ${w.choice}: landed on ${st.space}`);
       assert(st.game && st.practice === "home" && st.board === 0, `answer ${w.choice}: something was started (${JSON.stringify(st)})`);

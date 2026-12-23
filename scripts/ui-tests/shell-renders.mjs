@@ -39,6 +39,31 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     return read(page);
   }
 
+  await check("shell renders: a move played the moment a game appears is shown at once (the page follows changes from its first commit)", async () => {
+    const page = await fresh("en-US");
+    await onboard(page, 1);
+    await page.locator(".topnav .nav-list .nav-item").nth(3).click();
+    await page.waitForSelector(".library-home");
+    // The game starts from the Library, so its page is new; its board is played in the same task as the page's commit, before a frame is painted.
+    await page.evaluate(() => {
+      const seen = new MutationObserver(() => {
+        if (window.__state.play.view !== "game" || window.__state.game.opponent !== "human" || document.querySelector(".sheet") || !document.querySelector(".toolbar .tb-sub") || !document.querySelector(".stage canvas.board")) return;
+        seen.disconnect();
+        window.__played = window.__board.onPlay(4, 4) ?? true;
+      });
+      seen.observe(document.body, { childList: true, subtree: true });
+    });
+    await page.keyboard.press("Control+n");
+    await page.locator(".sheet .preset").nth(2).click();
+    await page.locator(".sheet .segmented button").nth(1).click();
+    await page.locator(".sheet-foot .btn.primary").click();
+    await page.waitForFunction(() => window.__played);
+    await page.waitForTimeout(300);
+    const shown = await page.evaluate(() => ({ moves: window.__state.game.game.moveNumber, sub: document.querySelector(".toolbar .tb-sub").textContent }));
+    assert(shown.moves === 1 && /\b1 move\b/.test(shown.sub), `one move, shown: ${JSON.stringify(shown)}`);
+    await page.close();
+  });
+
   await check("shell renders: a move, a review's analysis and a problem attempt re-render only what they change", async () => {
     // A move in Play and the computer's reply (offline engine).
     const page = await fresh();

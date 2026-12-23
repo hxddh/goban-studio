@@ -12,6 +12,7 @@ const A = await bundle([
   'export * as Play from "./src/web/js/app/play-ctl.js";',
   'export * as Review from "./src/web/js/app/review-ctl.js";',
   'export * as X from "./src/web/js/app/explorer-ctl.js";',
+  'export * as Records from "./src/web/js/app/library-ctl.js";',
   'export * as Analysis from "./src/web/js/play/analysis.js";',
   'export * as Lib from "./src/web/js/data/games.js";',
   'export * as P from "./src/web/js/data/settings.js";',
@@ -21,7 +22,7 @@ const A = await bundle([
   'export { Game, BLACK, WHITE } from "./src/web/js/rules.js";',
   'export { loadSGF } from "./src/web/js/sgf.js";',
 ]);
-const { store, Play, Review, X, Analysis, Lib, P, PM, state, setLang, t, Game, BLACK, WHITE, loadSGF } = A;
+const { store, Play, Review, Records, X, Analysis, Lib, P, PM, state, setLang, t, Game, BLACK, WHITE, loadSGF } = A;
 await store.open();
 setLang("en");
 state.settings = { ...P.DEFAULT_SETTINGS, lang: "en", onboarded: true, teaching: false, experience: "player" };
@@ -158,4 +159,39 @@ await test("play export: in the app, a file that cannot be written is an error t
   } finally {
     globalThis.zero = saved;
   }
+});
+
+await test("play unfinished: what decides whether a game is rated comes back with it, and so does the style of its opponent", async () => {
+  clear();
+  const g = boardWith(6, { opponent: "ai" });
+  Object.assign(g, { early: true, playStyle: "classical", thinking: false });
+  const rec = Play.parkCurrent({ quiet: true });
+  boardWith(0);
+  await Play.resumeRecord(rec.id);
+  assert.equal(state.game.early, true, "counted early: still not rated");
+  assert.equal(state.game.playStyle, "classical");
+  state.game.gen++;
+  state.game.reviewed = true;
+  Play.parkCurrent({ quiet: true });
+  boardWith(0);
+  await Play.resumeRecord(rec.id);
+  assert.equal(state.game.reviewed, true, "reviewed mid-game: still not rated");
+  state.game.gen++;
+});
+
+await test("play unfinished: looking at a rated game before it is over ends its rating, as Review so far does", async () => {
+  clear();
+  boardWith(6, { opponent: "ai" });
+  const rec = Play.parkCurrent({ quiet: true });
+  assert.equal(rec.rated, true);
+  boardWith(0);
+  Records.lookAtRecord(rec.id);
+  assert.ok(state.review);
+  assert.equal(Lib.getGame(rec.id).rated, false);
+  assert.ok(state.toasts.some((x) => (x.text ?? x.message) === t("play.unratedNowReview")), JSON.stringify(state.toasts));
+  Review.dropReview();
+  await Play.resumeRecord(rec.id);
+  assert.equal(state.game.rated, false);
+  assert.equal(state.game.reviewed, true);
+  state.game.gen++;
 });

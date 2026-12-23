@@ -9,7 +9,7 @@ import { state, update, toast, announce } from "./store.js";
 import { back, canGoBack, remember, isRestoring, resumeLive } from "./ctl-core.js";
 import { reviewFits } from "../play/review-model.js";
 import { isOwnGame, knownPoints, notePoints, queueAnalysis, storedAnalysis, takeOver } from "../play/analysis.js";
-import { attach, detach, leaveModes, recordIdOf, startLive, stopLive } from "./review-position.js";
+import { attach, detach, dropDraft, leaveModes, recordIdOf, startLive, stopLive } from "./review-position.js";
 import { analyzeReview, editTarget, edited, jumpToFirst, keyMovesOf, persist, refineKeyMoves, refreshModel, saveEdits, stopReviewWork } from "./review-analysis.js";
 import { recountToggle, tryMove } from "./review-try.js";
 import { record, toggleMark } from "./review-edit.js";
@@ -17,6 +17,18 @@ import { gotoNode } from "./review-nav.js";
 import { replyInDraft } from "./review-reply.js";
 
 /* ------------------------------------------------------------- open */
+
+/**
+ * A classic's balance as KataGo counted it for the app (docs/classics-katago.json):
+ * a lead for each position of the main line, or null when it does not cover the game.
+ */
+function classicLeads(classic, line) {
+  const leads = classic?.leads?.split(" ").map(Number);
+  if (!leads?.length || !leads.every(Number.isFinite) || line.filter((n) => n.move).length !== leads.length) return null;
+  let i = 0;
+  let last = leads[0];
+  return line.map((n) => ({ scoreLead: n.move ? (last = leads[i++]) : last, source: "katago" }));
+}
 
 /**
  * Open the review of a game. meta: { source: "current" | "record" |
@@ -48,6 +60,7 @@ export function openReview(game, meta = {}) {
     source,
     meta,
     points: new Array(line.length).fill(null),
+    leads: classicLeads(meta.classic, line),
     analyzing: false,
     analyzed: 0,
     engine: null,
@@ -115,6 +128,8 @@ export function openReview(game, meta = {}) {
   });
   // A free board has no game to analyse: the position on it is looked at live.
   if (meta.free && !points) review.autoJump = false;
+  // A classic's own curve is better than the offline estimate: only KataGo adds to it.
+  else if (!points && review.leads && !state.engine.available) review.autoJump = false;
   else if (!points) analyzeReview(review, { existing });
   else {
     if (review.autoJump) jumpToFirst(review);
@@ -239,6 +254,10 @@ export function reviewPlay(x, y) {
     record(r, { kind: "move", at: cur, atRedo: node, undo: () => detach(r, cur, node), redo: () => attach(cur, node, index) });
     edited(r, { mainBefore: before });
   } else {
+    // One line is tried at a time. Another first move, played from the
+    // position the draft left, takes the place of the line tried before: left
+    // in the tree, that one would be saved with the record.
+    if (r.draft && cur === r.draft.from) dropDraft(r);
     if (!r.draft) {
       r.draft = { from: cur, head: node, aiNodes: new Set() };
       announce(t("review.draft"));

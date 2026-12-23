@@ -19,19 +19,15 @@
  * app is open) and the high-contrast style without a reload.
  */
 import { BLACK, WHITE, LETTERS, starPoints } from "./rules.js";
-import { loadMaterials, stoneVariant } from "./materials.js";
+import { drawWood, loadWood, shadowSprite, stoneSet, stoneVariant } from "./board-material.js";
 import { currentPalette, onBoardTheme } from "./theme.js";
 import {
-  drawBoardEdge,
   drawCandidate,
   drawOwnershipPoint,
-  drawPreview,
-  drawStoneShadow,
   drawTerritoryPoint,
-  drawWood,
-  finishStone,
   gridRatioOf,
   gridStrokesOf,
+  inkOn,
   lastMarkOf,
   liftOf,
   starRadiusOf,
@@ -49,9 +45,11 @@ const bandFor = (m) => (m.showCoords ? 28 : 14);
  * These are the tones on a light surface (a white stone in any theme); on
  * the board itself the palette's own are used (theme.js tones).
  */
-const ON_LIGHT = { accent: "#34529A", good: "#2E7D4F", bad: "#B3402C" };
+const ON_LIGHT = { accent: "#1F4F93", good: "#2B774B", bad: "#B3402C" };
 /** The same on a black stone: the dark theme's lighter signals. */
 const ON_DARK = { accent: "#9FB6EE", good: "#7FD0A2", bad: "#F09A84" };
+/** A stone's radius, in cells: neighbours almost touch. */
+const STONE_R = 0.482;
 const PLACE_MS = 170;
 const FADE_MS = 260;
 
@@ -59,6 +57,21 @@ function hash(x, y) {
   let h = (x * 374761393 + y * 668265263) ^ 0x5bd1e995;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** How long another position takes to fade in, in ms (--dur-2). */
+const CHANGE_MS = 180;
+/** Bare boards kept, by size, density and colours. */
+const SURFACES_KEPT = 3;
+const surfaces = new Map();
+
+/** A copy of what a canvas shows. */
+function pictureOf(canvas) {
+  const c = document.createElement("canvas");
+  c.width = canvas.width;
+  c.height = canvas.height;
+  c.getContext("2d").drawImage(canvas, 0, 0);
+  return c;
 }
 
 export class BoardView {
@@ -95,7 +108,7 @@ export class BoardView {
     this.placing = null;
     this.fading = [];
     this.raf = 0;
-    this.grainCache = null;
+    this.from = null; // the picture a new position fades in over
     this._resizeObserver = new ResizeObserver(() => this.resize());
     this._resizeObserver.observe(canvas);
     canvas.addEventListener("pointermove", (e) => this.onPointerMove(e));
@@ -107,9 +120,9 @@ export class BoardView {
       }
     });
     canvas.addEventListener("pointerdown", (e) => this.onPointerDown(e));
-    this.mats = null;
-    loadMaterials().then((m) => {
-      this.mats = m;
+    this.wood = null;
+    loadWood().then((picture) => {
+      this.wood = picture;
       this.draw();
     });
     this._offTheme = onBoardTheme(() => this.draw());
@@ -146,6 +159,7 @@ export class BoardView {
     const hadTerritory = !!this.model.territory;
     const prevBoard = this.model.board;
     const prevSize = this.model.size;
+    const prevWindow = JSON.stringify(this.window());
     const wasInteractive = this.model.interactive;
     Object.assign(this.model, patch);
     // A new board size (or problem window) invalidates the keyboard cursor
@@ -161,6 +175,10 @@ export class BoardView {
       this.model.cursor = null;
     }
     const board = this.model.board;
+    const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Another position (a record looked at, the next problem, a jump in a
+    // game) fades in over the last picture instead of blinking.
+    let another = !!(prevBoard && board && (prevSize !== this.model.size || prevWindow !== JSON.stringify(this.window())));
     if (prevBoard && board && prevSize === this.model.size && prevBoard !== board) {
       const now = performance.now();
       const last = this.model.lastMove;
@@ -175,18 +193,24 @@ export class BoardView {
       }
       // Animate a single new stone (a move), not a whole new position, and
       // never when the system asks for reduced motion.
-      const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduced) {
         this.fading = [];
         this.placing = null;
       } else if (added === 1 && last && !last.pass && board[last.y]?.[last.x]) this.placing = { x: last.x, y: last.y, start: now };
       else this.placing = null;
-      if (added > 1) this.fading = [];
+      if (added > 1) {
+        this.fading = [];
+        another = true;
+      }
       if (this.placing || this.fading.length) this.animate();
     }
     // Counting: territory fades in instead of popping.
-    if (!hadTerritory && this.model.territory && !(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    if (!hadTerritory && this.model.territory && !reduced) {
       this.territoryStart = performance.now();
+      this.animate();
+    }
+    if (another && !reduced && this.canvas.width > 1) {
+      this.from = { picture: pictureOf(this.canvas), start: performance.now() };
       this.animate();
     }
     this.draw();
@@ -198,9 +222,10 @@ export class BoardView {
       const now = performance.now();
       if (this.placing && now - this.placing.start > PLACE_MS) this.placing = null;
       this.fading = this.fading.filter((f) => now - f.start < FADE_MS);
+      if (this.from && now - this.from.start >= CHANGE_MS) this.from = null;
       const territoryRunning = this.territoryStart && now - this.territoryStart < 450;
       this.draw();
-      if (this.placing || this.fading.length || territoryRunning) this.raf = requestAnimationFrame(tick);
+      if (this.placing || this.fading.length || this.from || territoryRunning) this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
   }
@@ -214,7 +239,7 @@ export class BoardView {
     this.canvas.height = Math.round(h * this.dpr);
     this.cssW = w;
     this.cssH = h;
-    this.grainCache = null;
+    this.from = null;
     this.fontKey = null; // read the font again (board.js readFont)
     this.draw();
   }
@@ -322,31 +347,40 @@ export class BoardView {
     return this.model.cursor;
   }
 
-  /** The board surface, cached per size. */
-  grain(theme, w, h) {
-    const key = `${w}x${h}:${this.dpr}:${theme.key}:${this.model.view ? "window" : "board"}`;
-    if (this.grainCache?.key === key) return this.grainCache.canvas;
+  /**
+   * The bare board. A problem's window is a piece of the same wood, and
+   * every page's board has one size, so the last few are kept for them all.
+   */
+  surface(theme, w, h) {
+    const key = `${w}x${h}:${this.dpr}:${theme.key}:${this.wood ? 1 : 0}`;
+    const kept = surfaces.get(key);
+    if (kept) return kept;
     const c = document.createElement("canvas");
     c.width = Math.round(w * this.dpr);
     c.height = Math.round(h * this.dpr);
     const g = c.getContext("2d");
-    g.scale(this.dpr, this.dpr);
     g.fillStyle = theme.base;
-    g.fillRect(0, 0, w, h);
-    if (theme.wood) drawWood(g, w, h, theme);
-    if (!theme.contrast && !this.model.view) drawBoardEdge(g, w, h, theme);
-    // A barely-there falloff from the centre, so the surface is not dead flat.
-    const r = Math.hypot(w, h) / 2;
-    const v = g.createRadialGradient(w / 2, h / 2, r * 0.35, w / 2, h / 2, r);
-    v.addColorStop(0, "rgba(0,0,0,0)");
-    v.addColorStop(1, theme.vignette);
-    g.fillStyle = v;
-    g.fillRect(0, 0, w, h);
-    this.grainCache = { key, canvas: c };
+    g.fillRect(0, 0, c.width, c.height);
+    if (theme.wood) drawWood(g, c.width, c.height, theme, this.wood, this.dpr);
+    surfaces.set(key, c);
+    if (surfaces.size > SURFACES_KEPT) surfaces.delete(surfaces.keys().next().value);
     return c;
   }
 
   draw() {
+    this.drawModel();
+    if (!this.from) return;
+    const left = 1 - (performance.now() - this.from.start) / CHANGE_MS;
+    if (left <= 0) return;
+    const { ctx } = this;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = Math.min(1, left);
+    ctx.drawImage(this.from.picture, 0, 0);
+    ctx.restore();
+  }
+
+  drawModel() {
     if (!this.font) this.readFont();
     const ctx = this.ctx;
     const g = this.geometry();
@@ -360,10 +394,10 @@ export class BoardView {
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.drawImage(this.grain(theme, w, h), 0, 0, w, h);
+    ctx.drawImage(this.surface(theme, w, h), 0, 0, w, h);
 
     // Grid. Whole device pixels, snapped so lines never blur; the frame is
-    // 1.6× the inner lines. Lines on an open side of a zoomed window run off
+    // a little heavier than the inner lines. Lines on an open side of a zoomed window run off
     // by half a cell.
     const dpr = this.dpr;
     const { line: lineDev, edge: edgeDev } = gridStrokesOf(cell, dpr, theme.lineScale || 1);
@@ -438,7 +472,7 @@ export class BoardView {
         for (let x = win.x0; x <= win.x1; x++) {
           const v = Array.isArray(m.ownership) ? m.ownership[y]?.[x] || 0 : m.ownership[y * size + x] || 0;
           if (Math.abs(v) < 0.15) continue;
-          drawOwnershipPoint(ctx, px(x), py(y), cell, v);
+          drawOwnershipPoint(ctx, px(x), py(y), cell, v, theme);
         }
       }
     }
@@ -458,8 +492,15 @@ export class BoardView {
       ctx.restore();
     }
 
-    // Stones.
+    // Stones: every shadow first, so none falls on a neighbour's face.
     if (m.board) {
+      for (let y = win.y0; y <= win.y1; y++) {
+        for (let x = win.x0; x <= win.x1; x++) {
+          if (!m.board[y]?.[x] || deadSet.has(y * size + x)) continue;
+          const landing = this.placing && this.placing.x === x && this.placing.y === y;
+          this.shadow(ctx, x, y, theme, { lift: landing ? liftOf((now - this.placing.start) / PLACE_MS) : 0 });
+        }
+      }
       for (let y = win.y0; y <= win.y1; y++) {
         for (let x = win.x0; x <= win.x1; x++) {
           const v = m.board[y]?.[x];
@@ -469,7 +510,7 @@ export class BoardView {
           // A new stone lands: it comes down a little and its shadow closes in under it.
           if (this.placing && this.placing.x === x && this.placing.y === y) lift = liftOf((now - this.placing.start) / PLACE_MS);
           if (deadSet.has(y * size + x)) alpha = 0.36;
-          this.stone(ctx, x, y, v, theme, { lift, alpha });
+          this.stone(ctx, x, y, v, theme, { lift, alpha, shadow: false });
           const n = m.moveNumbers?.[x + "," + y];
           if (n && alpha === 1) this.label(ctx, x, y, String(n), v === BLACK ? theme.onBlack : theme.onWhite, cell * (n > 99 ? 0.34 : 0.42));
         }
@@ -485,7 +526,7 @@ export class BoardView {
           const v = m.territory[y]?.[x] || 0;
           if (!v) continue;
           if (m.board?.[y]?.[x] && !deadSet.has(y * size + x)) continue;
-          drawTerritoryPoint(ctx, px(x), py(y), cell, v === BLACK);
+          drawTerritoryPoint(ctx, px(x), py(y), cell, v === BLACK, theme);
         }
       }
       ctx.restore();
@@ -501,7 +542,7 @@ export class BoardView {
           ctx.strokeStyle = theme.tones.accent;
           ctx.lineWidth = Math.max(1.5, cell * 0.048);
           ctx.beginPath();
-          ctx.arc(px(s.x), py(s.y), cell * 0.475, 0, Math.PI * 2);
+          ctx.arc(px(s.x), py(s.y), cell * STONE_R, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
@@ -545,8 +586,15 @@ export class BoardView {
     const hv = m.hover;
     if (m.interactive && hv && inWin(hv.x, hv.y) && !m.board?.[hv.y]?.[hv.x] && m.hoverColor) {
       if (m.hoverValid) {
-        // A preview, not a stain: a light stone with a clear edge.
-        drawPreview(ctx, px(hv.x), py(hv.y), cell, m.hoverColor === BLACK, theme.base);
+        // The stone about to be played, half there, on a piece of the bare
+        // surface so that the grid does not cut through it.
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px(hv.x), py(hv.y), cell * STONE_R, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(this.surface(theme, w, h), 0, 0, w, h);
+        ctx.restore();
+        this.stone(ctx, hv.x, hv.y, m.hoverColor, theme, { alpha: 0.55, shadow: false, jitter: false });
       }
       else {
         ctx.strokeStyle = theme.tones.bad;
@@ -577,19 +625,53 @@ export class BoardView {
     return { dx: (hash(x, y) - 0.5) * cell * 0.03, dy: (hash(y + 31, x + 17) - 0.5) * cell * 0.03 };
   }
 
-  stone(ctx, x, y, color, theme, { alpha = 1, scale = 1, lift = 0, shadow = true, jitter = true } = {}) {
+  /** Where a stone lies: its centre and radius (css px). */
+  seat(x, y, { scale = 1, lift = 0, jitter = true } = {}) {
     const g = this.geom;
-    const j = jitter && theme.sprites ? this.jitter(x, y) : { dx: 0, dy: 0 };
-    const cx = g.ox + x * g.cell + j.dx;
-    const r = g.cell * 0.475 * scale;
-    const cy = g.oy + y * g.cellY + j.dy - lift * r * 0.08;
+    const j = jitter && this.theme().sprites ? this.jitter(x, y) : { dx: 0, dy: 0 };
+    const r = g.cell * STONE_R * scale;
+    return { cx: g.ox + x * g.cell + j.dx, cy: g.oy + y * g.cellY + j.dy - lift * r * 0.08, r };
+  }
+
+  /** The shadow under a stone; one still in the air throws it further, wider and fainter. */
+  shadow(ctx, x, y, theme, { alpha = 1, scale = 1, lift = 0, jitter = true } = {}) {
+    if (theme.contrast) return;
+    const { cx, cy, r } = this.seat(x, y, { scale, jitter });
+    const sprite = shadowSprite(this.geom.cell * STONE_R * 2 * this.dpr, theme.shadow);
+    if (!sprite) return;
+    const n = (sprite.width / this.dpr) * scale * (1 + 0.16 * lift);
+    const before = ctx.globalAlpha;
+    // On paper the stones are print: they barely stand off the page.
+    ctx.globalAlpha = before * alpha * (1 - 0.55 * lift) * (theme.sprites ? 1 : 0.4);
+    ctx.drawImage(sprite, cx - n / 2 + r * 0.14 * lift, cy - n / 2 + r * 0.32 * lift, n, n);
+    ctx.globalAlpha = before;
+  }
+
+  stone(ctx, x, y, color, theme, { alpha = 1, scale = 1, lift = 0, shadow = true, jitter = true } = {}) {
+    if (shadow) this.shadow(ctx, x, y, theme, { alpha, scale, lift, jitter });
+    const { cx, cy, r } = this.seat(x, y, { scale, lift, jitter });
     ctx.save();
-    ctx.globalAlpha = alpha;
-    if (shadow && !theme.contrast) drawStoneShadow(ctx, cx, cy, r, lift, theme, alpha);
-    if (!theme.sprites) {
-      // Archival paper and high-contrast styles: clean flat sculptural discs with crisp rims.
+    ctx.globalAlpha *= alpha;
+    const set = theme.sprites ? stoneSet(this.geom.cell * STONE_R * 2 * this.dpr) : null;
+    if (set) {
+      const list = color === BLACK ? set.black : set.white;
+      const sprite = list[stoneVariant(x, y, color, list.length)];
+      const n = (sprite.width / this.dpr) * scale;
+      // On whole device pixels, so the sprite is copied, not resampled.
+      const at = (v) => (scale === 1 ? Math.round((v - n / 2) * this.dpr) / this.dpr : v - n / 2);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(sprite, at(cx), at(cy), n, n);
+      // At night white is a little darker, so it does not glare.
+      if (color === WHITE && theme.whiteDim > 0) {
+        ctx.fillStyle = `rgba(26, 20, 10, ${theme.whiteDim})`;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.985, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Paper and high contrast: flat discs with crisp rims.
       const st = color === BLACK ? theme.stone.black : theme.stone.white;
-      const rim = st.rim ? Math.max(1, g.cell * st.rimWidth) : 0;
+      const rim = st.rim ? Math.max(1, this.geom.cell * st.rimWidth) : 0;
       ctx.fillStyle = st.fill;
       ctx.beginPath();
       ctx.arc(cx, cy, r - rim / 2, 0, Math.PI * 2);
@@ -599,71 +681,8 @@ export class BoardView {
         ctx.lineWidth = rim;
         ctx.stroke();
       }
-      ctx.restore();
-      return;
-    }
-    const sprite = this.sprite(x, y, color);
-    if (sprite) {
-      ctx.imageSmoothingQuality = "high";
-      if (color === WHITE) {
-        // Subtle deterministic grain orientation (±8°) so neighbouring clam-shell stones do not look stamped identically,
-        // while staying aligned with the top-left light finished by finishStone.
-        const ang = (hash(x + 11, y + 29) - 0.5) * 0.28;
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(ang);
-        ctx.drawImage(sprite, -r, -r, r * 2, r * 2);
-        ctx.restore();
-      } else {
-        ctx.drawImage(sprite, cx - r, cy - r, r * 2, r * 2);
-      }
-      finishStone(ctx, cx, cy, r, color === BLACK, r * 2 * this.dpr);
-    } else {
-      const grad = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.08, cx, cy, r);
-      if (color === BLACK) {
-        grad.addColorStop(0, "#5d5d59");
-        grad.addColorStop(0.45, "#232321");
-        grad.addColorStop(1, "#0b0b0a");
-      } else {
-        grad.addColorStop(0, "#ffffff");
-        grad.addColorStop(0.6, "#f2eee4");
-        grad.addColorStop(1, "#cfc8b8");
-      }
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      if (color === WHITE) {
-        ctx.strokeStyle = "rgba(0,0,0,0.12)";
-        ctx.lineWidth = 0.75;
-        ctx.stroke();
-      }
-    }
-    // The dark theme: the same stones, toned for a dim room — white a
-    // little darker so it does not glare, black with a faint rim so it
-    // still parts from the dimmer board.
-    if (color === WHITE && theme.whiteDim > 0) {
-      ctx.fillStyle = `rgba(26, 20, 10, ${theme.whiteDim})`;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.985, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (color === BLACK && theme.blackRim) {
-      ctx.strokeStyle = theme.blackRim;
-      ctx.lineWidth = Math.max(0.75, g.cell * 0.02);
-      ctx.beginPath();
-      ctx.arc(cx, cy, r - ctx.lineWidth / 2, 0, Math.PI * 2);
-      ctx.stroke();
     }
     ctx.restore();
-  }
-
-  /** Pre-rendered stone: shell/slate variants. */
-  sprite(x, y, color) {
-    const m = this.mats;
-    if (!m) return null;
-    const list = color === BLACK ? m.black : m.white;
-    if (!list || !list.length) return null;
-    return list[stoneVariant(x, y, color, list.length)] || list[0];
   }
 
   label(ctx, x, y, text, color, fs, jitter = true) {
@@ -714,12 +733,11 @@ export class BoardView {
       ctx.beginPath();
       ctx.arc(cx, cy, rr, 0, Math.PI * 2);
       if (mark.inBook && !bad) {
-        ctx.globalAlpha = mark.tag === "joseki" ? 0.9 : 0.62;
+        ctx.globalAlpha = mark.tag === "joseki" ? 0.9 : 0.75;
         ctx.fillStyle = col;
         ctx.fill();
         ctx.globalAlpha = 1;
-        // The letter on the disc: white on the light theme's ink tones, dark on the dark theme's tints.
-        ctx.fillStyle = theme.dark ? "#17140E" : "#fff";
+        ctx.fillStyle = inkOn(col, mark.tag === "joseki" ? 0.9 : 0.75, theme.base);
       } else {
         ctx.fillStyle = theme.base;
         ctx.fill();

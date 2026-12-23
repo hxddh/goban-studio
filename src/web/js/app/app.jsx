@@ -1,7 +1,7 @@
 /**
- * The shell: the sidebar with the four spaces (Today, Play, Practice, Library)
- * and Settings, the native menu bar, keyboard handling, and the space
- * itself. Each page starts with the shared toolbar (chrome.jsx).
+ * The shell: the four spaces (Today, Play, Practice, Library) and Settings
+ * as a line of words, the native menu bar, keyboard handling, and the
+ * space itself: a board and a column of text (docs/design.md §3).
  *
  * Play shows its home (play/home.jsx) or the board (play.jsx), which a
  * finished game turns into its review; Practice its home (the path,
@@ -19,7 +19,7 @@ import { expose, renderCounter, testHandles } from "./debug.js";
 import { store } from "../data/store.js";
 import * as C from "./controller.js";
 import * as S from "../solver.js";
-import { Sidebar, isFocus } from "./chrome.jsx";
+import { Nav, isFocus } from "./chrome.jsx";
 import { MOD, SHIFT, isMac } from "./parts.jsx";
 import { PlayView } from "./play.jsx";
 import { ReviewView } from "./review.jsx";
@@ -84,7 +84,7 @@ function LiveRegion() {
   );
 }
 
-/** The app itself: the sidebar, the page of the space, and what lies over them. */
+/** The app itself: the four places, the page of the space, and what lies over them. */
 function Shell({ s }) {
   const focus = isFocus();
   // The game that ends turns into its review on the same page (no new place).
@@ -94,12 +94,13 @@ function Shell({ s }) {
   const covered = s.sheet?.kind === "onboarding";
   return (
     <div class={`app ${focus ? "focus" : ""}`} data-space={s.space}>
+      <div class="drag" data-drag />
       {/* Onboarding covers the app: what is under it can be neither focused nor read. */}
-      {!focus && <Sidebar inert={covered} menu={pageMenu() ? pageMenuItems : null} />}
+      {!focus && <Nav inert={covered} menu={pageMenu() ? pageMenuItems : null} />}
       <main class="main" id="main" inert={covered || undefined}>
         {s.storeProblem && <ReadOnlyBanner />}
         <TaskNotice />
-        {/* A page that throws is replaced by an error card; the sidebar stays (feedback.jsx). */}
+        {/* A page that throws is replaced by an error card; the four places stay (feedback.jsx). */}
         <ErrorBoundary resetKey={place}>
           <div class="place" key={place}>
             <CrashProbe at="page" />
@@ -372,6 +373,23 @@ function onPaste(e) {
   C.pasteSGF(text);
 }
 
+/**
+ * Tell the shell the interface came up, once the first screen has been drawn
+ * and none of it is an error card (host.js uiReady). A window in the
+ * background gets no animation frames, so a timer stands in for them.
+ */
+function announceReady() {
+  let asked = false;
+  const check = () => {
+    if (asked) return;
+    asked = true;
+    const root = document.getElementById("root");
+    if (state.ready && root?.firstElementChild && !root.querySelector(".error-page")) Host.uiReady();
+  };
+  requestAnimationFrame(() => requestAnimationFrame(check));
+  setTimeout(check, 1500);
+}
+
 export async function start() {
   // First, so nothing that goes wrong from here on is silent (feedback.jsx).
   installErrorHandlers();
@@ -393,6 +411,7 @@ export async function start() {
     </ErrorBoundary>,
     document.getElementById("root"),
   );
+  announceReady();
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("paste", onPaste);
   installKeys();
@@ -403,7 +422,8 @@ export async function start() {
   });
   setTimeout(() => setupChrome().catch(() => {}), 0);
   onDropFiles(importPaths);
-  onOpenFiles(importPaths);
+  // The event only says that files wait in the shell's queue (events.zig nudgeOpenFiles).
+  onOpenFiles(drainOpenFiles);
   C.onMenusChanged(installMenus);
   if (typeof Host.onMenuCommand === "function") Host.onMenuCommand(runCommand);
   setInterval(C.clockTick, 250);

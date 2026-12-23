@@ -2,10 +2,10 @@
  * Generate every visual and audio asset of Goban Studio from code.
  *
  *   node scripts/make-assets.mjs            # everything
- *   node scripts/make-assets.mjs brand      # one group: stones | sounds | brand
+ *   node scripts/make-assets.mjs brand      # one group: wood | sounds | brand
  *
  * Output (src/web/assets):
- *   stones/{white-0..7,black-0..3}.png          256² sprites
+ *   wood.webp                                    the board's wood, 2048² (the stones are drawn by the app)
  *   sounds/*.wav                                 16-bit mono 44.1 kHz
  *   brand.svg                                    the mark
  * and assets/icon.svg + assets/icon.png (the app icon).
@@ -13,7 +13,7 @@
  * Every random choice comes from a fixed seed, so a re-run writes identical
  * files. Pixels, PNGs and WAVs are produced in plain Node; Chromium (via
  * Playwright, which must be installed) is used only to render the raster
- * app icon from its SVG (scripts/assets/brand.mjs).
+ * app icon from its SVG (scripts/assets/brand.mjs) and to encode the wood.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -22,7 +22,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { encodePNG, encodeWAV } from "./assets/lib.mjs";
-import * as Stones from "./assets/stones.mjs";
+import { woodPixels } from "./assets/wood.mjs";
 import * as Snd from "./assets/sounds.mjs";
 import { brandSVG, iconHTML, iconSVG } from "./assets/brand.mjs";
 
@@ -49,7 +49,7 @@ async function page() {
     } catch (_) {
       throw new Error("make-assets needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium)");
     }
-    browser = await pw.chromium.launch({ args: ["--disable-gpu", "--force-color-profile=srgb"] });
+    browser = await pw.chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), args: ["--disable-gpu", "--force-color-profile=srgb"] });
   }
   const p = await browser.newPage();
   const files = new Map();
@@ -71,16 +71,26 @@ function note(rel, extra = "") {
   console.log(`  ${rel.padEnd(30)} ${(size / 1024).toFixed(1).padStart(8)} KB ${extra}`);
 }
 
-if (want("stones")) {
-  console.log("stones");
-  Stones.WHITE_VARIANTS.forEach((v, i) => {
-    write(`stones/white-${i}.png`, encodePNG(256, 256, Stones.whiteStone(256, 100 + i, v)));
-    note(`stones/white-${i}.png`);
+if (want("wood")) {
+  console.log("wood");
+  const n = 2048;
+  const { data, mean } = woodPixels(n);
+  const p = await page();
+  p.serve("/wood.png", encodePNG(n, n, data), "image/png");
+  await p.goto("http://assets.invalid/");
+  const b64 = await p.evaluate(async () => {
+    const img = new Image();
+    img.src = "/wood.png";
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.width;
+    c.height = img.height;
+    c.getContext("2d").drawImage(img, 0, 0);
+    return c.toDataURL("image/webp", 0.95).split(",")[1];
   });
-  Stones.BLACK_VARIANTS.forEach((v, i) => {
-    write(`stones/black-${i}.png`, encodePNG(256, 256, Stones.blackStone(256, 200 + i, v)));
-    note(`stones/black-${i}.png`);
-  });
+  await p.close();
+  write("wood.webp", Buffer.from(b64, "base64"));
+  note("wood.webp", `mean #${mean.map((v) => v.toString(16).padStart(2, "0")).join("")} (theme.js base)`);
 }
 
 if (want("sounds")) {

@@ -51,8 +51,6 @@ export const LIBRARY = {
   "library.sort.result": m("按胜负", "By result", "승패순", "勝敗順"),
 
   // Importing: paste, several files, a file with several games, the report.
-  "import.more": m("更多导入方式", "More ways to import", "다른 가져오기 방법", "その他の読み込み方法"),
-  "import.chooseFiles": m("选择文件…", "Choose files…", "파일 선택…", "ファイルを選ぶ…"),
   "import.paste": m("粘贴 SGF", "Paste SGF", "SGF 붙여넣기", "SGFを貼り付け"),
   "import.details": m("详情", "Details", "자세히", "詳細"),
   "import.done": m("已导入 {0} 盘棋", "Imported {0} games", "{0}판을 가져왔습니다", "{0} 局を読み込みました"),

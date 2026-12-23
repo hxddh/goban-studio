@@ -2,7 +2,7 @@
  * Assemble frontend/dist from src/web.
  *
  * One script, not a hand-copied list: the packaged page, styles, bundle,
- * assets and icon are copied here (the app uses system fonts). `npm run build` must run first.
+ * assets and icon are copied here (text is in the system's fonts, headings in src/web/fonts). `npm run build` must run first.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -41,12 +41,9 @@ if (fs.existsSync(path.join(root, "assets/icon.png"))) {
   fs.copyFileSync(path.join(root, "assets/icon-144.png"), path.join(dist, "icon-144.png"));
 }
 // Generated stone sprites, sounds and the brand mark
-// (scripts/make-assets.mjs). The preview page is a development aid only.
+// (scripts/make-assets.mjs).
 if (fs.existsSync(path.join(src, "assets"))) {
-  fs.cpSync(path.join(src, "assets"), path.join(dist, "assets"), {
-    recursive: true,
-    filter: (from) => path.basename(from) !== "preview.html",
-  });
+  fs.cpSync(path.join(src, "assets"), path.join(dist, "assets"), { recursive: true });
 }
 if (fs.existsSync(path.join(src, "moka"))) {
   fs.cpSync(path.join(src, "moka"), path.join(dist, "moka"), { recursive: true });
@@ -58,6 +55,11 @@ if (fs.existsSync(path.join(src, "moka"))) {
 if (fs.existsSync(path.join(root, "engine", "model"))) {
   fs.mkdirSync(path.join(dist, "engine"), { recursive: true });
   fs.cpSync(path.join(root, "engine", "model"), path.join(dist, "engine", "model"), { recursive: true });
+}
+
+fs.mkdirSync(path.join(dist, "fonts"), { recursive: true });
+for (const f of fs.readdirSync(path.join(src, "fonts")).filter((f) => f.endsWith(".woff2"))) {
+  fs.copyFileSync(path.join(src, "fonts", f), path.join(dist, "fonts", f));
 }
 
 // Licence texts travel with every package. The app's own MIT text is not
@@ -72,6 +74,7 @@ const licenseSources = [
   [path.join(root, "engine", "model", "LICENSE-KataGo.txt"), "KataGo-MIT.txt"],
   [path.join(root, "engine", "model", "LICENSE-KataGo-networks.txt"), "KataGo-networks.txt"],
   [path.join(src, "licenses", "README.txt"), "README.txt"],
+  [path.join(src, "fonts", "OFL.txt"), "Goban-Serif-OFL.txt"],
   [path.join(src, "moka", "THIRD_PARTY_NOTICES.md"), "Moka-THIRD_PARTY_NOTICES.md"],
 ];
 for (const [from, name] of licenseSources) {

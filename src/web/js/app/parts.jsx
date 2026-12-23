@@ -37,7 +37,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { BoardView } from "../board.js";
 import { frameAspect } from "../board-surface.js";
 import { currentPalette, onBoardTheme } from "../theme.js";
-import { fromDiagram as thumbFromDiagram, fromString as thumbFromString, paintThumb } from "../thumb.js";
+import { fromString as thumbFromString, paintThumb } from "../thumb.js";
 import { t } from "../i18n.js";
 import { state, update } from "./store.js";
 import { ICONS } from "./icons.js";
@@ -220,9 +220,8 @@ const MENU_MARGIN = 8;
  * with `checked` (true or false) is one of a set of choices and shows a
  * check when it is the one; one with `toggle` (true or false) is a setting
  * turned on or off, checked when on.
- * With `left`, the menu lines up with the button's left edge (a button at
- * the window's left, the sidebar's menu) instead of its right.
- * @param {{ id: string, items: any[], label?: string, icon?: string, text?: any, left?: boolean }} props
+ * With `left`, the menu lines up with the button's left edge instead of its right.
+ * @param {{ id: string, items: any[], label?: string, icon?: string | null, text?: any, left?: boolean }} props
  */
 export function MoreMenu({ id, items, label, icon = "more", text = null, left = false }) {
   const open = state.menu === id;
@@ -277,8 +276,8 @@ export function MoreMenu({ id, items, label, icon = "more", text = null, left = 
   return (
     <div class="menu-wrap" ref={ref} onKeyDown={onKey}>
       {text ? (
-        <button type="button" class="btn ghost sm menu-btn" aria-label={t("common.labelValue", [label, text])} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
-          <Icon name={icon} size={16} />
+        <button type="button" class="btn ghost sm menu-btn" aria-label={label ? t("common.labelValue", [label, text]) : undefined} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
+          {icon && <Icon name={icon} size={16} />}
           <span>{text}</span>
         </button>
       ) : (
@@ -393,6 +392,19 @@ export function Board({ model, onPlay, onHover, label, inert = false, hidden = f
   );
 }
 
+/** Progress as dots, one a thing, in the order they come (docs/design.md §7); in numbers from ten, and for assistive technology. */
+export function Dots({ done, of }) {
+  const said = t("practice.ofN", [done, of]);
+  if (of > 10) return <span class="row-count">{said}</span>;
+  return (
+    <span class="dots" role="img" aria-label={said}>
+      {Array.from({ length: of }, (_, i) => (
+        <i class={i < done ? "on" : ""} />
+      ))}
+    </span>
+  );
+}
+
 /** The board palette in force (theme.js), as a key that changes with the theme and the board style. */
 function usePaletteKey() {
   const [key, setKey] = useState(currentPalette().key);
@@ -401,22 +413,16 @@ function usePaletteKey() {
 }
 
 /**
- * Mini board thumbnail from a compact "b/w/." string (one character per
- * point, data/games.js thumbnail), or the `crop` ({ x, y, n }) of it (a
- * classic's face, data/games.js classicFace). Drawn by the shared renderer
- * (thumb.js) at the size CSS gives the canvas, in the board's colours.
+ * Mini board from a compact "b/w/." string (one character per point,
+ * data/games.js thumbnail): the balance chart's hover card. Drawn by the
+ * shared renderer (thumb.js) in the board's colours.
  */
-export function Thumb({ thumb, size, crop = null }) {
+export function Thumb({ thumb, size }) {
   const ref = useRef(null);
   const palette = usePaletteKey();
-  // Keyed by the window, not the object.
-  const cropKey = crop ? `${crop.x},${crop.y},${crop.n}${crop.mark ? `,${crop.mark.x},${crop.mark.y}` : ""}` : "";
   useEffect(() => {
-    if (!thumb || !size) return;
-    const [x, y, n, mx, my] = cropKey ? cropKey.split(",").map(Number) : [];
-    const win = cropKey ? { x, y, n, ...(Number.isFinite(mx) ? { mark: { x: mx, y: my } } : {}) } : null;
-    paintThumb(ref.current, thumbFromString(thumb, size, win), 76);
-  }, [thumb, size, cropKey, palette]);
+    if (thumb && size) paintThumb(ref.current, thumbFromString(thumb, size), 76);
+  }, [thumb, size, palette]);
   return <canvas ref={ref} class="thumb" aria-hidden="true" />;
 }
 
@@ -447,22 +453,4 @@ export function CountUp({ value, start = 0, format = (v) => v }) {
     return () => cancelAnimationFrame(raf);
   }, [value]);
   return <>{format(shown)}</>;
-}
-
-/**
- * A problem's position, small: its diagram (solver.js notation, one
- * string per row) drawn as a square tile of 32 css px, so the rows of
- * Practice's path that share a title look different. Nothing before the
- * problem's part has arrived (content.js), the caller shows its icon.
- */
-export function DiagramThumb({ diagram, label = "", size = 32 }) {
-  const ref = useRef(null);
-  const key = Array.isArray(diagram) ? diagram.join("|") : "";
-  const palette = usePaletteKey();
-  // Keyed by the rows, not the array: a caller may build a new array with the same rows on every render.
-  useEffect(() => {
-    if (!key) return;
-    paintThumb(ref.current, thumbFromDiagram(key.split("|")), size);
-  }, [key, palette, size]);
-  return <canvas ref={ref} class="dthumb" width={size} height={size} style={{ width: `${size}px`, height: `${size}px` }} role="img" aria-label={label} />;
 }

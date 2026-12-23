@@ -70,43 +70,17 @@ export function thumbnail(game) {
   return pointString(line[line.length - 1].board.signMap);
 }
 
-/** Points on a side of a classic's face: 7 fill 44 px with 6 px cells, so the grid and round stones show. */
-export const FACE_SPAN = 7;
-/** Stones the face must hold to read as a fight rather than an empty corner… */
-export const FACE_MIN_STONES = 8;
-/** …and at most, so it does not read as noise (of FACE_SPAN² = 49 points). */
-export const FACE_MAX_STONES = 30;
-
 /**
- * A classic's face in the Library. Its final position is hundreds of stones
- * at two pixels a point; instead, the FACE_SPAN-point square around the move
- * of its first key moment (`moments`, content/classics.js) whose square
- * holds between FACE_MIN_STONES and FACE_MAX_STONES stones (else the one
- * closest to that range), as the board stood when it was played, with that
- * move marked. { thumb, size, crop: { x, y, n, mark: { x, y } } } (thumb.js
- * fromString; `mark` is inside the window), or the final position
- * uncropped when no moment is a move of the game.
+ * A classic as the board shows it beside the Library's list: the position
+ * at its first famous move (`moments`, content/classics.js; the one it
+ * opens at), or the final position when none is a move of the game.
+ * { thumb, size, move }.
  */
 export function classicFace(game, moments = []) {
   const line = game.mainLine();
-  const size = game.size;
-  const n = Math.min(FACE_SPAN, size);
-  const faces = [];
-  for (const m of moments) {
-    const node = line[m?.index];
-    const mv = node?.move;
-    if (!mv || mv.pass || !(mv.x >= 0 && mv.y >= 0)) continue;
-    const signMap = node.board.signMap;
-    const x = Math.max(0, Math.min(size - n, mv.x - Math.floor(n / 2)));
-    const y = Math.max(0, Math.min(size - n, mv.y - Math.floor(n / 2)));
-    let stones = 0;
-    for (let j = y; j < y + n; j++) for (let i = x; i < x + n; i++) if (signMap[j][i]) stones++;
-    faces.push({ thumb: pointString(signMap), size, crop: { x, y, n, mark: { x: mv.x - x, y: mv.y - y } }, stones });
-  }
-  const off = (f) => Math.max(0, FACE_MIN_STONES - f.stones, f.stones - FACE_MAX_STONES);
-  const face = faces.find((f) => off(f) === 0) ?? faces.reduce((best, f) => (!best || off(f) < off(best) ? f : best), null);
-  if (!face) return { thumb: thumbnail(game), size, crop: null };
-  return { thumb: face.thumb, size, crop: face.crop };
+  const at = (moments.find((m) => m?.title) ?? moments[0])?.index;
+  const node = line[at]?.move ? line[at] : line[line.length - 1];
+  return { thumb: pointString(node.board.signMap), size: game.size, move: node.move || null };
 }
 
 /** A record's ruleset; anything missing or unknown is Japanese. */

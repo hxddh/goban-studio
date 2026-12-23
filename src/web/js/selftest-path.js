@@ -7,7 +7,7 @@
  * as a person would see it, until it shows the result. On Windows
  * scripts/packaged-ui.mjs clicks the same path from outside as well.
  *
- *   language   the language changed as Settings changes it; the sidebar
+ *   language   the language changed as Settings changes it; the places
  *              shows the new language, then the old one again
  *   lesson     the first lesson opens from Practice (its steps are read
  *              from content/course.json); its title and steps are shown
@@ -91,10 +91,10 @@ export async function runUserPath() {
         const other = start.lang === "zh" ? "en" : "zh";
         const before = nav();
         C.setSetting("lang", other);
-        const shown = await waitUntil(() => I18n.currentLang() === other && nav() !== before && nav().includes(I18n.t("nav.today")) && nav(), `the sidebar in ${other}`);
+        const shown = await waitUntil(() => I18n.currentLang() === other && nav() !== before && nav().includes(I18n.t("nav.today")) && nav(), `the places in ${other}`);
         C.setSetting("lang", start.lang);
-        await waitUntil(() => I18n.currentLang() === start.lang && nav().includes(I18n.t("nav.today")), `the sidebar back in ${start.lang}`);
-        return { lang: other, sidebar: shown.slice(0, 60) };
+        await waitUntil(() => I18n.currentLang() === start.lang && nav().includes(I18n.t("nav.today")), `the places back in ${start.lang}`);
+        return { lang: other, places: shown.slice(0, 60) };
       },
     ],
     [
@@ -122,7 +122,7 @@ export async function runUserPath() {
       async () => {
         const first = C.CLASSICS[0];
         await C.openClassic(first.id);
-        const shown = await waitUntil(() => state.review?.meta?.classicId === first.id && document.querySelector(".review-layer canvas.board") && textOf(".toolbar h1"), `classic ${first.id} in review`);
+        const shown = await waitUntil(() => state.review?.meta?.classicId === first.id && document.querySelector(".review-layer canvas.board") && textOf(".panel h1"), `classic ${first.id} in review`);
         const moves = state.review.game.mainLine().length - 1;
         if (moves < 50) throw new Error(`classic ${first.id} has ${moves} moves (its record was not read)`);
         C.goSpace("library");

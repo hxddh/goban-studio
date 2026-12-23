@@ -218,6 +218,21 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     await page.click(".try-card .btn >> nth=-1");
     await page.waitForSelector(".try-card", { state: "detached" });
     assert(await page.evaluate(() => !window.__state.review.trial && window.__state.review.focus === 5), "back to the moment");
+    // The review as an image keeps its full width, whatever it weighs.
+    await page.evaluate(() => {
+      window.__image = "";
+      const invoke = window.zero.invoke;
+      window.zero.invoke = async (command, p) => {
+        if (command === "studio.saveFileDialog") return "/a/review.png";
+        if (command === "studio.writeTextFile") return ((window.__image ||= p.b64), true);
+        return invoke(command, p);
+      };
+    });
+    await page.click("[aria-label='Export image']");
+    await page.waitForFunction(() => window.__image);
+    // IHDR: the width is the four bytes at 16.
+    const width = await page.evaluate(() => [...atob(window.__image.slice(0, 32)).slice(16, 20)].reduce((n, c) => n * 256 + c.charCodeAt(0), 0));
+    assert(width === 1080, `the image is ${width} px wide`);
     // Missed once more: the moment comes back in Practice's path, as a review due the next day.
     await page.click(".key-move .try-again");
     await page.waitForFunction(() => window.__state.review.trial?.before && window.__board.model.interactive);
@@ -281,6 +296,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     const page = await fresh();
     await onboard(page, 1);
     await page.keyboard.press("Control+4");
+    await page.click("[data-tab=classics]");
     await page.click(".home-classics .collection-row >> nth=0");
     await page.waitForSelector(".classic-moments .key-move");
     const first = await page.evaluate(() => {
@@ -475,7 +491,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     await page.click(".sheet .segmented >> nth=2 >> button >> nth=2");
     await page.click(".sheet-foot .btn.primary");
     await page.waitForSelector(".clock-pause");
-    assert(await page.evaluate(() => window.__state.game.clock.b.left === 180), "9x9 byo-yomi starts with 3 minutes");
+    assert(await page.evaluate(() => window.__state.game.clock.b.main === 180), "9x9 byo-yomi starts with 3 minutes");
     await page.click(".clock-pause");
     await page.waitForSelector(".paused-veil");
     await page.click(".paused-veil .btn.primary");

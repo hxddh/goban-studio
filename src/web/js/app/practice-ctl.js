@@ -57,7 +57,7 @@ export function nextLesson() {
   });
 }
 
-function buildStep(step) {
+export function buildStep(step) {
   if (step.kind === "problem") {
     const pz = S.createPuzzle(step.problem);
     return { kind: "problem", step, pz, ...problemState(pz) };
@@ -307,7 +307,7 @@ export function openProblem(id, { daily = null, placement = false } = {}) {
  * idea, not the remembered picture. The placement quiz uses the problem as
  * written. The id stays, so the result is the same problem's.
  */
-function shownDef(p, { placement = false } = {}) {
+export function shownDef(p, { placement = false } = {}) {
   if (placement) return p;
   return transformProblem(p, reviewTransform(p, state.profile.problems?.[p.id]?.tries || 0, state.profile.seed));
 }
