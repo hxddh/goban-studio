@@ -2,7 +2,7 @@
  * What is going on in the background that the player may want to act on,
  * said outside Settings: an update that is ready (or being downloaded, or
  * there to download), an opponent network being downloaded. One quiet line
- * at the foot of the sidebar, above Settings; a click opens the Settings
+ * beside Settings, over the column; a click opens the Settings
  * pane where it is handled. Nothing is shown when there is nothing to say.
  */
 import { t } from "../i18n.js";
@@ -37,7 +37,7 @@ export function StatusChip() {
   const st = statusOf();
   if (!st) return null;
   return (
-    <button type="button" class="sb-item status-chip" data-status={st.kind} title={st.text} aria-label={st.text} onClick={() => openSheet("settings", { pane: st.pane })}>
+    <button type="button" class="nav-item status-chip" data-status={st.kind} title={st.text} aria-label={st.text} onClick={() => openSheet("settings", { pane: st.pane })}>
       <Icon name={st.icon} size={18} />
       <span>{st.text}</span>
     </button>

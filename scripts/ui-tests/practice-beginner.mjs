@@ -35,8 +35,8 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
     await page.reload();
     await page.waitForFunction(() => window.__state?.ready && document.querySelector(".page"));
     await page.keyboard.press("Control+3");
-    await page.waitForFunction(() => window.__state.space === "practice" && window.__state.practice.view === "home" && document.querySelector(".practice-path .btn.primary"));
-    if (session) await page.click(".practice-path .btn.primary");
+    await page.waitForFunction(() => window.__state.space === "practice" && window.__state.practice.view === "home" && document.querySelector(".practice-home .btn.primary"));
+    if (session) await page.click(".practice-home .btn.primary");
     else {
       await page.click(".catalog .lesson-row.next");
     }
@@ -407,7 +407,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
     await page.keyboard.press("Control+3");
     await page.waitForSelector(".practice-path .path-row.done");
     assert((await page.locator(".practice-path .path-row.done").count()) === 2, "two done");
-    assert((await page.textContent(".practice-path .btn.primary")).trim() === "Continue", "the primary goes on with the session");
+    assert((await page.textContent(".practice-home .btn.primary")).trim() === "Continue", "the primary goes on with the session");
     assert(page.errors.length === 0, page.errors.join("; "));
     await page.close();
   });

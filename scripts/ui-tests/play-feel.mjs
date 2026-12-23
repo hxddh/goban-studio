@@ -115,7 +115,7 @@ export default async function ({ check, assert, fresh, onboard, origin }) {
     await page.click(".today .hero .btn.primary");
     await page.waitForSelector("canvas.board");
     await page.keyboard.press("Control+1");
-    await page.waitForSelector(".today .page-head h1");
+    await page.waitForSelector(".today .hero h1");
     await page.keyboard.press("Control+3");
     // A topic lists its problems by title (the problems part): it opens once that part arrives.
     await page.click(".catalog-tabs button >> nth=1");
@@ -167,6 +167,7 @@ export default async function ({ check, assert, fresh, onboard, origin }) {
     await onboard(page, 1);
     await page.keyboard.press("Control+4");
     const t0 = Date.now();
+    await page.click("[data-tab=openings]");
     await page.click("[data-explorer=whole]");
     await page.waitForSelector(".explorer-panel .explorer-row");
     const ms = Date.now() - t0;

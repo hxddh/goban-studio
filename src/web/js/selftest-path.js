@@ -122,7 +122,7 @@ export async function runUserPath() {
       async () => {
         const first = C.CLASSICS[0];
         await C.openClassic(first.id);
-        const shown = await waitUntil(() => state.review?.meta?.classicId === first.id && document.querySelector(".review-layer canvas.board") && textOf(".toolbar h1"), `classic ${first.id} in review`);
+        const shown = await waitUntil(() => state.review?.meta?.classicId === first.id && document.querySelector(".review-layer canvas.board") && textOf(".panel h1"), `classic ${first.id} in review`);
         const moves = state.review.game.mainLine().length - 1;
         if (moves < 50) throw new Error(`classic ${first.id} has ${moves} moves (its record was not read)`);
         C.goSpace("library");

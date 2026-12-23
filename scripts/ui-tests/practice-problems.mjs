@@ -103,10 +103,10 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.click(".catalog-tabs button >> nth=1");
     await page.click(".topic-row[data-topic=life]");
     await page.waitForSelector(".problem-card");
-    const tiles = await page.evaluate(() => [...document.querySelectorAll(".problem-card")].map((el) => ({ label: el.getAttribute("aria-label"), white: !!el.querySelector(".tile-foot .stone.w"), black: !!el.querySelector(".tile-foot .stone.b") })));
+    const tiles = await page.evaluate(() => [...document.querySelectorAll(".problem-card")].map((el) => ({ label: el.getAttribute("aria-label"), white: /White to play/.test(el.getAttribute("aria-label")) })));
     const whites = tiles.filter((x) => x.white);
     assert(whites.length > 0 && whites.length < tiles.length, `the life problems are all one colour: ${whites.length} of ${tiles.length} White`);
-    for (const x of tiles) assert(x.white === /White to play/.test(x.label) && x.black === /Black to play/.test(x.label), `the stone and the label disagree: ${JSON.stringify(x)}`);
+    for (const x of tiles) assert(x.white !== /Black to play/.test(x.label), `a label without its colour: ${JSON.stringify(x)}`);
     const at = tiles.findIndex((x) => x.white);
     await page.click(`.problem-card >> nth=${at}`);
     await page.waitForFunction(() => {

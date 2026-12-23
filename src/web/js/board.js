@@ -59,6 +59,21 @@ function hash(x, y) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+/** How long another position takes to fade in, in ms (--dur-2). */
+const CHANGE_MS = 180;
+/** Bare boards kept, by size, density and colours. */
+const SURFACES_KEPT = 3;
+const surfaces = new Map();
+
+/** A copy of what a canvas shows. */
+function pictureOf(canvas) {
+  const c = document.createElement("canvas");
+  c.width = canvas.width;
+  c.height = canvas.height;
+  c.getContext("2d").drawImage(canvas, 0, 0);
+  return c;
+}
+
 export class BoardView {
   /**
    * @param {HTMLCanvasElement} canvas
@@ -93,7 +108,7 @@ export class BoardView {
     this.placing = null;
     this.fading = [];
     this.raf = 0;
-    this.surfaceCache = null;
+    this.from = null; // the picture a new position fades in over
     this._resizeObserver = new ResizeObserver(() => this.resize());
     this._resizeObserver.observe(canvas);
     canvas.addEventListener("pointermove", (e) => this.onPointerMove(e));
@@ -108,7 +123,6 @@ export class BoardView {
     this.wood = null;
     loadWood().then((picture) => {
       this.wood = picture;
-      this.surfaceCache = null;
       this.draw();
     });
     this._offTheme = onBoardTheme(() => this.draw());
@@ -145,6 +159,7 @@ export class BoardView {
     const hadTerritory = !!this.model.territory;
     const prevBoard = this.model.board;
     const prevSize = this.model.size;
+    const prevWindow = JSON.stringify(this.window());
     const wasInteractive = this.model.interactive;
     Object.assign(this.model, patch);
     // A new board size (or problem window) invalidates the keyboard cursor
@@ -160,6 +175,10 @@ export class BoardView {
       this.model.cursor = null;
     }
     const board = this.model.board;
+    const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Another position (a record looked at, the next problem, a jump in a
+    // game) fades in over the last picture instead of blinking.
+    let another = !!(prevBoard && board && (prevSize !== this.model.size || prevWindow !== JSON.stringify(this.window())));
     if (prevBoard && board && prevSize === this.model.size && prevBoard !== board) {
       const now = performance.now();
       const last = this.model.lastMove;
@@ -174,18 +193,24 @@ export class BoardView {
       }
       // Animate a single new stone (a move), not a whole new position, and
       // never when the system asks for reduced motion.
-      const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduced) {
         this.fading = [];
         this.placing = null;
       } else if (added === 1 && last && !last.pass && board[last.y]?.[last.x]) this.placing = { x: last.x, y: last.y, start: now };
       else this.placing = null;
-      if (added > 1) this.fading = [];
+      if (added > 1) {
+        this.fading = [];
+        another = true;
+      }
       if (this.placing || this.fading.length) this.animate();
     }
     // Counting: territory fades in instead of popping.
-    if (!hadTerritory && this.model.territory && !(typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    if (!hadTerritory && this.model.territory && !reduced) {
       this.territoryStart = performance.now();
+      this.animate();
+    }
+    if (another && !reduced && this.canvas.width > 1) {
+      this.from = { picture: pictureOf(this.canvas), start: performance.now() };
       this.animate();
     }
     this.draw();
@@ -197,9 +222,10 @@ export class BoardView {
       const now = performance.now();
       if (this.placing && now - this.placing.start > PLACE_MS) this.placing = null;
       this.fading = this.fading.filter((f) => now - f.start < FADE_MS);
+      if (this.from && now - this.from.start >= CHANGE_MS) this.from = null;
       const territoryRunning = this.territoryStart && now - this.territoryStart < 450;
       this.draw();
-      if (this.placing || this.fading.length || territoryRunning) this.raf = requestAnimationFrame(tick);
+      if (this.placing || this.fading.length || this.from || territoryRunning) this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
   }
@@ -213,7 +239,7 @@ export class BoardView {
     this.canvas.height = Math.round(h * this.dpr);
     this.cssW = w;
     this.cssH = h;
-    this.surfaceCache = null;
+    this.from = null;
     this.fontKey = null; // read the font again (board.js readFont)
     this.draw();
   }
@@ -321,10 +347,14 @@ export class BoardView {
     return this.model.cursor;
   }
 
-  /** The bare board, cached per size. A problem's window is a piece of the same wood. */
+  /**
+   * The bare board. A problem's window is a piece of the same wood, and
+   * every page's board has one size, so the last few are kept for them all.
+   */
   surface(theme, w, h) {
-    const key = `${w}x${h}:${this.dpr}:${theme.key}`;
-    if (this.surfaceCache?.key === key) return this.surfaceCache.canvas;
+    const key = `${w}x${h}:${this.dpr}:${theme.key}:${this.wood ? 1 : 0}`;
+    const kept = surfaces.get(key);
+    if (kept) return kept;
     const c = document.createElement("canvas");
     c.width = Math.round(w * this.dpr);
     c.height = Math.round(h * this.dpr);
@@ -332,11 +362,25 @@ export class BoardView {
     g.fillStyle = theme.base;
     g.fillRect(0, 0, c.width, c.height);
     if (theme.wood) drawWood(g, c.width, c.height, theme, this.wood, this.dpr);
-    this.surfaceCache = { key, canvas: c };
+    surfaces.set(key, c);
+    if (surfaces.size > SURFACES_KEPT) surfaces.delete(surfaces.keys().next().value);
     return c;
   }
 
   draw() {
+    this.drawModel();
+    if (!this.from) return;
+    const left = 1 - (performance.now() - this.from.start) / CHANGE_MS;
+    if (left <= 0) return;
+    const { ctx } = this;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = Math.min(1, left);
+    ctx.drawImage(this.from.picture, 0, 0);
+    ctx.restore();
+  }
+
+  drawModel() {
     if (!this.font) this.readFont();
     const ctx = this.ctx;
     const g = this.geometry();

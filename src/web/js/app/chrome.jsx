@@ -1,9 +1,8 @@
 /**
- * Window chrome (docs/design.md §3, §7): the sidebar with the four spaces
- * (Today, Play, Practice, Library) and Settings,
- * and the toolbar every place starts with — back/forward, breadcrumbs and
- * title, then the place's own actions. On macOS the toolbar shares its row
- * with the traffic lights and drags the window.
+ * Window chrome (docs/design.md §3, §7): the four places (Today, Play,
+ * Practice, Library) and Settings as a line of words over the column, and
+ * the quiet row a page may start with — the way back, where you are and
+ * one or two actions.
  */
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../i18n.js";
@@ -12,32 +11,10 @@ import * as C from "./controller.js";
 import { Icon, MOD, MoreMenu } from "./parts.jsx";
 import { StatusChip } from "./status-chip.jsx";
 
-/** How each space looks in the sidebar; which spaces there are, and their order, is spaces.js SPACES (one list). */
-const SPACE_LOOK = {
-  today: { icon: "today", key: "nav.today" },
-  play: { icon: "play", key: "nav.play" },
-  practice: { icon: "practice", key: "nav.practice" },
-  library: { icon: "library", key: "nav.library" },
-};
-export const SPACES = C.SPACES.map((id) => ({ id, ...SPACE_LOOK[id] }));
+/** The places, in order (spaces.js SPACES, one list). */
+export const SPACES = C.SPACES.map((id) => ({ id, key: "nav." + id }));
 
-/**
- * The app's mark, drawn in the board's colours (the CSS variables theme.js
- * sets), so it dims with the board in the dark theme and follows the
- * high-contrast style.
- */
-export function Mark({ size = 18 }) {
-  return (
-    <svg class="sb-mark" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
-      <rect class="mark-board" width="64" height="64" rx="14.5" />
-      <path class="mark-line" d="M20.5 3V61M3 20.5H61M43.5 3V61M3 43.5H61" />
-      <circle class="mark-black" cx="20.5" cy="20.5" r="10.5" />
-      <circle class="mark-white" cx="43.5" cy="43.5" r="10.5" />
-    </svg>
-  );
-}
-
-/** Narrow windows (the board's panel is a bar under the board): styles.css uses the same width. */
+/** Narrow windows (the text is under the board): styles.css uses the same width. */
 const NARROW_QUERY = "(max-width: 860px)";
 
 /** Whether the window is narrow now; follows resizes. */
@@ -74,61 +51,49 @@ export function NarrowFold({ label, children }) {
 }
 
 /**
- * The left column. `menu` (a function returning MoreMenu items) puts the
- * app's menus behind a button at its top, for a window with no menu bar
- * (the packaged app on Windows; app.jsx pageMenuItems).
+ * The four places and Settings. `menu` (a function returning MoreMenu
+ * items) puts the app's menus behind a button at the end, for a window
+ * with no menu bar (the packaged app on Windows; app.jsx pageMenuItems).
  * @param {{ inert?: boolean, menu?: (() => any[]) | null }} props
  */
-export function Sidebar({ inert = false, menu = null }) {
+export function Nav({ inert = false, menu = null }) {
   return (
-    <nav class="sidebar" aria-label={t("nav.main")} inert={inert || undefined}>
-      <div class="sb-top" data-drag>
-        <span class="sb-brand">
-          <Mark size={18} />
-          <span>Goban Studio</span>
-        </span>
-        {menu && (
-          <div class="sb-menu">
-            <MoreMenu id="app-menu" items={menu()} label={t("menu.app")} icon="list" left />
-          </div>
-        )}
-      </div>
-      <ul class="sb-list">
+    <nav class="topnav" aria-label={t("nav.main")} inert={inert || undefined}>
+      <ul class="nav-list">
         {SPACES.map((sp, i) => (
           <li>
             <button
               type="button"
-              class={`sb-item ${state.space === sp.id ? "on" : ""}`}
+              class={`nav-item ${state.space === sp.id ? "on" : ""}`}
               aria-current={state.space === sp.id ? "page" : undefined}
               title={`${t(sp.key)} (${MOD}${i + 1})`}
               onClick={() => C.goSpace(sp.id)}
             >
-              <Icon name={sp.icon} size={18} />
-              <span>{t(sp.key)}</span>
+              {t(sp.key)}
             </button>
           </li>
         ))}
       </ul>
-      <div class="sb-foot">
+      <div class="nav-foot">
         <StatusChip />
-        <button type="button" class="sb-item" title={`${t("nav.settings")} (${MOD},)`} onClick={() => C.openSheet("settings")}>
-          <Icon name="gear" size={18} />
-          <span>{t("nav.settings")}</span>
+        <button type="button" class="nav-item" title={`${t("nav.settings")} (${MOD},)`} onClick={() => C.openSheet("settings")}>
+          {t("nav.settings")}
         </button>
+        {menu && <MoreMenu id="app-menu" items={menu()} label={t("menu.app")} icon="list" />}
       </div>
     </nav>
   );
 }
 
 /**
- * The toolbar. `crumbs` are links back up the hierarchy; `title` is the
- * current place (list pages leave it out and show a large title instead);
- * children are the actions, right-aligned — at most one primary.
+ * The row over a page. `crumbs` are links back up the hierarchy; `title`
+ * is the current place (a page with its own heading leaves it out);
+ * children are the actions, at the end of the row.
  * @param {{ crumbs?: { label: any, onClick?: () => any }[], title?: any, titleLang?: string, sub?: any, children?: any, class?: string }} props
  */
 export function Toolbar({ crumbs = [], title, titleLang = null, sub, children, class: cls = "" }) {
   return (
-    <header class={`toolbar ${cls}`} data-drag>
+    <header class={`toolbar ${cls}`}>
       <div class="tb-title">
         {crumbs.map((c, idx) => (
           <>
@@ -136,7 +101,7 @@ export function Toolbar({ crumbs = [], title, titleLang = null, sub, children, c
               {idx === 0 && <Icon name="back" size={14} />}
               <span>{c.label}</span>
             </button>
-            <Icon name="next" size={12} />
+            {(idx < crumbs.length - 1 || title || sub) && <Icon name="next" size={12} />}
           </>
         ))}
         {title && <h1 lang={titleLang || undefined}>{title}</h1>}

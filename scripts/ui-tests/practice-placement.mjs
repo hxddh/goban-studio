@@ -20,7 +20,7 @@ export default async function ({ check, assert, fresh, onboard, audit }) {
       const set = new Set(keys);
       const raw = [...new Set(document.body.innerText.match(/\b[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+){1,3}\b/g) || [])].filter((s) => set.has(s));
       const visible = (el) => el.offsetParent !== null && el.getBoundingClientRect().width > 0;
-      const clipped = [...document.querySelectorAll(".btn, .link, .tb-title h1, .placement-offer h2")].filter((el) => visible(el) && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim());
+      const clipped = [...document.querySelectorAll(".btn, .link, .tb-title h1, .placement-offer h1")].filter((el) => visible(el) && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim());
       const primaries = [...document.querySelectorAll(".btn.primary")].filter(visible).length;
       const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
       return { raw, clipped, primaries, overflow };
@@ -55,8 +55,8 @@ export default async function ({ check, assert, fresh, onboard, audit }) {
       const sub = await page.textContent(".toolbar .tb-sub, .tb-sub");
       assert(sub.includes(`${i} of ${i > 10 ? 12 : 10}`), `where it is: ${sub}`);
       // The quiz asks for the answer, so it does not show the problem's name: only its goal.
-      const shown = await page.evaluate(() => ({ name: window.__state.practice.problem.def.title.en, title: document.querySelector(".tb-title h1").innerText.trim(), h1: document.querySelector(".panel h1").innerText.trim() }));
-      assert(shown.title === "Problem" && shown.h1.includes("to play") && shown.h1 !== shown.name, `a quiz problem named: ${JSON.stringify(shown)}`);
+      const shown = await page.evaluate(() => ({ name: window.__state.practice.problem.def.title.en, bar: document.querySelector(".toolbar").innerText, h1: document.querySelector(".panel h1").innerText.trim() }));
+      assert(!shown.bar.includes(shown.name) && shown.h1.includes("to play") && shown.h1 !== shown.name, `a quiz problem named: ${JSON.stringify(shown)}`);
       // Show the answer (a miss), then Continue.
       await page.click('.panel .actions .btn:has-text("Show answer")');
       await page.click(".panel .actions .btn.primary");
@@ -76,7 +76,7 @@ export default async function ({ check, assert, fresh, onboard, audit }) {
 
   await check("practice placement: Not now shows the path and is remembered after a reload", async () => {
     const page = await knowsRules();
-    await page.click(".placement-offer .link");
+    await page.click(".placement-offer .btn:not(.primary)");
     await page.waitForSelector(".practice-path .path-row");
     await page.waitForTimeout(500); // the store writes a moment later
     await page.reload();

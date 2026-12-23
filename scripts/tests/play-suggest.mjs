@@ -11,7 +11,6 @@ const A = await bundle([
   'export { DEFAULT_SETTINGS } from "./src/web/js/data/settings.js";',
   'export * as PM from "./src/web/js/model/player.js";',
   'export { classicYear } from "./src/web/js/app/play.jsx";',
-  'export { CLASSICS_SHOWN } from "./src/web/js/play/library.jsx";',
   'export { CLASSICS } from "./src/web/js/content/classics.js";',
   'export { weekCounts } from "./src/web/js/app/today.jsx";',
 ]);
@@ -70,7 +69,6 @@ await test("play home: classics show the year only, and the first few until All 
   assert.equal(A.classicYear("1933-10-16..1934-01-29"), "1933");
   assert.equal(A.classicYear(""), "");
   for (const g of A.CLASSICS) assert.match(A.classicYear(g.date), /^\d{4}$/, g.id);
-  assert.ok(A.CLASSICS_SHOWN < A.CLASSICS.length && A.CLASSICS_SHOWN <= 4);
 });
 
 await test("classics: the moments are the famous moves, written in four languages, on moves of the game; none claims more than KataGo found", async () => {

@@ -217,10 +217,10 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       };
     });
     await onboard(page, 1);
-    const button = page.locator(".sidebar .sb-menu [aria-haspopup=menu]");
+    const button = page.locator(".topnav .nav-foot > .menu-wrap [aria-haspopup=menu]");
     assert((await button.getAttribute("aria-label")) === "Menu", "the button says what it is");
     await button.click();
-    const menu = page.locator(".sidebar .menu");
+    const menu = page.locator(".topnav .menu");
     await menu.waitFor();
     const text = await menu.textContent();
     assert(text.includes("New game") && text.includes("Ctrl+N") && text.includes("Check for updates"), text);
@@ -231,13 +231,13 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     assert((await coords.getAttribute("aria-checked")) === String(before), "checked as set");
     await coords.click();
     await page.waitForFunction((b) => !!window.__state.settings.coords !== b, before);
-    assert((await page.locator(".sidebar .menu").count()) === 0, "closed after a choice");
+    assert((await page.locator(".topnav .menu").count()) === 0, "closed after a choice");
     // Keyboard: the menu opens on the first item and Esc gives the focus back.
     await button.focus();
     await page.keyboard.press("Enter");
-    await page.waitForFunction(() => document.activeElement?.closest?.(".sidebar .menu"));
+    await page.waitForFunction(() => document.activeElement?.closest?.(".topnav .menu"));
     await page.keyboard.press("Escape");
-    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-haspopup") === "menu" && !document.querySelector(".sidebar .menu"));
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-haspopup") === "menu" && !document.querySelector(".topnav .menu"));
     // Settings → About → Problems and ideas: the host is asked, the page names no address.
     await page.keyboard.press("Control+,");
     await page.click(".settings-nav button:has-text('About')");
@@ -253,7 +253,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       const invoke = window.zero.invoke;
       window.zero.invoke = async (command, p) => {
         // The first answer is a failed write of the acknowledgement: the page asks again.
-        if (command === "studio.uiReady") return { ok: ++window.__ready > 1, drawn: !!document.querySelector("#root .sidebar") };
+        if (command === "studio.uiReady") return { ok: ++window.__ready > 1, drawn: !!document.querySelector("#root .topnav") };
         return invoke(command, p);
       };
     };

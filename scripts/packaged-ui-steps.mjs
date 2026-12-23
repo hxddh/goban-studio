@@ -6,14 +6,14 @@
  * wrong about the page fails there first.
  *
  * Every step works only through what a person sees and does: clicks on
- * the sidebar, buttons and rows, the keyboard on the board, and text read
+ * the places, buttons and rows, the keyboard on the board, and text read
  * back from the page. Nothing reads the page's state (the packaged app
  * exposes none: app/debug.js). Each step returns a short description of
  * what it saw, and throws with what it waited for when the page does not
  * show it.
  *
  * The path: the first run (onboarding to Today); the language changed in
- * Settings → General (the sidebar follows each one; it ends in English, the
+ * Settings → General (the places follows each one; it ends in English, the
  * language the later steps read); a lesson and a problem opened from
  * Practice; a classic opened from the Library; the openings explorer; a new
  * two-player 9×9 game with two moves; its review. On macOS the self-test
@@ -21,7 +21,7 @@
  */
 
 export const STEP_TIMEOUT_MS = 20000;
-/** The language each sidebar is recognised by (shell.js "nav.today"). */
+/** The language each language is recognised by (shell.js "nav.today"). */
 export const TODAY = { zh: "今天", ja: "今日", ko: "오늘", en: "Today" };
 /** The languages chosen in turn; the last one is the one the later steps read. */
 export const LANGUAGE_ORDER = ["zh", "ja", "ko", "en"];
@@ -54,18 +54,18 @@ async function until(page, fn, arg, what) {
   }
 }
 
-/** One of the four places, by its sidebar button (Today, Play, Practice, Library). */
+/** One of the four places, by its word over the column (Today, Play, Practice, Library). */
 async function place(page, index, name) {
-  await see(page, "nav .sb-list .sb-item", "the sidebar");
-  await page.locator("nav .sb-list .sb-item").nth(index).click();
-  await until(page, (i) => document.querySelectorAll("nav .sb-list .sb-item")[i]?.getAttribute("aria-current") === "page", index, `${name} is not the current place`);
+  await see(page, ".topnav .nav-list .nav-item", "the places");
+  await page.locator(".topnav .nav-list .nav-item").nth(index).click();
+  await until(page, (i) => document.querySelectorAll(".topnav .nav-list .nav-item")[i]?.getAttribute("aria-current") === "page", index, `${name} is not the current place`);
 }
 
 /** Practice's home, with the placement quiz declined if it is offered. */
 async function practiceHome(page) {
   await place(page, 2, "Practice");
   await see(page, ".practice-home", "Practice's home");
-  const offer = page.locator(".placement-offer .link");
+  const offer = page.locator(".placement-offer .btn:not(.primary)");
   if (await offer.count()) await offer.first().click();
   await see(page, ".catalog .catalog-tabs", "Practice's catalog");
 }
@@ -76,7 +76,7 @@ export const STEPS = [
     async run(page) {
       await see(page, ".app", "the app shell");
       // A new profile opens on onboarding; one already set up on Today or where it was left.
-      await page.waitForSelector(".ob-card, nav .sb-list", { timeout: STEP_TIMEOUT_MS });
+      await page.waitForSelector(".ob-card, .topnav .nav-list", { timeout: STEP_TIMEOUT_MS });
       if (await page.locator(".ob-card").count()) {
         // "I know the rules": Today with a gentle 9×9 game offered, nothing started.
         await page.locator(".choice").nth(1).click();
@@ -90,21 +90,21 @@ export const STEPS = [
   {
     name: "language",
     async run(page) {
-      await page.locator("nav .sb-foot .sb-item").last().click();
+      await page.locator(".topnav .nav-foot > .nav-item:not(.status-chip)").click();
       await see(page, ".settings-sheet", "Settings");
       await page.locator(".settings-tab[data-pane=general]").click();
       await see(page, ".settings-pane[data-pane=general] .lang-grid", "Settings → General's languages");
       const seen = [];
       for (const id of LANGUAGE_ORDER) {
         await page.locator(`.lang-grid button[lang=${id}]`).click();
-        await until(page, (w) => (document.querySelector("nav")?.textContent || "").includes(w), TODAY[id], `the sidebar does not say "${TODAY[id]}" after choosing ${id}`);
+        await until(page, (w) => (document.querySelector("nav")?.textContent || "").includes(w), TODAY[id], `the places does not say "${TODAY[id]}" after choosing ${id}`);
         expect((await page.locator(`.lang-grid button[lang=${id}]`).getAttribute("aria-checked")) === "true", `${id} is not marked as chosen`);
         expect(await page.evaluate((x) => document.documentElement.lang.startsWith(x), id), `the page's lang is not ${id}`);
         seen.push(id);
       }
       await page.keyboard.press("Escape");
       await see(page, ".settings-sheet", "Settings closed", "detached");
-      return `sidebar followed ${seen.join(" → ")}`;
+      return `the places followed ${seen.join(" → ")}`;
     },
   },
   {
@@ -147,16 +147,17 @@ export const STEPS = [
     name: "classic",
     async run(page) {
       await place(page, 3, "Library");
+      await page.locator("[data-tab=classics]").click();
       await see(page, ".home-classics .collection-row", "the Library's classics");
       const row = await text(page, ".home-classics .collection-row");
       await page.locator(".home-classics .collection-row").first().click();
       // The record arrives from content/classics.json; the review draws its chart.
       await see(page, ".review-layer canvas.board", "the classic's board");
       await see(page, ".review-layer .chart", "the classic's chart");
-      const title = await text(page, ".toolbar h1");
+      const title = await text(page, ".panel h1");
       expect(title.length > 0, "the classic's review has no title");
       // The Library's button again closes the record.
-      await page.locator("nav .sb-list .sb-item").nth(3).click();
+      await page.locator(".topnav .nav-list .nav-item").nth(3).click();
       await see(page, ".review-layer", "the classic's review closed", "detached");
       return `${row.slice(0, 40)} → "${title}"`;
     },
@@ -165,6 +166,7 @@ export const STEPS = [
     name: "explorer",
     async run(page) {
       await place(page, 3, "Library");
+      await page.locator("[data-tab=openings]").click();
       await see(page, '.collection-row[data-explorer="whole"]', "the explorer's row in the Library");
       await page.locator('.collection-row[data-explorer="whole"]').click();
       // The book arrives from content/book.json.
@@ -180,8 +182,8 @@ export const STEPS = [
     name: "game",
     async run(page) {
       await place(page, 1, "Play");
-      await see(page, ".toolbar .tb-actions .btn", "Play's New game button");
-      await page.locator(".toolbar .tb-actions .btn").first().click();
+      await see(page, ".play-home .page-foot .btn", "Play's way to any other game");
+      await page.locator(".play-home .page-foot .btn").first().click();
       await see(page, ".sheet .preset", "the New game sheet");
       await page.locator(".sheet .preset").nth(2).click(); // 9×9
       await page.locator(".sheet .segmented button").nth(1).click(); // two players: no engine in the way
@@ -204,8 +206,8 @@ export const STEPS = [
   {
     name: "review",
     async run(page) {
-      await see(page, ".panel .actions [aria-haspopup=menu]", "the game's More menu");
-      await page.locator(".panel .actions [aria-haspopup=menu]").filter({ visible: true }).first().click();
+      await see(page, ".panel-foot [aria-haspopup=menu]", "the game's More menu");
+      await page.locator(".panel-foot [aria-haspopup=menu]").filter({ visible: true }).first().click();
       const item = page.locator("[role^=menuitem]", { hasText: "Review so far" });
       await see(page, '[role^=menuitem]:has-text("Review so far")', "Review so far in the More menu");
       await item.first().click();

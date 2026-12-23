@@ -84,7 +84,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     // What is on disk: the kept variation (H8 = hb) and nothing else that was tried.
     await page.waitForFunction(() => (JSON.parse(localStorage.getItem("goban9:current.json") || "{}").sgf || "").includes("[hb]"), null, { timeout: 3000 });
     await page.reload();
-    await page.waitForSelector(".sidebar");
+    await page.waitForSelector(".topnav");
     const sgf = (await stored(page, "current.json")).sgf;
     assert(sgf.includes("[hb]"), "the kept variation is saved, with no comment typed: " + sgf);
     for (const p of ["[bh]", "[aa]", "[ii]"]) assert(!sgf.includes(p), `a line that was not kept was saved (${p}): ${sgf}`);
@@ -174,7 +174,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     await page.waitForFunction(() => window.__state.game.game.moveNumber === 2);
     await page.waitForFunction(() => window.__state.toasts.some((x) => x.message.startsWith("This game will not be rated") && x.tone === "info"));
     // Redo, from the menu: the same pair, and the computer is not asked again.
-    await page.click(".panel .menu-wrap .icon-btn");
+    await page.click(".panel .menu-wrap > button");
     await page.click(".menu [role=menuitem] >> nth=0");
     await page.waitForFunction(() => window.__state.game.game.moveNumber === 4);
     assert((await line()) === before, `redo played other moves: ${await line()} — was ${before}`);
@@ -185,7 +185,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     await page.click(".panel .actions .btn >> nth=1");
     await page.waitForFunction(() => window.__state.game.game.moveNumber === 2 && window.__state.game.undos === 2);
     assert(await page.evaluate(() => window.__state.toasts.filter((x) => x.message.startsWith("This game will not be rated")).length <= 1), "said once per game");
-    await page.click(".panel .menu-wrap .icon-btn");
+    await page.click(".panel .menu-wrap > button");
     await page.click(".menu [role=menuitem] >> nth=-1");
     await page.click(".sheet-foot .btn.primary");
     await page.waitForSelector(".review-layer .review-result");
@@ -275,7 +275,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     // The stored record has the new result, after a reload too.
     await page.waitForFunction(() => Object.keys(localStorage).some((k) => k.startsWith("goban9:games/") && /^W\+/.test(JSON.parse(localStorage.getItem(k)).meta.result || "")), null, { timeout: 3000 });
     await page.reload();
-    await page.waitForSelector(".sidebar");
+    await page.waitForSelector(".topnav");
     await page.keyboard.press("Control+4");
     await page.waitForSelector(".game-item");
     assert((await page.textContent(".game-item .outcome")).includes("White wins by"), await page.textContent(".game-item .outcome"));
@@ -331,12 +331,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
       }, at);
       assert(box.left >= 0 && box.right <= box.w, `the tooltip of tool ${at} leaves the window: ${JSON.stringify(box)}`);
     }
-    await page.keyboard.press("Escape");
-    // The Library's Import is a third picture.
-    await page.keyboard.press("Control+4");
-    await page.waitForSelector(".library-home");
-    const importIcon = await page.evaluate(() => [...document.querySelectorAll(".toolbar .btn")].find((b) => b.textContent.includes("Import SGF")).querySelector("svg").innerHTML);
-    assert(importIcon !== exportIcon && importIcon !== imageIcon && exportIcon !== imageIcon, "import, export and save image share an icon");
+    assert(exportIcon !== imageIcon, "export and save image share an icon");
     noErrors(page);
     await page.close();
   });
@@ -379,7 +374,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     // After a reload it is still there, with the stone placed after saving.
     await page.waitForFunction(() => Object.keys(localStorage).some((k) => k.startsWith("goban9:games/") && JSON.parse(localStorage.getItem(k)).sgf.includes("[gc]")), null, { timeout: 3000 });
     await page.reload();
-    await page.waitForSelector(".sidebar");
+    await page.waitForSelector(".topnav");
     await page.keyboard.press("Control+4");
     await page.click(".game-item .game-row");
     await page.waitForSelector(".free-panel");

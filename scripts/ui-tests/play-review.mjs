@@ -296,6 +296,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     const page = await fresh();
     await onboard(page, 1);
     await page.keyboard.press("Control+4");
+    await page.click("[data-tab=classics]");
     await page.click(".home-classics .collection-row >> nth=0");
     await page.waitForSelector(".classic-moments .key-move");
     const first = await page.evaluate(() => {

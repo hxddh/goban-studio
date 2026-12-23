@@ -102,13 +102,12 @@ export function ReviewView() {
   const h = reviewHeading(r);
   return (
     <>
-      <Toolbar crumbs={h.crumbs} title={h.title} titleLang={h.titleLang} sub={h.sub}>
+      <Toolbar crumbs={h.crumbs} title={h.title} titleLang={h.titleLang}>
         <ReviewTools />
       </Toolbar>
       <div class="workspace review-layer">
         <section class="stage" aria-label={t("review.title")}>
           <Board model={model} onPlay={C.reviewPlay} onHover={C.reviewHover} />
-          <ReviewNav />
         </section>
         {r.meta.free ? <FreeBoardPanel /> : <ReviewPanel />}
       </div>
@@ -121,15 +120,11 @@ function reviewHeading(r) {
   const space = meta.space || "play";
   const crumbs = [{ label: t(space === "practice" ? "nav.practice" : space === "library" ? "nav.library" : "nav.play"), onClick: C.closeReview }];
   let title = t("review.title");
-  // A game with a result says it at the top of the panel (ResultLine).
-  let sub = "";
-  if (meta.classic) {
-    title = C.tx(meta.classic.title);
-    sub = `${C.tx(meta.classic.blackName)} · ${C.tx(meta.classic.whiteName)} · ${classicYear(meta.classic.date)}`;
-  } else if (meta.name) title = meta.name;
+  if (meta.classic) title = null; // the panel says it (ResultLine)
+  else if (meta.name) title = meta.name;
   else if (meta.free) title = t("board.free");
   // A record's own name (often its players) is set in the faces of its script.
-  return { crumbs, title, titleLang: meta.name && !meta.classic ? textLang(meta.name) : null, sub };
+  return { crumbs, title, titleLang: meta.name && !meta.classic ? textLang(meta.name) : null };
 }
 
 /**
@@ -359,7 +354,15 @@ function noMistakesText(r) {
 function ResultLine() {
   useSlice("analysis");
   const r = state.review;
-  if (r.meta.classic) return null;
+  const classic = r.meta.classic;
+  if (classic) {
+    return (
+      <header class="review-result">
+        <h1 class="result-big">{C.tx(classic.title)}</h1>
+        <span class="fine">{[classicYear(classic.date), `${C.tx(classic.blackName)} · ${C.tx(classic.whiteName)}`, C.resultText(classic.result)].join(" · ")}</span>
+      </header>
+    );
+  }
   const line = r.game.mainLine();
   const result = line[line.length - 1].result;
   if (!result) return null;
@@ -422,22 +425,24 @@ function ReviewFoot() {
   // The game that just ended: the next game is the one primary action.
   if (mine && line[line.length - 1].result) {
     return (
+      <>
+      {state.game.opponent === "ai" && <HumanHint />}
       <div class="actions">
-        {state.game.opponent === "ai" && <HumanHint />}
-        <Button kind="primary" icon="plus" class="block" onClick={() => C.openNewGame()}>
+        <Button kind="primary" onClick={() => C.openNewGame()}>
           {t("common.newGame")}
         </Button>
-        <Button kind="ghost" icon="resume" onClick={C.openPlayFromHere}>
+        <Button kind="ghost" onClick={C.openPlayFromHere}>
           {t("review.playFromHere")}
         </Button>
       </div>
+      </>
     );
   }
   // "Review so far" of the game in play: the way back to it.
   if (mine) {
     return (
       <div class="actions">
-        <Button kind="primary" icon="back" class="block back-to-game" onClick={C.closeReview}>
+        <Button kind="primary" class="back-to-game" onClick={C.closeReview}>
           {t("review.backToGame")}
         </Button>
         <Button kind="ghost" onClick={C.openPlayFromHere}>
@@ -450,7 +455,7 @@ function ReviewFoot() {
   if (C.reviewUnfinished(r)) {
     return (
       <div class="actions">
-        <Button kind="primary" icon="resume" class="block continue-game" onClick={() => C.resumeRecord(r.meta.recordId)}>
+        <Button kind="primary" class="continue-game" onClick={() => C.resumeRecord(r.meta.recordId)}>
           {t("library.continue")}
         </Button>
         <Button kind="ghost" onClick={C.openPlayFromHere}>
@@ -460,9 +465,11 @@ function ReviewFoot() {
     );
   }
   return (
-    <Button kind="primary" icon="resume" class="block" onClick={C.openPlayFromHere}>
-      {t("review.playFromHere")}
-    </Button>
+    <div class="actions">
+      <Button kind="primary" onClick={C.openPlayFromHere}>
+        {t("review.playFromHere")}
+      </Button>
+    </div>
   );
 }
 
@@ -487,16 +494,17 @@ function FreeBoardPanel() {
       <EditSection />
       <TreeView />
       <div class="panel-foot">
+        <ReviewNav />
         {saved ? (
-          <Button kind="primary" icon="resume" class="block" onClick={C.openPlayFromHere}>
+          <Button kind="primary" onClick={C.openPlayFromHere}>
             {t("review.playFromHere")}
           </Button>
         ) : (
           <div class="actions">
-            <Button kind="primary" icon="save" class="block save-board" onClick={C.saveFreeBoard} disabled={empty}>
+            <Button kind="primary" class="save-board" onClick={C.saveFreeBoard} disabled={empty}>
               {t("board.save")}
             </Button>
-            <Button kind="ghost" icon="resume" onClick={C.openPlayFromHere} disabled={empty}>
+            <Button kind="ghost" onClick={C.openPlayFromHere} disabled={empty}>
               {t("review.playFromHere")}
             </Button>
           </div>
@@ -621,12 +629,12 @@ function TryCard() {
       </p>
       <div class="actions wrap">
         {tr.status === "bad" && (
-          <Button icon="undo" onClick={C.tryRetry}>
+          <Button onClick={C.tryRetry}>
             {t("try.again")}
           </Button>
         )}
         {(tr.status === "good" || tr.status === "bad") && (
-          <Button kind={tr.status === "good" ? "secondary" : "ghost"} icon="next" onClick={C.tryNext}>
+          <Button kind={tr.status === "good" ? "secondary" : "ghost"} onClick={C.tryNext}>
             {next ? t("try.next") : t("try.done")}
           </Button>
         )}
@@ -713,11 +721,10 @@ function ReviewPanel() {
         </>
       )}
 
-      {!r.recount && (
-        <div class="panel-foot">
-          <ReviewFoot />
-        </div>
-      )}
+      <div class="panel-foot">
+        <ReviewNav />
+        {!r.recount && <ReviewFoot />}
+      </div>
     </aside>
   );
 }

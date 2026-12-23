@@ -11,8 +11,9 @@ await test("practice problems: a tight problem window widens towards the open si
   const w = windowOf({ x0: 8, y0: 8, x1: 10, y1: 10 }, 19);
   assert.equal(w.x1 - w.x0, 8);
   assert.ok(w.x0 >= 4 && w.x1 <= 14);
-  // A wide window keeps its width; a 9×9 board never goes past its edges.
-  assert.deepEqual(windowOf({ x0: 0, y0: 14, x1: 18, y1: 18 }, 19), { x0: 0, y0: 10, x1: 18, y1: 18 });
+  // Always a square: a side seven lines deep shows as many lines up as it is wide; a 9×9 board never goes past its edges.
+  assert.deepEqual(windowOf({ x0: 0, y0: 14, x1: 18, y1: 18 }, 19), { x0: 0, y0: 0, x1: 18, y1: 18 });
+  assert.deepEqual(windowOf({ x0: 0, y0: 14, x1: 11, y1: 18 }, 19), { x0: 0, y0: 7, x1: 11, y1: 18 });
   assert.deepEqual(windowOf({ x0: 2, y0: 2, x1: 4, y1: 4 }, 9), { x0: 0, y0: 0, x1: 8, y1: 8 });
   assert.deepEqual(windowOf(null, 13), { x0: 0, y0: 0, x1: 12, y1: 12 });
 });

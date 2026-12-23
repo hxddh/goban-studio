@@ -71,9 +71,9 @@ await test("shell styles: the token tables of docs/design.md are the tokens of :
     assert.ok(!seen.has(token), `${token} is in two tables`);
     seen.add(token);
     if ("Size / line" in cells) {
-      // Type: "28 / 34" and a weight → "600 28px/34px var(--font)".
+      // Type: "28 / 34" and a weight → "600 38px/50px var(--serif)", with its face.
       const [size, lineHeight] = cells["Size / line"].split("/").map((x) => x.trim());
-      assert.equal(LIGHT[token], `${cells.Weight} ${size}px/${lineHeight}px var(--font)`, token);
+      assert.equal(LIGHT[token], `${cells.Weight} ${size}px/${lineHeight}px var(${cells.Face.replace(/`/g, "")})`, token);
     } else if ("Light" in cells) {
       assert.equal(norm(cells.Light), norm(LIGHT[token]), `${token} (light)`);
       assert.equal(norm(cells.Dark), norm(DARK[token]), `${token} (dark)`);
@@ -82,9 +82,9 @@ await test("shell styles: the token tables of docs/design.md are the tokens of :
       assert.equal(norm(value), norm(LIGHT[token]), token);
     }
   }
-  // What the tables leave to prose: the layout widths of §3, the font stack of §2 and the alias of --ease-out.
-  const PROSE = ["--sb", "--panel", "--inset", "--tb", "--page", "--page-wide", "--font", "--ease"];
-  for (const p of PROSE) assert.ok(doc.includes("`" + p + "`") || p === "--inset" || p === "--font", `${p} is named in the doc`);
+  // What the tables leave to prose: the layout measures of §3, the font stacks of §2 and the alias of --ease-out.
+  const PROSE = ["--edge", "--gap", "--col", "--top", "--nav", "--side", "--spread", "--inset", "--font", "--serif", "--ease"];
+  for (const p of PROSE) assert.ok(doc.includes("`" + p + "`") || p === "--inset", `${p} is named in the doc`);
   const missing = Object.keys(LIGHT).filter((k) => !seen.has(k) && !PROSE.includes(k));
   assert.deepEqual(missing, [], "tokens of :root that no table of docs/design.md lists");
   // The dark theme only overrides tokens that exist.
@@ -164,7 +164,7 @@ await test("shell styles: one section per component, in the order the header giv
   assert.deepEqual(sections, [
     "TOKENS",
     "Base",
-    "Layout: the window, the sidebar, the toolbar, pages",
+    "Layout: the window, the four places, the toolbar, pages",
     "Buttons and links",
     "Controls",
     "Rows and cards",

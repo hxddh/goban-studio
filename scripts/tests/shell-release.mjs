@@ -28,7 +28,7 @@ await test("design tokens meet the contrast rules in docs/design.md (light and d
   const light = tokens(block(":root"));
   const dark = { ...light, ...tokens(block(':root[data-theme="dark"]')) };
   for (const [name, t] of [["light", light], ["dark", dark]]) {
-    for (const bg of ["bg", "surface", "sidebar"]) {
+    for (const bg of ["bg", "surface"]) {
       assert.ok(ratio(t.text, t[bg]) >= 7, `${name} text on ${bg}`);
       assert.ok(ratio(t["text-2"], t[bg]) >= 4.5, `${name} text-2 on ${bg}: ${ratio(t["text-2"], t[bg]).toFixed(2)}`);
       assert.ok(ratio(t["text-3"], t[bg]) >= 3, `${name} text-3 on ${bg}: ${ratio(t["text-3"], t[bg]).toFixed(2)}`);

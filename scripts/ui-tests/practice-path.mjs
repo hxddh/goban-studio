@@ -79,9 +79,9 @@ export default async function ({ check, assert, fresh, onboard, audit, origin })
     for (const r of rows.slice(1)) assert(r.kind === "problem" && /New at your level|A step up/.test(r.text) && /Level \d/.test(r.text) && /\d problems?/.test(r.text), JSON.stringify(r));
     assert(rows.slice(1).reduce((n, r) => n + r.count, 0) === 5, `five problems: ${JSON.stringify(rows)}`);
     assert((await page.locator(".btn.primary:visible").count()) === 1, "one primary");
-    assert((await page.textContent(".practice-path .btn.primary")).trim() === "Start", "Start");
-    // No Daily five, no focus card, no mistakes section, no course hero, no tiles on the page.
-    assert((await page.locator(".practice-home .hero, .practice-home .problem-grid").count()) === 0, "the old sections");
+    assert((await page.textContent(".practice-home .btn.primary")).trim() === "Start", "Start");
+    // One heading, the next thing; no Daily five, no focus card, no problem grid on the page.
+    assert((await page.locator(".practice-home h1").count()) === 1 && (await page.locator(".practice-home .problem-grid").count()) === 0, "the old sections");
     assert(!(await page.textContent(".practice-home")).includes("Daily five"), "Daily five");
     // Below the path, a switch between the course and the problems/shapes, on the same page.
     await page.waitForSelector(".catalog .units");
@@ -107,7 +107,7 @@ export default async function ({ check, assert, fresh, onboard, audit, origin })
     const rowCount = await page.locator(".practice-path .path-row").count();
     // The session plays the items; a row may hold several problems.
     const total = await page.evaluate(() => [...document.querySelectorAll(".practice-path .path-row")].reduce((n, r) => n + Number(r.dataset.count), 0));
-    await page.click(".practice-path .btn.primary");
+    await page.click(".practice-home .btn.primary");
     await page.waitForFunction(() => window.__state.practice.view === "lesson" && !!window.__state.practice.daily);
     assert((await page.textContent(".toolbar")).includes(`Today 1 of ${total}`), "its place in the toolbar");
     // Finish the lesson: Continue through its steps (answers shown where asked).
@@ -145,7 +145,7 @@ export default async function ({ check, assert, fresh, onboard, audit, origin })
     await page.waitForSelector(".practice-path");
     assert((await page.locator(".practice-path .path-row.done").count()) === rowCount, "every row checked");
     assert((await page.locator(".btn.primary:visible").count()) === 0, "nothing left to start");
-    assert((await page.textContent(".practice-path .section-title")).trim() === "Done for today", "the heading says so");
+    assert((await page.textContent(".practice-home h1")).trim() === "Done for today", "the heading says so");
     assert(page.errors.length === 0, page.errors.join("; "));
     await page.close();
   });

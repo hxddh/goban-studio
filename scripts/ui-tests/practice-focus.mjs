@@ -41,10 +41,10 @@ export default async function ({ check, assert, fresh, onboard }) {
     await onboard(page, 1);
     await seedGames(page);
     await page.keyboard.press("Control+3");
-    await page.waitForSelector(".practice-path .path-focus");
-    const line = await page.textContent(".practice-path .path-focus");
+    await page.waitForSelector(".practice-home .path-focus");
+    const line = await page.textContent(".practice-home .path-focus");
     assert(line.includes("This week's focus: Cutting"), `the line: ${line}`);
-    assert((await page.locator(".practice-path .path-focus .link").count()) === 1, "its lesson as a quiet link");
+    assert((await page.locator(".practice-home .path-focus .link").count()) === 1, "its lesson as a quiet link");
     const rows = await page.locator(".practice-path .path-row").allInnerTexts();
     // The focus's problems are one row, named after the theme, and the row says what the games showed (once: not in the line too).
     const focusRow = rows.find((r) => r.includes("Cutting ·"));
@@ -61,7 +61,7 @@ export default async function ({ check, assert, fresh, onboard }) {
     assert((await page.textContent(".panel .eyebrow")).includes("This week's focus: Cutting"), "the panel says why");
     // The lesson link opens the lesson on cutting.
     await page.keyboard.press("Control+3");
-    await page.click(".practice-path .path-focus .link");
+    await page.click(".practice-home .path-focus .link");
     await page.waitForFunction(() => window.__state.practice.view === "lesson" && /cut/.test(window.__state.practice.lesson.lesson.id));
     // Today's suggested game names it.
     await page.keyboard.press("Control+1");

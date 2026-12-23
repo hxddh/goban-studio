@@ -113,21 +113,20 @@ export function clearUnfinished() {
 }
 
 /**
- * A classic's face (data/games.js classicFace: the corner of a key moment,
- * not the crowded final position) as { thumb, size, crop }, once the
- * classics are here; read once each.
+ * A classic's position for the board beside the list (data/games.js
+ * classicFace), once the classics are here; read once each.
  */
-const classicThumbs = new Map();
-export function classicThumb(id) {
-  if (classicThumbs.has(id)) return classicThumbs.get(id);
+const faces = new Map();
+export function classicFace(id) {
+  if (faces.has(id)) return faces.get(id);
   if (!loaded("classics")) return null;
   const c = CLASSICS.find((g) => g.id === id);
-  let thumb = null;
+  let face = null;
   try {
-    if (c?.sgf) thumb = Games.classicFace(loadSGF(c.sgf).game, c.moments);
+    if (c?.sgf) face = Games.classicFace(loadSGF(c.sgf).game, c.moments);
   } catch (_) {}
-  classicThumbs.set(id, thumb);
-  return thumb;
+  faces.set(id, face);
+  return face;
 }
 
 export function openClassic(id) {

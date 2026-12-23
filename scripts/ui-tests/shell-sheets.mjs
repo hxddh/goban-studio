@@ -42,14 +42,13 @@ const SETTINGS_PANES_TESTED = {
 };
 /** Every menu this file opens: the id it is given in the source → its items, in order. */
 const MENUS_TESTED = {
-  '"play-more"': ["Redo", "Hint", "Review so far", "Count", "Save to library", "Export SGF", "Focus mode", "Resign"],
+  '"play-more"': ["Redo", "Review so far", "Count", "Focus mode", "Save to library", "Export SGF", "New game", "Resign"],
   '"rec-" + g.id': ["Rename", "Export SGF", "Delete"],
-  // These four are opened, item by item, in play-library.mjs and play-edits.mjs.
+  // These are opened, item by item, in play-library.mjs and play-edits.mjs.
   '"lib-sort"': ["Newest first", "Oldest first", "By result"],
   '"unf-" + g.id': ["Look at it", "Export SGF", "Delete"],
-  '"lib-import"': ["Choose files…", "Paste SGF"],
   '"review-result"': ["Count again"],
-  // The sidebar's Menu (Windows, no menu bar): opened in shell-data.mjs with a host.
+  // The Menu beside Settings (Windows, no menu bar): opened in shell-data.mjs with a host.
   '"app-menu"': ["New game", "Import SGF", "Export SGF"],
 };
 
@@ -244,14 +243,14 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
 
   await check("shell sheets: New game, Settings (every pane), Shortcuts and both confirmations open named and focused; Esc closes each and returns the focus", async () => {
     const page = await seeded();
-    const sidebar = ".sb-item >> nth=0";
+    const sidebar = ".nav-item >> nth=0";
     // New game, from the keyboard with the focus on a sidebar item.
     await page.focus(sidebar);
     await markFocus(page);
     await page.keyboard.press("Control+n");
     await sheetOpensAndCloses(page, "newGame", { title: "New game" });
     // Settings, from its sidebar button; every pane renders.
-    const settings = page.locator(".sidebar .sb-item", { hasText: "Settings" });
+    const settings = page.locator(".topnav .nav-item", { hasText: "Settings" });
     await settings.focus();
     await markFocus(page);
     await settings.click();
@@ -313,7 +312,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     // A file with several games, pasted on the Library: the chooser.
     await page.keyboard.press("Control+4");
     await page.waitForSelector(".library-home .game-item");
-    const importButton = page.locator(".toolbar .btn", { hasText: "Import SGF" });
+    const importButton = page.locator(".library-home .page-foot .btn", { hasText: "Import SGF" });
     await importButton.focus();
     await markFocus(page);
     await paste(page, COLLECTION(60));
@@ -536,7 +535,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       () => false,
     );
     assert(focused, "the menu takes the focus");
-    assert(await button.evaluate((b) => b.getAttribute("aria-expanded") === "true" && !!b.getAttribute("aria-label")), "the button says it is expanded, and has a name");
+    assert(await button.evaluate((b) => b.getAttribute("aria-expanded") === "true" && !!(b.getAttribute("aria-label") || b.textContent.trim())), "the button says it is expanded, and has a name");
     return labels;
   }
   /** Click item `i` of the open menu and wait until something changed. */
@@ -554,19 +553,21 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     noErrors(page, `menu item "${label}"`);
   }
 
-  await check("shell menus: every item of the game's menu does something — redo, hint, review, count, save, export, focus, resign", async () => {
+  await check("shell menus: every item of the game's menu does something — redo, review, count, focus, save, export, new game, resign; Hint has its own button", async () => {
     const page = await seeded();
     // Enough stones for Count (two per line of the board).
     await startGame(page, 18);
-    const button = page.locator(".panel .menu-wrap .icon-btn");
+    const button = page.locator(".panel .menu-wrap > button");
     const items = MENUS_TESTED['"play-more"'];
     const settle = {
       // Each item, then back to the board for the next.
       Redo: async () => {
         await page.waitForFunction(() => window.__state.game.game.moveNumber === 18 && window.__state.game.redo.length === 0);
       },
-      Hint: async () => {
-        await page.waitForFunction(() => !window.__state.game.thinking && (!!window.__state.game.hint || window.__state.toasts.length > 0), null, { timeout: 20000 });
+      "New game": async () => {
+        await page.waitForSelector(".sheet .preset");
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".sheet", { state: "detached" });
       },
       "Save to library": async () => {
         await page.waitForFunction(() => window.__state.game.saved === true && window.__state.toasts.some((x) => x.tone === "success"));
@@ -578,7 +579,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
         assert(/\.sgf$/.test(d.defaultName), `the save dialog was asked for ${JSON.stringify(d)}`);
       },
       "Focus mode": async () => {
-        await page.waitForFunction(() => window.__state.settings.focus === true && !document.querySelector(".sidebar"));
+        await page.waitForFunction(() => window.__state.settings.focus === true && !document.querySelector(".topnav"));
         await page.keyboard.press("Escape");
         await page.waitForFunction(() => window.__state.settings.focus === false);
       },
@@ -604,11 +605,14 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     // With the menu closed, Esc on its button belongs to the page: a sheet opened behind it closes.
     await page.keyboard.press("Control+,");
     await page.waitForSelector(".settings-sheet");
-    await page.evaluate(() => document.querySelector(".panel .menu-wrap .icon-btn").focus());
+    await page.evaluate(() => document.querySelector(".panel .menu-wrap > button").focus());
     await page.keyboard.press("Escape");
     await page.waitForSelector(".settings-sheet", { state: "detached", timeout: 3000 }).catch(() => {
       throw new Error("Esc on a closed menu's button was swallowed by the menu");
     });
+    // Hint, on the panel itself.
+    await page.click('.panel .actions .btn:has-text("Hint")');
+    await page.waitForFunction(() => !window.__state.game.thinking && (!!window.__state.game.hint || window.__state.toasts.length > 0), null, { timeout: 20000 });
     // Count ends the game, so it goes last.
     const order = [...items.filter((l) => l !== "Count"), "Count"];
     for (const label of order) {
@@ -800,7 +804,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     const card = await page.textContent("[data-error-card]");
     assert(card.includes("This page ran into a problem") && card.includes("Try again") && card.includes("Go to Today"), card);
     assert((await page.locator(".library-home").count()) === 0, "no half-drawn page behind the card");
-    assert((await page.locator(".sidebar .sb-item").count()) >= 5, "the sidebar is still there");
+    assert((await page.locator(".topnav .nav-item").count()) >= 5, "the sidebar is still there");
     assert((await page.getAttribute("[data-error-card]", "role")) === "alert", "the card is announced");
     assert((await page.evaluate(() => getComputedStyle(document.querySelector("[data-error-card] p")).userSelect)) === "text", "its text can be copied");
     assert(await page.evaluate(() => window.__state.toasts.length === 0), "the card says it: no toast as well");
@@ -860,8 +864,9 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     });
     await onboard(page, 1);
     await page.keyboard.press("Control+4");
-    await page.waitForSelector(".library-home .collection-row");
+    await page.waitForSelector(".library-home");
     assert(await page.evaluate(() => !window.__state.review), "nothing open yet");
+    await page.click("[data-tab=classics]");
     await page.click(".home-classics .collection-row >> nth=0");
     await page.waitForSelector(".task-notice.error");
     const said = await page.textContent(".task-notice.error");
@@ -920,7 +925,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.keyboard.press("Control+3");
     await page.waitForSelector(".practice-home");
     const sel = (s) => page.evaluate((q) => getComputedStyle(document.querySelector(q)).userSelect, s);
-    assert((await sel(".sidebar .sb-item")) === "none", "a button is not selectable");
+    assert((await sel(".topnav .nav-item")) === "none", "a button is not selectable");
     assert((await sel("body")) === "none", "the page as a whole is not");
     await page.keyboard.press("Control+,");
     await page.click(".settings-tab[data-pane=about]");

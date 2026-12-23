@@ -64,7 +64,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.waitForSelector(".problem-card");
   };
 
-  await check("practice progress: a topic is a grid of positions, each with its state as a mark and in words; the grade says done of total", async () => {
+  await check("practice progress: a topic is a grid of numbers, each with its state as a mark and in words; the one looked at is on the board; the grade says done of total", async () => {
     const { profile } = history();
     const page = await boot(profile);
     await openTopic(page, "capture");
@@ -76,29 +76,28 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
         n: cards.length,
         status: cards.map((c) => c.dataset.status),
         labels: cards.map((c) => c.getAttribute("aria-label")),
-        marks: cards.map((c) => (c.querySelector(".tile-mark")?.className || "").replace("tile-mark", "").trim()),
-        named: cards.map((c) => !!c.querySelector(".problem-title")),
-        tiles: cards.filter((c) => c.querySelector(".tile")).length,
+        numbers: cards.map((c) => c.innerText.trim()),
         head: head.innerText.replace(/\s+/g, " ").trim(),
-        expanded: head.getAttribute("aria-expanded"),
         solved: Object.values(p).filter((e) => e.solved).length,
       };
     });
-    assert(grid.n >= 20 && grid.tiles === grid.n, `${grid.n} tiles`);
+    assert(grid.n >= 20 && grid.numbers.every((n, i) => n === String(i + 1)), `numbers in order: ${grid.numbers.join(" ")}`);
     const kinds = new Set(grid.status);
     for (const k of ["new", "solved", "mastered"]) assert(kinds.has(k), `no ${k} problem in the grid: ${[...kinds]}`);
-    // The mark is the state; a problem not tried has none.
-    grid.status.forEach((s, i) => assert(grid.marks[i] === (s === "new" ? "" : s), `tile ${i + 1}: ${s} marked "${grid.marks[i]}"`));
     // In words for a screen reader: the number, the goal, the state.
     const words = { new: "Not tried yet", tried: "Tried, not solved yet", solved: /Solved( at first sight)?$/, due: "Due for review", mastered: "Mastered" };
     grid.labels.forEach((l, i) => {
       const w = words[grid.status[i]];
       assert(/^Problem \d+/.test(l) && /to play/.test(l) && (w instanceof RegExp ? w.test(l) : l.endsWith(w)), `label ${i + 1}: ${l}`);
     });
-    // A name only where the problem has been solved.
-    grid.status.forEach((s, i) => assert(grid.named[i] === (s === "solved" || s === "mastered" || (s === "due" && grid.named[i])), `tile ${i + 1} (${s}) named: ${grid.named[i]}`));
-    assert(grid.status.some((s, i) => s === "new" && !grid.named[i]), "a problem not tried shows no name");
-    assert(/Level 1 ≈ 30–19 kyu \d+ \/ \d+/.test(grid.head) && grid.expanded === "true", `the grade's header: ${grid.head}`);
+    // A name only where the problem has been solved: a label not tried has the number, the goal and the state.
+    grid.labels.forEach((l, i) => assert(grid.status[i] !== "new" || /^Problem \d+[,.] (Black|White) to play/.test(l), `a problem not tried is named: ${l}`));
+    // The one under the pointer is on the board, and in words at the foot with the way in.
+    await page.hover(".problem-card >> nth=3");
+    await page.waitForFunction(() => document.querySelectorAll(".problem-card")[3].classList.contains("shown"));
+    assert(/^Problem 4\b/.test(await page.innerText(".looked-at")), "the foot says which one");
+    assert(await page.evaluate(() => window.__board.model.board.flat().some(Boolean) && !window.__board.model.interactive), "its position is on the board");
+    assert(/Level 1 ≈ 30–19 kyu \d+ \/ \d+/.test(grid.head), `the grade's header: ${grid.head}`);
     assert(!/Beginner|Elementary|Intermediate|Advanced|Challenge/.test(await page.innerText(".page")), "the old grade names");
     // The filter chips stay.
     assert((await page.locator(".theme-filter .chip").count()) > 2, "the theme chips");
@@ -110,15 +109,15 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.close();
   });
 
-  await check("practice progress: the grid from the keyboard — one tab stop, arrows move by tile and by row, Home and End, Enter opens", async () => {
+  await check("practice progress: the grid from the keyboard — one tab stop a level, arrows move by number and by row, Home and End, Enter opens", async () => {
     const page = await boot(newProfile({ rank: 20 }), { settings: { experience: "rules", playerRank: 20 } });
     await page.keyboard.press("Control+3");
-    await page.click(".placement-offer .link");
+    await page.click(".placement-offer .btn:not(.primary)");
     await page.click(".catalog-tabs button >> nth=1");
     await page.click(".topic-row[data-topic=capture]");
     await page.waitForSelector(".problem-card");
-    const stops = await page.evaluate(() => [...document.querySelectorAll(".problem-grid .problem-card")].filter((c) => c.tabIndex === 0).length);
-    assert(stops === 1, `${stops} tab stops in the grid`);
+    const stops = await page.evaluate(() => [...document.querySelectorAll(".problem-grid")].map((g) => [...g.querySelectorAll(".problem-card")].filter((c) => c.tabIndex === 0).length));
+    assert(stops.length > 1 && stops.every((n) => n === 1), `tab stops in each level: ${stops}`);
     const at = () => page.evaluate(() => [...document.querySelectorAll(".problem-card")].indexOf(document.activeElement));
     await page.focus(".problem-card >> nth=0");
     await page.keyboard.press("ArrowRight");
@@ -137,7 +136,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.keyboard.press("ArrowUp");
     assert((await at()) === 0, "↑ at the top stays");
     await page.keyboard.press("End");
-    const last = (await page.locator(".problem-card").count()) - 1;
+    const last = (await page.locator(".problem-grid >> nth=0 >> .problem-card").count()) - 1;
     assert((await at()) === last, "End");
     await page.keyboard.press("Home");
     assert((await at()) === 0, "Home");
@@ -152,34 +151,24 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.close();
   });
 
-  await check("practice progress: a grade of many problems opens within the place-switch budget, drawing only the tiles near the screen", async () => {
+  await check("practice progress: a topic of many problems opens within the place-switch budget", async () => {
     const page = await boot(newProfile({ rank: 20 }), { settings: { experience: "rules", playerRank: 20 } });
     await page.keyboard.press("Control+3");
-    await page.click(".placement-offer .link");
+    await page.click(".placement-offer .btn:not(.primary)");
     await page.click(".catalog-tabs button >> nth=1");
-    const timing = await medianOf("a topic with every grade open", async () => {
+    const timing = await medianOf("a topic of more than a hundred", async () => {
       await page.keyboard.press("Control+3");
       await page.waitForSelector(".topic-row[data-topic=kill]");
-      await page.click(".topic-row[data-topic=kill]");
-      await page.waitForSelector(".problem-card");
-      // Every grade open: the whole topic on one page.
       return page.evaluate(async () => {
         const t0 = performance.now();
-        for (let h; (h = document.querySelector('.grade-head[aria-expanded="false"]')); ) {
-          h.click();
-          await new Promise((r) => setTimeout(r, 0));
-        }
+        document.querySelector(".topic-row[data-topic=kill]").click();
+        while (!document.querySelector(".problem-card")) await new Promise((r) => setTimeout(r, 0));
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         return Math.round(performance.now() - t0);
       });
     });
     assert((await page.locator(".problem-card").count()) > 100, "the whole topic is on the page");
     assert(timing.median < 250, `${timing.text} > 250`);
-    const drawn = await page.evaluate(() => ({ all: document.querySelectorAll(".problem-card .tile").length, drawn: document.querySelectorAll(".problem-card .tile svg").length }));
-    assert(drawn.all > 100 && drawn.drawn > 0 && drawn.drawn < drawn.all, `tiles drawn: ${drawn.drawn} of ${drawn.all}`);
-    // The ones further down draw as they come near.
-    await page.evaluate(() => document.querySelector(".page").scrollTo(0, 1e6));
-    await page.waitForFunction(() => !!document.querySelector(".problem-card:last-child .tile svg"), null, { timeout: 3000 });
     assert(page.errors.length === 0, page.errors.join("; "));
     await page.close();
     return timing.text;
@@ -188,18 +177,19 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
   await check("practice progress: a problem says only its goal until it is solved — heading, toolbar and list; then its name is the result", async () => {
     const page = await boot(newProfile({ rank: 20 }), { settings: { experience: "rules", playerRank: 20 } });
     await page.keyboard.press("Control+3");
-    await page.click(".placement-offer .link");
+    await page.click(".placement-offer .btn:not(.primary)");
     await page.click(".catalog-tabs button >> nth=1");
     await page.click(".topic-row[data-topic=kill]");
     await page.waitForSelector(".problem-card");
-    assert((await page.locator(".problem-card .problem-title").count()) === 0, "a new player's grid names nothing");
+    const labels = () => page.locator(".problem-card").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+    const blank = await labels();
     await page.click(".problem-card >> nth=0");
     await page.waitForFunction(() => window.__state.practice.view === "problem" && window.__board?.geom?.cell > 0);
     const def = await page.evaluate(() => ({ name: window.__state.practice.problem.def.title.en, theme: window.__state.practice.problem.def.theme }));
     const before = await page.evaluate(() => ({ toolbar: document.querySelector(".toolbar").innerText, panel: document.querySelector(".panel").innerText, h1: document.querySelector(".panel h1").innerText.trim(), said: document.querySelector("#main ~ .sr-only, .app > .sr-only")?.textContent || "" }));
     assert(!before.toolbar.includes(def.name) && !before.panel.includes(def.name), `named before it is solved: ${def.name}`);
     assert(before.h1 === "Black to play: kill" || /to play/.test(before.h1), `the heading is the goal: ${before.h1}`);
-    assert(before.toolbar.includes("Problem"), `the toolbar: ${before.toolbar}`);
+    assert(!blank.some((l) => l.includes(def.name)), "nor in the grid");
     assert((await page.title()) === "Goban Studio", "the window's title");
     assert((await page.locator(".facts .link").count()) === 0, "nor its theme");
     // A hint is asked for; it may speak of the technique, the heading still does not.
@@ -220,7 +210,6 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.waitForFunction(() => window.__state.practice.problem.status === "won", null, { timeout: 8000 });
     await page.waitForSelector(".result-name");
     assert((await page.innerText(".result-name")).includes(def.name), "the name is the result");
-    assert((await page.innerText(".tb-title h1")).trim() === def.name, "and the toolbar's title");
     assert((await page.locator(".facts .link").count()) === 1, "its theme, now");
     assert((await page.innerText(".panel h1")).includes("to play"), "the heading stays the goal");
     // Enter goes on, as the primary does — also with the board focused, where the click left the focus.
@@ -232,8 +221,9 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.keyboard.press("Control+[");
     await page.keyboard.press("Control+[");
     await page.waitForSelector(".problem-card");
-    assert((await page.innerText(".problem-card >> nth=0")).includes(def.name), "the list names a solved problem");
-    assert((await page.locator(".problem-card .problem-title").count()) === 1, "and only that one");
+    const named = await labels();
+    assert(named[0].includes(def.name), "the list names a solved problem");
+    assert(named.slice(1).every((l, i) => l.split(/[,.]/)[1] === blank[i + 1].split(/[,.]/)[1]), "and only that one");
     assert(page.errors.length === 0, page.errors.join("; "));
     await page.close();
   });
@@ -267,35 +257,33 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.close();
   });
 
-  await check("practice progress: the path merges problems of one theme into a row with its count, tiles and reason; the load is one quiet line", async () => {
+  await check("practice progress: the path merges problems of one theme into a row with its count, a dot for each and its reason; the load is one quiet line", async () => {
     const { profile } = history();
     const page = await boot(profile);
     await page.keyboard.press("Control+3");
     await page.waitForSelector(".practice-path .path-row");
-    // The tiles are drawn once the problems part has arrived (content.js); the rows come first.
-    await page.waitForFunction(() => [...document.querySelectorAll('.practice-path .path-row[data-count]')].every((r) => Number(r.dataset.count) <= 1 || r.querySelectorAll(".path-tiles canvas").length >= Math.min(4, Number(r.dataset.count))), null, { timeout: 5000 }).catch(() => {});
-    const rows = await page.evaluate(() => [...document.querySelectorAll(".practice-path .path-row")].map((r) => ({ kind: r.dataset.kind, role: r.dataset.role, count: Number(r.dataset.count), title: r.querySelector("strong").innerText, sub: r.querySelector(".gr-text > span").innerText, tiles: r.querySelectorAll(".path-tiles canvas").length })));
+    const rows = await page.evaluate(() => [...document.querySelectorAll(".practice-path .path-row")].map((r) => ({ kind: r.dataset.kind, role: r.dataset.role, count: Number(r.dataset.count), title: r.querySelector("strong").innerText, sub: r.querySelector(".gr-text > span").innerText, dots: r.querySelectorAll(".dots i").length })));
     const items = await page.evaluate(() => window.__state.settings.dailySize);
     const probs = rows.filter((r) => r.kind === "problem");
     assert(probs.reduce((n, r) => n + r.count, 0) === items, `the day's ${items} problems: ${JSON.stringify(rows)}`);
     assert(probs.length < items, `rows merged: ${probs.length} rows for ${items} problems`);
     const merged = probs.find((r) => r.count > 1);
     assert(merged && new RegExp(`^.+ · ${merged.count} problems$`).test(merged.title), `a merged row: ${JSON.stringify(merged)}`);
-    assert(merged.tiles === Math.min(4, merged.count), `${merged.tiles} tiles for ${merged.count} problems`);
+    assert(merged.dots === merged.count, `${merged.dots} dots for ${merged.count} problems`);
     for (const r of probs) assert(/^(Due for review|New at your level|A step up|This week's focus|.+ games|.+ problems) · Level \d(–\d)?$/.test(r.sub), `the reason: ${r.sub}`);
     assert(probs.some((r) => r.sub.startsWith("Due for review")), "reviews that are due say so");
     // No two neighbours repeat title and reason (what made the path read as copied).
     for (let i = 1; i < rows.length; i++) assert(rows[i].title !== rows[i - 1].title || rows[i].sub !== rows[i - 1].sub, `rows ${i} and ${i + 1} read the same`);
     const load = (await page.innerText(".path-load")).trim();
     assert(/^\d+ to review today · \d+ mastered$/.test(load), `the load: ${load}`);
-    // A merged row opens its first problem not done; done tiles count on the row.
+    // A merged row opens its first problem not done; what is done fills a dot of the row.
     await page.click(`.practice-path .path-row[data-count="${merged.count}"] >> nth=0`);
     await page.waitForFunction(() => window.__state.practice.view === "problem" && !!window.__state.practice.daily);
     await page.click('.panel .actions .btn:has-text("Show answer")');
     await page.click(".panel .actions .btn.primary");
     await page.keyboard.press("Control+3");
     await page.waitForSelector(".practice-path .path-row");
-    const part = await page.innerText(`.practice-path .path-row[data-count="${merged.count}"] >> nth=0`);
+    const part = await page.getAttribute(`.practice-path .path-row[data-count="${merged.count}"] >> nth=0 >> .dots`, "aria-label");
     assert(part.includes(`1 / ${merged.count}`), `part of a row done: ${part}`);
     await inspect(page, "the path with merged rows");
     assert(page.errors.length === 0, page.errors.join("; "));
@@ -305,7 +293,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
   await check("practice progress: the day's size is chosen on the path (3, 5 or 10) and kept across a restart", async () => {
     const page = await boot(newProfile({ rank: 20 }), { settings: { experience: "rules", playerRank: 20 } });
     await page.keyboard.press("Control+3");
-    await page.click(".placement-offer .link");
+    await page.click(".placement-offer .btn:not(.primary)");
     await page.waitForSelector(".practice-path .path-row");
     const problems = () => page.evaluate(() => [...document.querySelectorAll(".practice-path .path-row[data-kind=problem]")].reduce((n, r) => n + Number(r.dataset.count), 0));
     const chosen = () => page.evaluate(() => document.querySelector('.daily-size [role=radio][aria-checked="true"]').innerText.trim());
@@ -333,8 +321,6 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.keyboard.press("Control+1");
     await page.waitForSelector(".today .hero");
     assert((await page.locator(".today-progress, .spark, .mastery-bar, .day-dots").count()) === 0, "an empty progress area");
-    const week = (await page.innerText(".today-week p")).trim();
-    assert(week === "No games or problems yet this week.", `this week: ${week}`);
     assert(!/\b0 (games|problems)/.test(await page.innerText(".today")), "a zero on Today");
     assert((await page.locator(".btn.primary:visible").count()) === 1, "one primary");
     // The row for today's practice names the next row by its theme, never by a problem's name.
@@ -349,6 +335,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     const { profile, facts } = history();
     const page = await boot(profile);
     await page.waitForSelector(".today-progress");
+    await page.click(".today-progress > .disclosure");
     // What the profile already had is kept without a word.
     assert((await page.evaluate(() => window.__state.toasts.length)) === 0, "a toast at start-up for milestones long reached");
     const level = await page.evaluate(() => {
@@ -357,7 +344,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       return { text: row.innerText.replace(/\s+/g, " "), label: svg?.getAttribute("aria-label"), role: svg?.getAttribute("role"), points: svg?.querySelector("polyline").getAttribute("points").split(" ").length };
     });
     assert(level.points === facts.games, `a point a rated game: ${level.points}`);
-    assert(/^Your level: ≈ \d+ kyu \(±\d+\) (up|down) about \d ranks? over \d+ days$|about the same over \d+ days$/.test(level.text), `the level row: ${level.text}`);
+    assert(/^Your level ≈ \d+ kyu ?±\d+ (up|down) about \d ranks? over \d+ days$|about the same over \d+ days$/.test(level.text), `the level row: ${level.text}`);
     assert(level.role === "img" && level.label.includes("≈") && level.label.includes("over"), `the line in words: ${level.label}`);
     const mastery = await page.evaluate(() => {
       const row = document.querySelector("[data-row=mastery]");
@@ -417,6 +404,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     assert((await page.evaluate(() => window.__state.toasts.length)) === 1, "one line, not a pile");
     await page.waitForFunction((id) => JSON.parse(localStorage.getItem("goban9:profile.json")).marks?.["unit:" + id] > 0, unit.id, { timeout: 3000 });
     await page.keyboard.press("Control+1");
+    await page.click(".today-progress > .disclosure");
     await page.waitForSelector(".today-progress .milestone");
     assert((await page.innerText(".today-progress .milestone >> nth=0")).includes(line), "listed on Today");
     assert(page.errors.length === 0, page.errors.join("; "));
@@ -428,7 +416,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       const { profile } = history();
       const page = await boot(profile, { locale, scheme });
       if (large) await page.keyboard.press("Control+Equal");
-      await page.waitForSelector(".today-progress");
+      await page.click(".today-progress > .disclosure");
       await page.click("[data-row=mastery] button");
       await inspect(page, `${locale} Today`);
       await page.keyboard.press("Control+3");
@@ -436,7 +424,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       await inspect(page, `${locale} path`);
       await page.click(".catalog-tabs button >> nth=1");
       await page.click(".topic-row[data-topic=capture]");
-      await page.waitForSelector(".problem-card .tile svg");
+      await page.waitForSelector(".problem-card");
       await inspect(page, `${locale} topic`);
       assert(page.errors.length === 0, page.errors.join("; "));
       await page.close();

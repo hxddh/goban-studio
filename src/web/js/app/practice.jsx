@@ -1,22 +1,24 @@
 /**
  * Practice's pages (its home is the path, practice/path.jsx, with the catalog
- * below it): lessons, problems, a topic as a grid of positions, drills of
- * your own mistakes, and the quiet end of today's session.
+ * below it): lessons, problems, a topic as numbers with the problem under
+ * the pointer on the board, drills of your own mistakes, and the quiet end
+ * of today's session.
  *
  * A problem says only its goal until it is solved or its answer is shown;
  * its name ("Straight three", "Snapback") would be most of the answer.
  */
-import { useEffect, useState } from "preact/hooks";
+import { useEffect } from "preact/hooks";
 import * as S from "../solver.js";
 import { t, tn } from "../i18n.js";
 import { state, update } from "./store.js";
 import * as C from "./controller.js";
-import { Board, Button, GradeDots, Icon, Stone } from "./parts.jsx";
+import { Board, Button, GradeDots, Stone } from "./parts.jsx";
 import { Toolbar } from "./chrome.jsx";
+import { StageBoard, bareBoard } from "./stage.jsx";
+import { TopicPage } from "../practice/topic.jsx";
 import { PracticeHome, whyText } from "../practice/path.jsx";
 import { CatalogView } from "../practice/catalog.jsx";
-import { PositionTile, firstShown, gridFrame } from "../practice/tile.jsx";
-import { cleanFirst, comesBackIn, problemStatus } from "../practice/progress.js";
+import { cleanFirst, comesBackIn } from "../practice/progress.js";
 import { CaptureView, LessonDone } from "./beginner.jsx";
 
 export function PracticeView() {
@@ -68,124 +70,6 @@ function useEnterToContinue(ready, go, { boardOnly = false } = {}) {
 
 /* ------------------------------------------------------------ a topic */
 
-/** The quiet mark of a problem's state on its tile (nothing for one not tried). */
-function StatusMark({ status }) {
-  if (status === "tried") return <i class="tile-mark tried" />;
-  if (status === "solved") return <span class="tile-mark solved"><Icon name="check" size={14} /></span>;
-  if (status === "due") return <span class="tile-mark due"><Icon name="replay" size={14} /></span>;
-  if (status === "mastered") return <span class="tile-mark mastered"><Icon name="check" size={12} /></span>;
-  return null;
-}
-
-/** A problem's state in words, for the tile's label. */
-function statusText(status, rec) {
-  if (status === "solved" && cleanFirst(rec)) return t("practice.status.clean");
-  return t("practice.status." + status);
-}
-
-/**
- * One grade's problems as a grid of positions. Arrow keys move through the
- * grid (one tile takes Tab), Home and End go to its ends, Enter opens.
- */
-function ProblemGrid({ items, numberOf }) {
-  const p = state.profile;
-  const now = Date.now();
-  const firstOpen = Math.max(0, items.findIndex((x) => !p.problems[x.id]?.solved));
-  const [at, setAt] = useState(firstOpen);
-  const onKeyDown = (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const tiles = [...e.currentTarget.querySelectorAll(".problem-card")];
-    const i = tiles.indexOf(document.activeElement);
-    if (i < 0) return;
-    // How many tiles the first row holds, as laid out now.
-    let cols = tiles.findIndex((el) => el.offsetTop !== tiles[0].offsetTop);
-    if (cols < 0) cols = tiles.length;
-    const to = { ArrowLeft: i - 1, ArrowRight: i + 1, ArrowUp: i - cols, ArrowDown: i + cols, Home: 0, End: tiles.length - 1 }[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    if (to < 0 || to >= tiles.length) return;
-    setAt(to);
-    tiles[to].focus();
-  };
-  return (
-    <div class="problem-grid" role="group" onKeyDown={onKeyDown}>
-      {items.map((def) => firstShown(def, p.seed)).map((x, i) => {
-        const rec = p.problems[x.id];
-        const status = problemStatus(rec, now);
-        const n = numberOf(x);
-        const name = C.nameKnown(x.id) ? C.tx(x.title) : "";
-        const toMove = C.defToMove(x);
-        const label = [name ? t("common.labelValue", [t("practice.problemN", [n]), name]) : t("practice.problemN", [n]), C.defGoalText(x), statusText(status, rec)].filter(Boolean).join(t("a11y.sentence"));
-        return (
-          <button type="button" class={`problem-card ${status}`} data-status={status} tabIndex={i === at ? 0 : -1} aria-label={label} title={name || undefined} onFocus={() => setAt(i)} onClick={() => C.openProblem(x.id)}>
-            <PositionTile def={x} frame={gridFrame(items)} />
-            <span class="tile-foot">
-              {toMove != null && <Stone color={toMove} size={10} />}
-              <span class="problem-no">{n}</span>
-              {name && <span class="problem-title">{name}</span>}
-              <StatusMark status={status} />
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function TopicPage() {
-  const topic = state.practice.topic;
-  const theme = state.practice.theme;
-  const shape = state.practice.shape;
-  const all = shape ? C.problemsOfShape(shape) : C.problemsOfTopic(topic);
-  const themes = [...new Set(all.map((x) => x.theme).filter(Boolean))];
-  const list = theme ? all.filter((x) => x.theme === theme) : all;
-  const p = state.profile;
-  const byGrade = [1, 2, 3, 4, 5].map((g) => ({ g, items: list.filter((x) => C.gradeOf(x.id) === g) })).filter((x) => x.items.length);
-  const setTheme = (th) => update((s) => (s.practice = { ...s.practice, theme: th }));
-  // Grades fold away: the first grade with unsolved problems starts open.
-  const firstOpen = byGrade.find(({ items }) => items.some((x) => !p.problems[x.id]?.solved))?.g ?? byGrade[0]?.g;
-  const [openGrades, setOpenGrades] = useState([firstOpen]);
-  const numbers = new Map(all.map((x, i) => [x.id, i + 1]));
-  return (
-    <>
-    <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} title={shape ? C.shapeName(shape) : t("topic." + topic)} />
-    <div class="page topic-page">
-      <header class="page-head">
-        <h1>{shape ? C.shapeName(shape) : t("topic." + topic)}</h1>
-        <p class="muted">{shape ? t("practice.shapes") : t("topic." + topic + ".desc")}</p>
-      </header>
-      {themes.length > 1 && (
-        <div class="chips theme-filter" role="radiogroup" aria-label={t("practice.themes")}>
-          <button type="button" role="radio" aria-checked={!theme} class={`chip ${!theme ? "on" : ""}`} onClick={() => setTheme(null)}>
-            {t("library.kind.all")}
-          </button>
-          {themes.map((th) => (
-            <button type="button" role="radio" aria-checked={theme === th} class={`chip ${theme === th ? "on" : ""}`} onClick={() => setTheme(th)}>
-              {C.themeName(th)}
-            </button>
-          ))}
-        </div>
-      )}
-      {byGrade.map(({ g, items }) => {
-        const solved = items.filter((x) => p.problems[x.id]?.solved).length;
-        const isOpen = openGrades.includes(g);
-        return (
-          <section class="section grade-section" key={g}>
-            <button type="button" class="section-title grade-head" aria-expanded={isOpen} onClick={() => setOpenGrades(isOpen ? openGrades.filter((x) => x !== g) : [...openGrades, g])}>
-              <Icon name={isOpen ? "down" : "next"} size={14} />
-              <GradeDots grade={g} /> {t("grade." + g)}
-              <span class="grade-band">{C.gradeBandText(g)}</span>
-              <span class="fine">{t("practice.ofN", [solved, items.length])}</span>
-            </button>
-            {isOpen && <ProblemGrid key={`${g}:${theme || ""}`} items={items} numberOf={(x) => numbers.get(x.id)} />}
-          </section>
-        );
-      })}
-    </div>
-    </>
-  );
-}
-
 function MistakeView() {
   const D = state.practice.mistake;
   const m = D.m;
@@ -213,20 +97,19 @@ function MistakeView() {
     D.status === "right" ? t("mistakes.right") : D.status === "same" ? t("mistakes.same") : D.status === "wrong" ? t("mistakes.wrong") : D.status === "revealed" ? t("mistakes.revealed") : t("mistakes.prompt", [formatLoss(m.loss)]);
   return (
     <>
-    <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} title={t("mistakes.title")} sub={sessionSub()} />
+    <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} sub={sessionSub() || t("mistakes.title")} />
     <div class="workspace">
       <section class="stage" aria-label={t("mistakes.title")}>
         <Board model={model} onPlay={C.practicePlay} />
       </section>
       <aside class="panel">
         <div class="panel-title">
-          {daily ? <SessionWhy /> : <span class="eyebrow">{t("mistakes.title")}</span>}
-          <h1>{t("mistakes.item", [m.index, m.size])}</h1>
-          {m.theme && <span class="chip theme-chip">{C.themeName(m.theme)}</span>}
+          {daily && <SessionWhy />}
+          <h1 class="goal">
+            <Stone color={m.color} size={18} /> {t("mistakes.goal")}
+          </h1>
+          <p class="muted">{[t("mistakes.item", [m.index, m.size]), m.theme ? C.themeName(m.theme) : ""].filter(Boolean).join(" · ")}</p>
         </div>
-        <p class="goal">
-          <Stone color={m.color} size={14} /> {t("mistakes.goal")}
-        </p>
         <p class={`feedback ${D.status === "right" ? "good" : D.status === "wrong" || D.status === "same" ? "bad" : "info"}`}>{msg}</p>
         <div class="actions wrap">
           {(D.status === "right" || D.status === "revealed") && (
@@ -328,7 +211,7 @@ function ProblemControls({ P, onNext = null, nextLabel = null }) {
           </Button>
         )}
         {!done && (
-          <Button kind="ghost" icon="bulb" onClick={C.problemHint}>
+          <Button kind="ghost" onClick={C.problemHint}>
             {t("common.hint")}
           </Button>
         )}
@@ -348,12 +231,12 @@ function ProblemControls({ P, onNext = null, nextLabel = null }) {
         </Button>
       )}
       {P.status === "open" && !P.answer && (
-        <Button kind="ghost" icon="bulb" onClick={C.problemHint} disabled={P.busy}>
+        <Button kind="ghost" onClick={C.problemHint} disabled={P.busy}>
           {t("common.hint")}
         </Button>
       )}
       {P.status !== "lost" && (P.answer || P.history.length > 0) && (
-        <Button kind="ghost" icon="replay" onClick={C.retryProblem}>
+        <Button kind="ghost" onClick={C.retryProblem}>
           {t("practice.retry")}
         </Button>
       )}
@@ -433,7 +316,7 @@ function ProblemView() {
   if (!daily) crumbs.push({ label: t("topic." + def.topic), onClick: () => C.openTopic(def.topic) });
   return (
     <>
-    <Toolbar crumbs={crumbs} title={named ? C.tx(def.title) : t("practice.problem")} sub={placing ? t("placement.of", [placing.n, placing.total]) : daily ? sessionSub() : t("practice.ofN", [n, list.length])} />
+    <Toolbar crumbs={crumbs} sub={placing ? t("placement.of", [placing.n, placing.total]) : daily ? sessionSub() : t("practice.ofN", [n, list.length])} />
     <div class="workspace">
       <section class="stage" aria-label={t("practice.problem")}>
         <Board model={puzzleModel(P)} onPlay={C.practicePlay} />
@@ -442,7 +325,7 @@ function ProblemView() {
         <div class="panel-title">
           {pr.daily && <SessionWhy />}
           <h1 class="goal">
-            <Stone color={P.pz.userColor} size={14} /> {C.goalText(P.pz)}
+            <Stone color={P.pz.userColor} size={18} /> {C.goalText(P.pz)}
           </h1>
         </div>
         {P.hintAt || P.used ? <p class="note">{C.tx(def.hint)}</p> : null}
@@ -518,14 +401,13 @@ function LessonStep({ L }) {
   const goal = C.stepGoalText(cur);
   return (
     <>
-    <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} title={C.tx(L.lesson.title)} sub={sessionSub() || C.tx(L.unit.title)} />
+    <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} sub={sessionSub() || C.tx(L.unit.title)} />
     <div class="workspace">
       <section class="stage" aria-label={C.tx(L.lesson.title)}>
         {model ? <Board model={model} onPlay={onPlay} /> : <div class="board-placeholder" />}
       </section>
       <aside class="panel">
         <div class="panel-title">
-          <span class="eyebrow">{C.tx(L.unit.title)}</span>
           <h1>{C.tx(L.lesson.title)}</h1>
         </div>
         <div class="steps" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={L.index + 1} aria-label={t("practice.stepOf", [L.index + 1, steps.length])}>
@@ -553,7 +435,6 @@ function LessonStep({ L }) {
           {cur.kind === "place" && cur.result !== "right" && (
             <Button
               kind="ghost"
-              icon="bulb"
               onClick={() => {
                 cur.showAccept = true;
                 update();
@@ -580,21 +461,22 @@ function LessonStep({ L }) {
 function SessionDone() {
   return (
     <>
-    <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} title={t("practice.path.doneToday")} />
-    <div class="page center-page">
-      <section class="card celebrate session-done">
-        <h1>{t("practice.path.doneToday")}</h1>
-        <p class="muted">{t("practice.path.doneLine")}</p>
-        <div class="actions center wrap">
-          <Button kind="primary" onClick={C.practiceHome}>
-            {t("practice.backHome")}
-          </Button>
-          <Button kind="ghost" onClick={C.openCatalog}>
-            {t("practice.catalog")}
-          </Button>
-        </div>
-      </section>
-    </div>
+      <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} />
+      <div class="page">
+        <section class="hero celebrate session-done">
+          <h1>{t("practice.path.doneToday")}</h1>
+          <p class="muted">{t("practice.path.doneLine")}</p>
+          <div class="hero-actions">
+            <Button kind="primary" onClick={C.practiceHome}>
+              {t("practice.backHome")}
+            </Button>
+            <Button kind="ghost" onClick={C.openCatalog}>
+              {t("practice.catalog")}
+            </Button>
+          </div>
+        </section>
+      </div>
+      <StageBoard model={bareBoard(19)} label={t("practice.path.doneToday")} />
     </>
   );
 }

@@ -8,30 +8,25 @@ import { useState } from "preact/hooks";
 import { t } from "../i18n.js";
 import { state, update } from "../app/store.js";
 import * as C from "../app/controller.js";
-import { DiagramThumb, Icon, Segmented } from "../app/parts.jsx";
+import { Dots, Icon, Segmented } from "../app/parts.jsx";
 import { Toolbar } from "../app/chrome.jsx";
-import { unitFace } from "./progress.js";
+import { StageBoard, bareBoard } from "../app/stage.jsx";
 
 export const TOPICS = ["capture", "escape", "connect", "life", "kill", "race", "technique", "endgame"];
 
 export function CatalogView() {
   return (
     <>
-      <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} title={t("practice.catalog")} />
+      <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} />
       <div class="page catalog">
         <header class="page-head">
           <h1>{t("practice.catalog")}</h1>
         </header>
         <CatalogSections />
       </div>
+      <StageBoard model={bareBoard(19)} label={t("practice.catalog")} />
     </>
   );
-}
-
-/** A unit's face: a position of its lessons with stones enough to read (progress.js unitFace; nothing until the course's part has arrived). */
-function UnitThumb({ unit }) {
-  const diagram = unitFace(unit);
-  return diagram ? <DiagramThumb diagram={diagram} size={36} /> : <span class="unit-thumb-wait" aria-hidden="true" />;
 }
 
 /** A row's progress as a short bar beside its count (the count says it for screen readers). */
@@ -88,7 +83,6 @@ export function CatalogSections({ first = true } = {}) {
                       </span>
                       <Meter part={solvedOf(list)} of={list.length} />
                       <span class="row-count">{t("practice.ofN", [solvedOf(list), list.length])}</span>
-                      <Icon name="next" size={14} />
                     </button>
                   </li>
                 );
@@ -148,8 +142,7 @@ function MistakesSection({ mistakes }) {
                   <strong>{t("practice.mistakes.move", [m.size || 19, m.index])}</strong>
                   {m.loss != null && <span>{t("review.lossN", [Math.round(m.loss * 2) / 2])}</span>}
                 </span>
-                {due && <span class="row-pill">{t("practice.mistakes.due")}</span>}
-                <Icon name="next" size={14} />
+                {due && <span class="row-count">{t("practice.mistakes.due")}</span>}
               </button>
             </li>
           );
@@ -182,14 +175,11 @@ function CourseMap() {
             {firstOfLevel && <li class="units-heading">{t(unit.level === "advanced" ? "course.advanced" : "course.intermediate")}</li>}
             <li class={`unit ${state_} ${expanded ? "open" : ""}`}>
               <button type="button" class="unit-head" aria-expanded={expanded} onClick={() => setOpen(expanded ? -1 : ui)}>
-                <span class="unit-no">{all ? <Icon name="check" size={13} /> : ui + 1}</span>
-                <UnitThumb unit={unit} />
+                <span class="unit-no">{ui + 1}</span>
                 <span class="unit-text">
                   <h3>{C.tx(unit.title)}</h3>
                 </span>
-                <Meter part={done} of={unit.lessons.length} />
-                <span class="row-count">{t("practice.ofN", [done, unit.lessons.length])}</span>
-                <Icon name={expanded ? "down" : "next"} size={14} />
+                <Dots done={done} of={unit.lessons.length} />
               </button>
               {expanded && (
                 <ul class="lesson-list">

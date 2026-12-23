@@ -12,7 +12,7 @@ import { boardPalette, contrast, luminance } from "../../src/web/js/theme.js";
 const hex = ([r, g, b]) => "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
 const lum = (rgb) => luminance(hex(rgb));
 
-export default async function ({ check, assert, fresh, onboard, clickPoint, origin, browser }) {
+export default async function ({ check, assert, fresh, onboard, clickPoint, origin }) {
   /** Someone who has used the app, with these settings, at Today. */
   async function seededPage(settings = {}, { locale = "en-US", viewport, scheme = "light", files = {} } = {}) {
     const page = await fresh(locale, viewport);
@@ -277,70 +277,45 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.close();
   });
 
-  await check("shell board: thumbnails take the board's colours and stay legible — a 19×19 at 44 px shows discs with a rim at 1× and 2×", async () => {
-    // A 19×19 record in the Library: a white stone at D4 (3, 15) alone, black around K10.
-    const cells = Array(361).fill(".");
-    cells[15 * 19 + 3] = "w";
-    for (const [x, y] of [[9, 9], [10, 9], [9, 10], [3, 3], [15, 15]]) cells[y * 19 + x] = "b";
-    const at = Date.UTC(2026, 9, 2);
-    const game = JSON.stringify({ v: 13, id: "big", createdAt: at, updatedAt: at, finishedAt: at, source: "game", sgf: "(;GM[1]FF[4]SZ[19]KM[6.5]RU[Japanese]RE[B+R];B[dd];W[dp])", meta: { size: 19, rules: "japanese", komi: 6.5, handicap: 0, moves: 2, result: "B+R", date: new Date(at).toISOString(), playerBlack: "", playerWhite: "", thumb: cells.join(""), name: "A full board", opponent: "human" } });
-    const read = (page) =>
-      page.evaluate(async () => {
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const c = document.querySelector(".game-row .thumb");
-        const ctx = c.getContext("2d");
-        const css = c.getBoundingClientRect().width;
-        const n = 19;
-        const cell = Math.max(1, Math.floor(c.width / n));
-        const ox = Math.floor((c.width - cell * n) / 2);
-        const px = (x, y, dx = 0) => [...ctx.getImageData(Math.floor(ox + x * cell + cell / 2 + dx), Math.floor(ox + y * cell + cell / 2), 1, 1).data.slice(0, 3)];
-        return { width: c.width, css, cell, corner: [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)], white: px(3, 15, -0.5), rim: px(3, 15, cell / 2 + 0.25), black: px(9, 9, -0.5), empty: px(6, 6, -0.5) };
-      });
+  await check("shell board: every place shows the board in the same rectangle, at three sizes of window, and New game's size cards take its colours", async () => {
     const out = [];
-    for (const dpr of [1, 2]) {
-      const ctx = await browser.newContext({ viewport: { width: 1200, height: 860 }, locale: "en-US", reducedMotion: "reduce", deviceScaleFactor: dpr, colorScheme: "light" });
-      const page = await ctx.newPage();
-      const errors = [];
-      page.on("pageerror", (e) => errors.push(e.message));
-      await page.addInitScript((file) => {
-        if (localStorage.getItem("goban9:settings.json")) return;
-        localStorage.setItem("goban9:settings.json", JSON.stringify({ v: 13, lang: "en", onboarded: true, appearance: "light" }));
-        localStorage.setItem("goban9:games/big.json", file);
-      }, game);
-      await page.goto(origin + "/");
-      await page.waitForSelector(".today");
-      await page.keyboard.press("Control+4");
-      await page.waitForSelector(".game-row .thumb");
-      const t = await read(page);
-      assert(t.css === 44, `the row's thumbnail is ${t.css} css px`);
-      assert(t.width === 44 * dpr, `drawn at device pixels: ${t.width} for ${dpr}×`);
-      assert(t.cell === 2 * dpr, `cell ${t.cell}`);
-      const base = boardPalette().base;
-      assert(hex(t.corner).toLowerCase() === base.toLowerCase(), `surface ${hex(t.corner)} is the board's ${base}`);
-      assert(lum(t.white) > 0.8, `${dpr}×: the white stone is a white disc (${hex(t.white)})`);
-      assert(lum(t.black) < 0.05, `${dpr}×: the black stones are black discs (${hex(t.black)})`);
-      // The hairline rim: just outside the white stone the pixel is darker than the bare board.
-      assert(lum(t.rim) < lum(t.corner) - 0.04, `${dpr}×: no rim around the white stone (${hex(t.rim)} against ${hex(t.corner)})`);
-      // At 1× (two pixels a cell) there is no grid to smear the picture: an empty point is the plain surface.
-      if (dpr === 1) assert(hex(t.empty) === hex(t.corner), `a grid at two pixels a cell (${hex(t.empty)})`);
-      out.push(`${dpr}×: ${t.width} px, ${t.cell} px cells`);
-      // The dark theme: the thumbnail's surface is the dark board's.
-      if (dpr === 1) {
-        await page.emulateMedia({ colorScheme: "dark" });
-        await page.keyboard.press("Control+,");
-        await page.click(`.settings-pane .row:has-text("Theme") .segmented button >> nth=2`);
-        await page.keyboard.press("Escape");
-        const d = await read(page);
-        assert(hex(d.corner).toLowerCase() === boardPalette({ dark: true }).base.toLowerCase(), `dark thumbnail surface ${hex(d.corner)}`);
-        assert(lum(d.white) > 0.5 && lum(d.white) < lum(t.white), "its white stones are toned down too");
-        // The size cards of New game and the app's mark take the same surface.
+    for (const [width, height] of [[1200, 800], [1440, 900], [800, 760]]) {
+      const page = await seededPage({}, { viewport: { width, height }, scheme: "dark" });
+      const rects = [];
+      const see = async (where) => rects.push([where, await page.evaluate(() => { const r = document.querySelector("canvas.board").getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(" "); })]);
+      for (const [k, sel] of [["1", ".today"], ["2", ".play-home"], ["3", ".practice-home"], ["4", ".library-home"]]) {
+        await page.keyboard.press("Control+" + k);
+        await page.waitForSelector(sel);
+        await see(sel);
+      }
+      await page.click("[data-tab=classics]");
+      await page.click(".home-classics .collection-row >> nth=0");
+      await page.waitForSelector(".review-layer");
+      await see("a classic");
+      await page.keyboard.press("Control+3");
+      await page.waitForSelector(".practice-home");
+      await page.click(".catalog-tabs button >> nth=1");
+      await page.click(".topic-row[data-topic=capture]");
+      await page.waitForSelector(".problem-card");
+      await see("a topic");
+      await page.click(".problem-card >> nth=0");
+      await page.waitForSelector(".panel h1.goal");
+      await see("a problem");
+      await page.keyboard.press("Control+2");
+      await page.click(".hero-actions .btn.primary");
+      await page.waitForSelector(".play-panel");
+      await see("a game");
+      const moved = rects.filter(([, r]) => r !== rects[0][1]);
+      assert(moved.length === 0, `${width}×${height}: ${rects[0][1]}, but ${moved.map((x) => x.join(": ")).join("; ")}`);
+      if (width === 1200) {
         await page.keyboard.press("Control+n");
         await page.waitForSelector(".mini-grid rect");
-        const fills = await page.evaluate(() => [getComputedStyle(document.querySelector(".mini-grid rect")).fill, getComputedStyle(document.querySelector(".sb-mark .mark-board")).fill]);
-        for (const f of fills) assert(hex(f.match(/\d+/g).slice(0, 3).map(Number)).toLowerCase() === boardPalette({ dark: true }).base.toLowerCase(), `mini board fill ${f}`);
+        const fill = await page.evaluate(() => getComputedStyle(document.querySelector(".mini-grid rect")).fill);
+        assert(hex(fill.match(/\d+/g).slice(0, 3).map(Number)).toLowerCase() === boardPalette({ dark: true }).base.toLowerCase(), `mini board fill ${fill}`);
       }
-      assert(errors.length === 0, errors.join("; "));
-      await ctx.close();
+      assert(page.errors.length === 0, page.errors.join("; "));
+      await page.close();
+      out.push(`${width}×${height}: ${rects[0][1]}`);
     }
     return out.join("; ");
   });
@@ -429,7 +404,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     });
   }
 
-  await check("shell board: at 1280×800 a 19×19 game's board keeps cells of 33 px or more; in the dark theme the move list's black stones are black discs on a ring of wood, its white ones bright", async () => {
+  await check("shell board: at 1280×800 a 19×19 game's board keeps cells of 33 px or more; in the dark theme the move list's black stones are black discs in a ring, its white ones bright", async () => {
     const page = await seededPage({}, { viewport: { width: 1280, height: 800 }, scheme: "dark" });
     await page.keyboard.press("Control+2");
     await page.click(".hero-actions .btn.primary");

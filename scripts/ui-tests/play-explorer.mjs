@@ -33,6 +33,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
       await onboard(page, 1);
       await page.keyboard.press("Control+4");
       // Play's home has one explorer row (the whole board); the corner tree is one click inside.
+      await page.click("[data-tab=openings]");
       await page.click('.collection-row[data-explorer="whole"]');
       await page.waitForSelector(".explorer-panel");
       await page.click(".explorer-panel .segmented button >> nth=1");
@@ -72,6 +73,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     const page = await fresh();
     await onboard(page, 1);
     await page.keyboard.press("Control+4");
+    await page.click("[data-tab=openings]");
     await page.click('.collection-row[data-explorer="whole"]');
     await page.waitForSelector(".explorer-panel");
     await page.click(".explorer-panel .segmented button >> nth=1");

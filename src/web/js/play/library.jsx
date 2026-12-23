@@ -1,19 +1,21 @@
 /**
- * The Library (棋谱): the games left unfinished (a short group of their
- * own), your games and records as a compact list with its filter, search
- * and order, the opening explorer and the classics; Open board and Import
- * SGF in the toolbar (LibraryHome). A game in the list opens in the same
+ * The Library (棋谱): your games and records, the classics, and the
+ * openings, one list at a time; the record under the pointer or the focus
+ * is on the board. Open board and Import SGF wait at the foot. Your games
+ * begin with those left unfinished (a short group of their own); the list
+ * has its filter, search and order (LibraryHome). A game opens in the same
  * review as after a game (app/review-ctl.js), its stored analysis at once.
  */
+import { useState } from "preact/hooks";
 import * as Games from "../data/games.js";
 import { t, textLang, tn } from "../i18n.js";
 import { state, update } from "../app/store.js";
 import * as C from "../app/controller.js";
 import { classicYear, rankLabel } from "../app/play.jsx";
-import { Button, Icon, MoreMenu, Thumb, MOD } from "../app/parts.jsx";
+import { Button, Icon, MoreMenu, MOD } from "../app/parts.jsx";
 import { formatPoints } from "../rules.js";
 import { playersOf, relativeDay } from "./import.js";
-import { Toolbar } from "../app/chrome.jsx";
+import { StageBoard, bareBoard, gameBoard, recordBoard } from "../app/stage.jsx";
 import { useJobs } from "../app/background.jsx";
 import { gameInProgress } from "./home.jsx";
 
@@ -24,43 +26,75 @@ const LIST_CONTROLS = 6;
 /** Unfinished games shown before "Show all"; with more than this, "Clear unfinished games…" is offered. */
 const UNFINISHED_SHOWN = 3;
 
-/** Library: the unfinished games, your games and records, the opening explorer, the classics. */
+/** The Library's lists, in order. */
+const TABS = [
+  { id: "mine", key: "library.mine" },
+  { id: "classics", key: "library.classics" },
+  { id: "openings", key: "play.home.explorer" },
+];
+
 export function LibraryHome() {
+  const tab = TABS.some((x) => x.id === state.ui.libraryTab) ? state.ui.libraryTab : "mine";
+  // What the board shows: the row last looked at in this list, else its first.
+  const [look, setLook] = useState({ tab: "", id: "" });
+  const looked = look.tab === tab ? look.id : "";
+  const onLook = (id) => id !== looked && setLook({ tab, id });
+  const at = tab === "classics" ? classicOnBoard(looked) : tab === "mine" ? recordOnBoard(looked) : { id: "", model: bareBoard(19), label: t("play.home.explorer") };
+  const props = { shown: at.id, onLook };
   return (
     <>
-      <Toolbar>
-        <Button kind="ghost" size="sm" icon="grid" class="open-board" onClick={() => C.openFreeBoard()}>
-          {t("board.open")}
-        </Button>
-        <Button size="sm" icon="tray" onClick={C.pickImport} title={`${t("library.import")} (${MOD}O)`}>
-          {t("library.import")}
-        </Button>
-        <MoreMenu
-          id="lib-import"
-          label={t("import.more")}
-          items={[
-            { icon: "tray", label: t("import.chooseFiles"), kbd: `${MOD}O`, onClick: C.pickImport },
-            { icon: "clipboard", label: t("import.paste"), kbd: `${MOD}V`, onClick: () => C.pasteSGF() },
-          ]}
-        />
-      </Toolbar>
       <div class="page library-home">
         <header class="page-head">
-          <h1>{t("nav.library")}</h1>
-        </header>
-        <div class="cols">
-          <div class="col-main">
-            <MyGames />
-            <Explorer />
+          <h1>{t(TABS.find((x) => x.id === tab).key)}</h1>
+          <div class="word-tabs" role="group" aria-label={t("nav.library")}>
+            {TABS.map((x) => (
+              <button type="button" class={x.id === tab ? "on" : ""} data-tab={x.id} aria-pressed={x.id === tab} onClick={() => update((s) => (s.ui.libraryTab = x.id))}>
+                {t(x.key)}
+              </button>
+            ))}
           </div>
-          <div class="col-side">
-            <Classics />
+        </header>
+        {tab === "mine" && <MyGames {...props} />}
+        {tab === "classics" && <Classics {...props} />}
+        {tab === "openings" && <Explorer />}
+        <div class="page-foot">
+          <div class="actions">
+            <Button onClick={C.pickImport} title={`${t("library.import")} (${MOD}O)`}>
+              {t("library.import")}
+            </Button>
+            <Button class="paste-sgf" onClick={() => C.pasteSGF()} title={`${t("import.paste")} (${MOD}V)`}>
+              {t("import.paste")}
+            </Button>
+            <Button class="open-board" onClick={() => C.openFreeBoard()}>
+              {t("board.open")}
+            </Button>
           </div>
         </div>
       </div>
+      <StageBoard model={at.model} label={at.label} />
     </>
   );
 }
+
+/** The game of the list that is on the board: the one looked at, else the game in progress, else the newest. */
+function recordOnBoard(id) {
+  const games = Games.listGames();
+  const g = games.find((x) => x.id === id);
+  if (g) return { id: g.id, model: recordBoard(g.thumb, g.size), label: recordTitle(g) };
+  if (currentShown()) return { id: "current", model: gameBoard(state.game.game), label: t("library.inProgress") };
+  const first = Games.groupGames(games).unfinished[0] || Games.groupGames(games).finished[0];
+  return first ? { id: first.id, model: recordBoard(first.thumb, first.size), label: recordTitle(first) } : { id: "", model: bareBoard(19), label: t("library.mine") };
+}
+
+/** The classic on the board, at the first of its famous moves. */
+function classicOnBoard(id) {
+  const c = C.CLASSICS.find((x) => x.id === id) || C.CLASSICS[0];
+  const face = c && C.classicFace(c.id);
+  return { id: c?.id || "", model: face ? recordBoard(face.thumb, face.size, face.move) : null, label: c ? C.tx(c.title) : t("library.classics") };
+}
+
+/** A row that puts its position on the board when it is pointed at or focused. */
+const looks = (id, shown, onLook) => ({ onPointerEnter: () => onLook(id), onFocus: () => onLook(id), "data-shown": shown === id ? "" : undefined });
 
 /** A row's analysis being made ("Analysing… 40%"). */
 function rowNote(id) {
@@ -133,7 +167,8 @@ function Facts({ g, swing = true }) {
 }
 
 /** One game of the list. `unfinished`: its click continues the game, and its menu offers a look instead. */
-function GameRow({ g, unfinished = false }) {
+/** @param {{ g: any, unfinished?: boolean, shown?: string, onLook?: (id: string) => any }} props */
+function GameRow({ g, unfinished = false, shown, onLook }) {
   const o = outcome(g);
   const title = recordTitle(g);
   const rename = { icon: "edit", label: t("library.rename"), onClick: () => C.openSheet("rename", { id: g.id, name: g.name || title }) };
@@ -141,8 +176,7 @@ function GameRow({ g, unfinished = false }) {
   const remove = { icon: "trash", label: t("common.delete"), danger: true, onClick: () => C.deleteRecord(g.id) };
   return (
     <li class={`game-item ${unfinished ? "unfinished" : ""}`}>
-      <button type="button" class="group-row game-row" onClick={() => C.openRecord(g.id)} aria-label={unfinished ? `${t("library.continue")}: ${title}` : [title, o.label].filter(Boolean).join(" · ")}>
-        <Thumb thumb={g.thumb} size={g.size} />
+      <button type="button" class={`group-row game-row ${shown === g.id ? "shown" : ""}`} {...looks(g.id, shown, onLook)} onClick={() => C.openRecord(g.id)} aria-label={unfinished ? `${t("library.continue")}: ${title}` : [title, o.label].filter(Boolean).join(" · ")}>
         <span class="gr-text">
           <strong lang={textLang(title) || undefined}>{title}</strong>
           <span>
@@ -151,10 +185,7 @@ function GameRow({ g, unfinished = false }) {
           </span>
         </span>
         {unfinished ? (
-          <span class="row-continue">
-            {t("library.continue")}
-            <Icon name="next" size={14} />
-          </span>
+          <span class="row-action">{t("library.continue")}</span>
         ) : (
           o.label && <span class={`outcome ${o.cls}`}>{o.label}</span>
         )}
@@ -168,17 +199,20 @@ function GameRow({ g, unfinished = false }) {
   );
 }
 
-/** The games left unfinished: a short group of their own, each row continuing its game. */
-/** The game on the board now, before it is saved: one row that continues it (Today's hero says the same). */
-function CurrentGame() {
+/** The game on the board has a row of its own until it is kept as a record (which has one, unfinished or with its result). */
+function currentShown() {
   const g = state.game;
-  // A game already kept as a record has its own row (unfinished, or with its result).
-  if (!gameInProgress() || (g.recordId && Games.listGames().some((r) => r.id === g.recordId))) return null;
+  return gameInProgress() && !(g.recordId && Games.listGames().some((r) => r.id === g.recordId));
+}
+
+/** The game on the board now, before it is saved: one row that continues it (Today's heading says the same). */
+function CurrentGame({ shown, onLook }) {
+  const g = state.game;
+  if (!currentShown()) return null;
   return (
     <ul class="group games current-game">
       <li class="game-item">
-        <button type="button" class="group-row game-row" onClick={C.continueCurrent}>
-          <Thumb thumb={Games.thumbnail(g.game)} size={g.game.size} />
+        <button type="button" class={`group-row game-row ${shown === "current" ? "shown" : ""}`} {...looks("current", shown, onLook)} onClick={C.continueCurrent}>
           <span class="gr-text">
             <strong>{t("library.inProgress")}</strong>
             <span>{t("library.continueTitle", [g.game.size, g.game.moveNumber])}</span>
@@ -190,7 +224,8 @@ function CurrentGame() {
   );
 }
 
-function Unfinished({ games }) {
+/** The games left unfinished: a short group of their own, each row continuing its game. */
+function Unfinished({ games, ...look }) {
   if (!games.length) return null;
   const shown = state.ui.allUnfinished ? games : games.slice(0, UNFINISHED_SHOWN);
   return (
@@ -205,7 +240,7 @@ function Unfinished({ games }) {
       </div>
       <ul class="group games">
         {shown.map((g) => (
-          <GameRow g={g} unfinished />
+          <GameRow g={g} unfinished {...look} />
         ))}
       </ul>
       {shown.length < games.length && (
@@ -225,7 +260,7 @@ function Unfinished({ games }) {
 }
 
 /** Your games (and imported records): the unfinished ones first, then a compact list. */
-function MyGames() {
+function MyGames(look) {
   useJobs(); // a row's "Analysing… 40%" follows its analysis
   const P = state.play;
   const { unfinished, finished: all } = Games.groupGames(Games.listGames());
@@ -236,11 +271,10 @@ function MyGames() {
   const shown = compact ? games.slice(0, LIST_COMPACT) : games;
   const set = (patch) => update((s) => (s.play = { ...s.play, ...patch }));
   return (
-    <section class="home-section home-games">
-      <h2 class="section-title">{t("library.mine")}</h2>
+    <section class="home-games" aria-label={t("library.mine")}>
       {!all.length && !unfinished.length && !gameInProgress() && <p class="muted">{t("library.emptyHelp")}</p>}
-      <CurrentGame />
-      <Unfinished games={unfinished} />
+      <CurrentGame {...look} />
+      <Unfinished games={unfinished} {...look} />
       {all.length > 0 && (
         <div class="games-group">
           {unfinished.length > 0 && (
@@ -268,7 +302,7 @@ function MyGames() {
           {shown.length > 0 && (
             <ul class="group games">
               {shown.map((g) => (
-                <GameRow g={g} />
+                <GameRow g={g} {...look} />
               ))}
             </ul>
           )}
@@ -290,65 +324,44 @@ function MyGames() {
   );
 }
 
-/** Classics shown before "All classics" (the best-known first, as in content/classics.js). */
-export const CLASSICS_SHOWN = 4;
-
-function Classics() {
+function Classics({ shown, onLook }) {
   const done = state.profile.classics || {};
-  const list = state.ui.allClassics ? C.CLASSICS : C.CLASSICS.slice(0, CLASSICS_SHOWN);
   return (
-    <section class="home-section home-classics">
-      <h2 class="section-title">{t("library.classics")}</h2>
+    <section class="home-classics" aria-label={t("library.classics")}>
       <ul class="group collection">
-        {list.map((g) => (
+        {C.CLASSICS.map((g) => (
           <li>
-            <button type="button" class={`collection-row ${done[g.id]?.done ? "done" : ""}`} onClick={() => C.openClassic(g.id)}>
-              {C.classicThumb(g.id) ? <Thumb {...C.classicThumb(g.id)} /> : <span class="thumb thumb-wait" aria-hidden="true" />}
-              <span class="collection-main">
+            <button type="button" class={`group-row collection-row ${done[g.id]?.done ? "done" : ""} ${shown === g.id ? "shown" : ""}`} {...looks(g.id, shown, onLook)} onClick={() => C.openClassic(g.id)}>
+              <span class="collection-year">{classicYear(g.date)}</span>
+              <span class="gr-text">
                 <strong>{C.tx(g.title)}</strong>
-                <span class="muted">
+                <span>
                   {C.tx(g.blackName)} · {C.tx(g.whiteName)}
                 </span>
               </span>
-              <span class="fine">
-                {classicYear(g.date)} · {C.resultText(g.result)}
-              </span>
+              <span class="outcome">{C.resultText(g.result)}</span>
               {done[g.id]?.done && <Icon name="check" size={15} />}
             </button>
           </li>
         ))}
       </ul>
-      {list.length < C.CLASSICS.length && (
-        <button
-          type="button"
-          class="link show-all"
-          onClick={() => {
-            state.ui.allClassics = true;
-            update();
-          }}
-        >
-          {t("play.home.allClassics", [C.CLASSICS.length])}
-        </button>
-      )}
     </section>
   );
 }
 
-/** Openings and joseki: a section of its own, one row for the whole board and one for the corner. */
+/** Openings and joseki: one row for the whole board and one for the corner. */
 function Explorer() {
   return (
-    <section class="home-section home-explorer">
-      <h2 class="section-title">{t("play.home.explorer")}</h2>
-      <p class="muted section-note">{t("explorer.help")}</p>
+    <section class="home-explorer" aria-label={t("play.home.explorer")}>
+      <p class="muted">{t("explorer.help")}</p>
       <ul class="group collection">
         {["whole", "corner"].map((mode) => (
           <li>
-            <button type="button" class="collection-row" data-explorer={mode} onClick={() => C.openExplorer(mode)}>
-              <span class="collection-main">
+            <button type="button" class="group-row collection-row" data-explorer={mode} onClick={() => C.openExplorer(mode)}>
+              <span class="gr-text">
                 <strong>{t("explorer." + mode)}</strong>
-                <span class="muted">{t("explorer.row." + mode)}</span>
+                <span>{t("explorer.row." + mode)}</span>
               </span>
-              <Icon name="next" size={15} />
             </button>
           </li>
         ))}

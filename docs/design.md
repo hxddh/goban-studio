@@ -1,4 +1,4 @@
-# Goban Studio design specification (v10)
+# Goban Studio design specification (v20)
 
 This is the single source of truth for how Goban Studio looks and moves.
 Every screen is checked against it before release (see the acceptance
@@ -15,13 +15,24 @@ them is a bug.
 3. **Calm by default, detail on demand.** Explanations, numbers and options
    appear when the user asks for them (disclosure, hover, menu), not as
    standing grey text.
-4. **Native first.** It is a desktop app: system fonts, a sidebar, a
-   toolbar with back/forward, a window that blends into its chrome.
-5. **Honest.** Approximate numbers are marked ≈; the app never pretends.
+4. **One board, one column of words.** Every page is the same picture: a
+   board of one size in one place, and one column of text beside it. The
+   board shows what the words are about; going from page to page moves
+   neither. No sidebar, no toolbar, no cards, no small boards.
+5. **Native where it counts.** The system's text face, its menus,
+   shortcuts and window controls; headings are the app's own voice.
+6. **Honest.** Approximate numbers are marked ≈; the app never pretends.
 
 ## 2. Typography
 
-System fonts only, so text renders like the rest of the OS:
+Two voices. Headings, names of things and numbers worth reading twice are
+set in a book face, **Goban Serif** (`--serif`): one Latin for every
+language (from Source Serif 4) with a Chinese, a Japanese and a Korean
+companion (from Noto Serif) cut to each standard's everyday characters. It
+is in the package (`src/web/fonts`, made by `scripts/make-fonts.py`, OFL);
+a character it does not have falls back to the system's serif. Everything
+else — text, buttons, rows' second lines — is in the system's own face
+(`--font`):
 
 | Platform | Latin | Chinese | Japanese | Korean |
 | --- | --- | --- | --- | --- |
@@ -31,23 +42,21 @@ System fonts only, so text renders like the rest of the OS:
 The stack is chosen per language with `:lang()` so a Japanese page never
 falls back to a Chinese face.
 
-| Token | Size / line | Weight | Use |
-| --- | --- | --- | --- |
-| `--t-display` | 28 / 34 | 600 | the one page title on list pages |
-| `--t-title` | 20 / 26 | 600 | panel titles, sheet titles, hero headline |
-| `--t-head` | 15 / 22 | 600 | section headings, card titles |
-| `--t-body` | 13 / 20 | 400 | everything by default |
-| `--t-read` | 15 / 24 | 400 | lesson text and explanations (reading): a size up from the interface, for reading |
-| `--t-small` | 12 / 17 | 400 | secondary text, metadata |
-| `--t-caption` | 11 / 14 | 500 | eyebrows, chart axes, badges |
-| `--t-label` | 13 / 18 | 500 | the one strong line of a row or a name |
+| Token | Size / line | Weight | Face | Use |
+| --- | --- | --- | --- | --- |
+| `--t-display` | 38 / 50 | 600 | `--serif` | the one heading of a page; the level |
+| `--t-title` | 24 / 32 | 600 | `--serif` | panel and sheet titles, the state of the game, a key moment on the board |
+| `--t-head` | 17 / 26 | 600 | `--serif` | section headings, the first line of a row |
+| `--t-body` | 15 / 24 | 400 | `--font` | everything by default |
+| `--t-read` | 16 / 28 | 400 | `--font` | lesson text and explanations (reading): a size up from the interface, for reading |
+| `--t-small` | 13 / 20 | 400 | `--font` | secondary text, metadata |
+| `--t-caption` | 13 / 18 | 500 | `--font` | eyebrows, chart axes, small choices |
+| `--t-label` | 15 / 22 | 500 | `--font` | the one strong line of a row or a name |
 
 Rules: weights are 400, 500 (labels, buttons) and 600 (headings) only.
-Hierarchy comes from weight and colour (`--text`, `--text-2`, `--text-3`)
-before size. Numbers that change (clocks, captures, scores, move counts) use
-tabular figures. Nothing below 11 px. With **Larger text** every token but
-`--t-label` goes one step up (31/38, 22/28, 17/24, 15/22, 16/25, 14/20,
-12/16).
+Clocks and years take the serif at 400. Hierarchy comes from face, size and colour (`--text`, `--text-2`, `--text-3`). Numbers that change (clocks, captures, scores, move counts) use
+tabular figures. Nothing below 13 px. With **Larger text** every token but
+`--t-label` goes one step up (42/54, 27/36, 19/28, 17/27, 18/31, 15/22, 14/20).
 
 ## 3. Space and layout
 
@@ -69,26 +78,28 @@ control), never for the distance between two things on a page.
 | `--s-7` | 48 px | an empty state's breathing room |
 | `--s-8` | 64 px | the foot of a page |
 
-The window has three columns:
+A page is a grid of two columns (`.place`):
 
-| Region | Width | Notes |
+| Region | Size | Notes |
 | --- | --- | --- |
-| Sidebar | 216 px (64 px below 1080 px window width) | labelled places, settings at the foot |
-| Content | remaining | toolbar (52 px) on top, then the place |
-| Panel (board places) | 320 px (352 px from 1600 px) | fixed slots, see §7 |
+| The board | `--side`: a square as tall as the window allows, at most what the column leaves | the same rectangle on every page; its near side shows below it |
+| The column | `--col`, from 340px | the four places and Settings on one line, then the page's row (the way back, one or two actions) if it has one, then its text |
 
-List pages (Play's home, Practice's path and catalog) centre a 880 px column
-(`--page`). Today and the Library have two columns when the page is at
-least 1200 px wide — what to do now on the left, progress and collections
-on the right — and centre 1180 px instead (`--page-wide`). `--sb`,
-`--panel` and `--tb` are the sidebar, the panel and the toolbar of the
-table above.
+The board is `--top` from the top and `--edge` from the window's edge;
+`--gap` parts it from the column. `--nav` is the height of the places'
+line with the air under it, and `--spread` the width of both columns
+together: what is left over in a wide window is shared out at both sides.
+The first line of the column stands level with the board's top edge and
+what belongs to the foot (`.page-foot`, `.panel-foot`: today's practice,
+a game's actions) level with its bottom edge. The space between is left
+empty on purpose. A column longer than the window scrolls by itself; the
+board never does, and the foot of a panel stays in view.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--r-0` | 4 px | the board, thumbnails, keys, cells of a list inside a panel |
-| `--r-1` | 6 px | controls |
-| `--r-2` | 10 px | cards, rows, menus |
+| `--r-0` | 2 px | the board, keys, small cells |
+| `--r-1` | 3 px | controls, a row under the pointer |
+| `--r-2` | 6 px | menus, the choices of a sheet |
 | `--r-3` | 14 px | sheets |
 | `--r-pill` | 999 px | bars and switches: fully round at any height |
 
@@ -106,31 +117,31 @@ What sits above the page is in one of seven layers:
 
 ## 4. Colour
 
-Neutral greys with a faint warmth, one accent, two signals.
+A cool paper and ink, so the board is the only warm thing in the window;
+one accent, two signals.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--bg` | #F7F6F3 | #191918 | content background |
-| `--sidebar` | #EFEDE9 | #141413 | sidebar |
-| `--surface` | #FFFFFF | #222220 | cards, panel, sheets |
-| `--fill` | rgba(29,28,26,.05) | rgba(255,255,255,.06) | hover, selected rows, segmented track |
-| `--fill-2` | rgba(29,28,26,.09) | rgba(255,255,255,.1) | the selected row, empty tracks |
-| `--line` | rgba(29,28,26,.09) | rgba(255,255,255,.08) | hairlines |
-| `--line-2` | rgba(29,28,26,.16) | rgba(255,255,255,.15) | the border of a control |
-| `--text` | #1D1C1A | #EDEBE6 | primary text, **primary button** |
-| `--text-2` | #5F5D58 | #A9A69F | secondary text |
-| `--text-3` | #6C6964 | #9C988F | tertiary text, disabled (≥ 4.5:1 on every background it is used on) |
-| `--on-primary` | #FFFFFF | #191918 | text on the primary button and on a toast |
-| `--accent` | #34529A | #8EA6E0 | focus ring, selection, progress, board hints |
-| `--accent-soft` | rgba(52,82,154,.1) | rgba(142,166,224,.14) | the ground of a selected tool or a line being tried |
-| `--good` | #2E7D4F | #6CC08F | correct, won |
-| `--good-soft` | rgba(46,125,79,.1) | rgba(108,192,143,.13) | a finished unit's number |
-| `--bad` | #B3402C | #E58A74 | wrong, lost, mistake markers |
-| `--bad-soft` | rgba(179,64,44,.09) | rgba(229,138,116,.13) | the ground of an error notice |
-| `--on-bad` | #FFFFFF | #1B1A17 | text on a `--bad` fill (an error toast, the solid danger button): 5.7:1 and 6.8:1 |
-| `--inv-good` | #6CC08F | #2E7D4F | the success mark on a toast, whose background is the inverse of the page (`--text`) |
+| `--bg` | #ECEEEA | #101413 | the page: a cool paper by day, the dark of a room by night |
+| `--surface` | #F7F8F5 | #1A1F1D | sheets, menus, fields |
+| `--fill` | rgba(22,26,24,.05) | rgba(232,235,229,.06) | hover, selected rows, segmented track |
+| `--fill-2` | rgba(22,26,24,.1) | rgba(232,235,229,.12) | the selected row, empty tracks |
+| `--line` | rgba(22,26,24,.13) | rgba(232,235,229,.13) | hairlines |
+| `--line-2` | rgba(22,26,24,.3) | rgba(232,235,229,.3) | the border of a control |
+| `--text` | #161A18 | #E8EBE5 | primary text, **primary button** |
+| `--text-2` | #4A514D | #B0B6B0 | secondary text |
+| `--text-3` | #5D6560 | #959C96 | tertiary text, disabled (≥ 4.5:1 on every background it is used on) |
+| `--on-primary` | #F4F6F2 | #101413 | text on the primary button and on a toast |
+| `--accent` | #1F4F93 | #8FB2EA | focus ring, selection, progress, board hints |
+| `--accent-soft` | rgba(31,79,147,.1) | rgba(143,178,234,.14) | the ground of a selected tool or a line being tried |
+| `--good` | #2B6A47 | #7CC49A | correct, won |
+| `--good-soft` | rgba(43,106,71,.1) | rgba(124,196,154,.13) | a finished unit's number |
+| `--bad` | #B23A22 | #EC8B70 | wrong, lost, mistake markers |
+| `--bad-soft` | rgba(178,58,34,.09) | rgba(236,139,112,.13) | the ground of an error notice |
+| `--on-bad` | #FFFFFF | #101413 | text on a `--bad` fill (an error toast, the solid danger button): 5.7:1 and 6.8:1 |
+| `--inv-good` | #7CC49A | #2B6A47 | the success mark on a toast, whose background is the inverse of the page (`--text`) |
 | `--inv-warn` | #E3B04B | #8A5A00 | the warning mark on a toast |
-| `--scrim` | rgba(20,19,17,.3) | rgba(0,0,0,.5) | behind a sheet |
+| `--scrim` | rgba(16,20,19,.32) | rgba(0,0,0,.5) | behind a sheet |
 
 **The primary action is ink, not colour**: a filled `--text` button with
 `--surface` text. The accent marks attention (focus, the selected thing, a
@@ -142,11 +153,10 @@ else casts a shadow.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--stage-glow` | radial-gradient(ellipse 70% 66% at 50% 48%, rgba(230,196,135,.09), transparent 74%) | radial-gradient(ellipse 68% 64% at 50% 48%, rgba(226,188,128,.085), transparent 72%) | a soft warm pool under the board on light and dark pages |
-| `--shadow-board` | 0 0 0 1px rgba(68,44,12,.14), 0 2px 5px rgba(58,36,10,.12), 0 16px 34px -14px rgba(52,32,8,.36) | 0 0 0 1px rgba(154,120,72,.34), 0 4px 12px rgba(0,0,0,.45), 0 26px 54px -18px rgba(0,0,0,.88) | the board on its stage: close to the table by day, a warm wood bevel stepping into deep dark-room shadow at night |
-| `--shadow-pop` | 0 0 0 1px rgba(0,0,0,.06), 0 8px 24px -6px rgba(0,0,0,.18) | 0 0 0 1px rgba(255,255,255,.08), 0 8px 24px -6px rgba(0,0,0,.6) | menus, toasts, the bar floating over the board |
-| `--shadow-sheet` | 0 0 0 1px rgba(0,0,0,.06), 0 24px 64px -16px rgba(0,0,0,.32) | 0 0 0 1px rgba(255,255,255,.08), 0 24px 64px -16px rgba(0,0,0,.7) | sheets |
-| `--shadow-raised` | 0 0 0 .5px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.08) | none | the selected segment |
+| `--shadow-board` | 0 0 0 1px rgba(68,44,12,.14),0 2px 5px rgba(58,36,10,.12),0 16px 34px -14px rgba(52,32,8,.36) | 0 0 0 1px rgba(154,120,72,.34),0 4px 12px rgba(0,0,0,.45),0 26px 54px -18px rgba(0,0,0,.88) | the board on its stage: close to the table by day, a warm wood bevel stepping into deep dark-room shadow at night |
+| `--shadow-pop` | 0 0 0 1px rgba(0,0,0,.06),0 8px 24px -6px rgba(0,0,0,.18) | 0 0 0 1px rgba(255,255,255,.08),0 8px 24px -6px rgba(0,0,0,.6) | menus, toasts, the bar floating over the board |
+| `--shadow-sheet` | 0 0 0 1px rgba(0,0,0,.06),0 24px 64px -16px rgba(0,0,0,.32) | 0 0 0 1px rgba(255,255,255,.08),0 24px 64px -16px rgba(0,0,0,.7) | sheets |
+| `--shadow-raised` | 0 0 0 .5px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.08) | none | the selected segment |
 | `--shadow-knob` | 0 1px 2px rgba(0,0,0,.25) | 0 1px 2px rgba(0,0,0,.25) | a switch's knob |
 | `--ring-selected` | 0 0 0 1px var(--text) | 0 0 0 1px var(--text) | the chosen card (its border, doubled) |
 | `--ring-line` | 0 0 0 1px var(--line-2) | 0 0 0 1px var(--line-2) | the running clock |
@@ -160,23 +170,19 @@ force; the table gives the light standard palette.
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
 | `--board` | #E7C289 | #E7C289 | the board's wood (set by the script) |
-| `--thumb-board` | #E7C289 | #E7C289 | thumbnails and tiles (set by the script) |
+| `--thumb-board` | #E7C289 | #E7C289 | small boards (set by the script) |
 | `--face` | 10px | 10px | how much of the board's near side shows below it |
-| `--face-shade` | linear-gradient(rgba(255, 238, 204, 0.5) 0 1px, rgba(66, 34, 6, 0.24) 1px, rgba(48, 22, 0, 0.5)) | linear-gradient(rgba(255, 238, 204, 0.5) 0 1px, rgba(66, 34, 6, 0.24) 1px, rgba(48, 22, 0, 0.5)) | the shade on that side, over the wood: a lit edge, then darker towards the table |
+| `--face-shade` | linear-gradient(rgba(255,238,204,.5) 0 1px,rgba(66,34,6,.24) 1px,rgba(48,22,0,.5)) | linear-gradient(rgba(255,238,204,.5) 0 1px,rgba(66,34,6,.24) 1px,rgba(48,22,0,.5)) | the shade on that side, over the wood: a lit edge, then darker towards the table |
 | `--thumb-line` | rgba(60,40,20,.42) | rgba(60,40,20,.42) | their lines (set by the script) |
 | `--stone-black` | #1D1D1B | #1D1D1B | a black stone in an SVG mark (set by the script) |
 | `--stone-white` | #F7F4EC | #F7F4EC | a white stone in an SVG mark (set by the script) |
 | `--stone-rim` | rgba(40,27,12,.5) | rgba(40,27,12,.5) | its rim (set by the script) |
-| `--stone-fill-black` | radial-gradient(circle at 34% 30%, #4a4945, #141413 62%, #0a0a09 100%) | radial-gradient(circle at 34% 30%, #52504b, #141413 62%, #0a0a09 100%) | the inline stone beside a name |
-| `--stone-fill-white` | radial-gradient(circle at 34% 30%, #fff, #f5f1e8 66%, #d9d2c2 100%) | radial-gradient(circle at 34% 30%, #fff, #f5f1e8 66%, #d9d2c2 100%) | the inline stone beside a name |
+| `--stone-fill-black` | radial-gradient(circle at 34% 30%,#4A4945,#141413 62%,#0A0A09 100%) | radial-gradient(circle at 34% 30%,#52504B,#141413 62%,#0A0A09 100%) | the inline stone beside a name |
+| `--stone-fill-white` | radial-gradient(circle at 34% 30%,#FFF,#F5F1E8 66%,#D9D2C2 100%) | radial-gradient(circle at 34% 30%,#FFF,#F5F1E8 66%,#D9D2C2 100%) | the inline stone beside a name |
 | `--stone-edge-black` | none | inset 0 0 0 1px rgba(255,255,255,.3) | so a black stone shows on a dark ground |
-| `--stone-dot-black` | var(--stone-fill-black) | #050505 | the 8 px stone in the move list: flat black, not a grey that reads as a third colour |
-| `--stone-edge-dot` | 0 0 0 0 transparent | 0 0 0 1.5px var(--board) | the move list's two stones on the dark panel: a thin ring of the board's wood, so the black one is a stone, not a hole, and both are one size |
+| `--stone-dot-black` | var(--stone-fill-black) | #050505 | the small stone in the move list: flat black, not a grey that reads as a third colour |
 | `--stone-edge-white` | inset 0 0 0 .75px rgba(0,0,0,.22) | inset 0 0 0 .75px rgba(0,0,0,.22) | so a white stone shows on a light ground |
-| `--tile-black` | #1B1A17 | #1B1A17 | stones on a problem's tile |
-| `--tile-white` | #FBF8F1 | #FBF8F1 | stones on a problem's tile |
-| `--tile-rim` | rgba(27,26,23,.45) | rgba(27,26,23,.45) | a white tile stone's rim |
-| `--eval-black` | #23221F | #4A4843 | Black's share of the win-rate bar |
+| `--eval-black` | #23221F | #4A4843 | Black's share of the win-rate bar and of the balance chart |
 | `--eval-white` | #E9E6DE | #E9E6DE | White's share |
 | `--knob` | #FFF | #FFF | a switch's knob |
 
@@ -195,10 +201,14 @@ force; the table gives the light standard palette.
   review image use the same ones. Every shadow is drawn before any stone:
   a soft one thrown to the lower right and a tight one under the rim. The
   hover preview is the stone itself at 55 % on the bare wood. All board
-  colours live in one place, `src/web/js/theme.js`; the board, thumbnails,
-  the New game size cards, a hero's empty board and the app's mark in the
-  sidebar read it, and follow the theme live (also when *System* switches
-  while the app is open).
+  colours live in one place, `src/web/js/theme.js`; the board, small boards
+  and the New game size cards read it, and follow the theme live (also when
+  *System* switches while the app is open).
+* **One board.** A page that is not a game, a review or a problem being
+  solved still has its board (`app/stage.jsx`): the game in progress, the
+  next problem, the record under the pointer, or an empty board. A single
+  move is a stone set down; another position altogether fades in over the
+  last one in 180 ms, so nothing blinks.
 * **Paper (Settings → Board).** An archival Japanese Go-book print style:
   warm matte paper (`#F2EFE7` light, `#282723` dark) with zero wood grain,
   crisp ink lines and clean flat-matte rimmed stones for long, fatigue-free
@@ -229,23 +239,21 @@ force; the table gives the light standard palette.
   pending stone use the accent. Mistakes use `--bad`. A mark on a white
   stone uses the light theme's signal colours and on a black stone the dark
   theme's, whatever the board.
-* **Thumbnails.** One renderer (`src/web/js/thumb.js`) for every small
-  board (Library and Today rows 44 px, heroes 96 px, the chart's hover
-  76 px, path tiles 32 px), drawn at device pixels in the board's colours
-  and cached. What is drawn follows the cell size, not the board size:
-  cells are whole device pixels; grid lines (one device pixel) appear from
-  4 px a cell and star points from 8 px; stones are flat discs that fill
-  their cell (crisp squares under 4 px), and a white stone always has a
-  hairline rim drawn around it, so a 19×19 at 44 px still reads at 1× and
-  2×. A classic's row shows not its crowded final position but a 7×7
-  window around one of its key moves, as the board stood then, with that
-  move marked by a small dot (`data/games.js` `classicFace`).
+* **A window of the board.** A problem or a lesson may show a part of the
+  board: always a square, at least eight lines apart, so it fills the same
+  frame as a whole board.
+* **Small boards.** Only two are left: the chart's hover card (76 px) and
+  the key moments of the exported review image. One renderer
+  (`src/web/js/thumb.js`) draws them at device pixels in the board's
+  colours: cells are whole device pixels; grid lines appear from 4 px a
+  cell and star points from 8 px; a white stone always has a hairline rim.
 
 ## 6. Components
 
-* **Buttons** — heights 28 (sm), 32 (md), 40 (lg). Kinds: `primary` (ink),
-  `secondary` (surface with hairline), `ghost` (text only, fill on hover),
-  `danger` (text in `--bad`). Icon 16 px, gap 6 px, label weight 500.
+* **Buttons** — a word that can be pressed: `--t-label` with 12 px of
+  reach on each side, a fill only under the pointer. The first of a row
+  stands flush with the text above it. One a page is `primary`: ink,
+  40 px (32 in a row or a panel's card). `danger` is a word in `--bad`.
 * **Danger, solid** — only inside a confirmation of something that cannot
   be undone (clear all data, restore a backup): a `--bad` fill with
   `--on-bad` text. What can be undone is not confirmed: it happens, and a
@@ -264,10 +272,14 @@ force; the table gives the light standard palette.
   (a sentence, **Try again**, **Go to Today**), never left half drawn.
 * **Segmented control** — a `--fill` track; the selected segment is a raised
   surface chip (`--shadow-raised`; a `--fill-2` chip in the dark theme). Used for 2–4 mutually exclusive options.
-* **Rows** — lists are rows, not cards: 44 px minimum, hairline separators
-  inside one rounded group (the macOS "inset grouped" list).
-* **Cards** — only for things that are a unit of their own (the hero, a
-  game). Surface, hairline, `--r-2`, no shadow at rest.
+* **Rows** — a list is rows between hairlines, 56 px, no box: a name in the
+  serif, a second line in `--text-3`, and what can be said in a word or in
+  dots on the right. The row whose position is on the board is in ink
+  (`.shown`).
+* **Dots** — progress through up to ten things: one ring each, filled when
+  done. Past ten, "20 / 53".
+* **Word tabs** — a choice of lists on one page, in words; the one shown is
+  in ink, the others in `--text-3`.
 * **Sheets** — centred, `--r-3`, `--shadow-sheet` and the `--scrim`; one primary
   action in the footer, right-aligned, Cancel to its left.
 * **Menus** — surface, `--shadow-pop`, `--r-2`, a `--s-1` inset; items 30 px.
@@ -275,25 +287,31 @@ force; the table gives the light standard palette.
   choice in force, and checks it in the list.
 * **Icons** — one family (`src/web/js/app/icons.js`): 20 × 20 grid, 1.5 px
   stroke, round caps and joins, solid fills only for stones. 16 px in
-  buttons, 18 px in the sidebar.
+  buttons. A label that says it needs no icon beside it.
 
 ## 7. Screen compositions
 
-* **Toolbar (every place).** Left: breadcrumbs (the first carries a quiet
-  back arrow on sub-pages) and the title; history back/forward stays on
-  keyboard shortcuts (`⌘[`/`⌘]`) and the Go menu. Right: the place's
-  actions — at most one filled. On macOS the toolbar shares the row with
-  the traffic lights and drags the window.
-* **Play.** Board left, panel right. Panel slots from top: players (two
-  rows: stone, name, level, captures, clock with Pause beside the active
-  clock when timed), status (one line), actions (Pass, Undo, More), the
-  move list (fills the rest), never empty space. Pausing a rated timed
-  game veils and isolates the board and hides the move list until resumed;
-  byo-yomi scales main time by board size (3 / 5 / 10 min) with a subtle
-  countdown in the last five seconds. Game facts (size, komi, handicap,
-  time) live in the toolbar subtitle.
-  *More* holds Redo, Hint, Review so far, Count, Save, Export SGF, Focus
-  mode and Resign. ← and → do nothing during a game: looking back is
+* **The four places.** *Today, Play, Practice, Library* as four words over
+  the column, a dot under the one you are in; *Settings* at the end of the
+  line, and beside it — only when there is something to say — the status:
+  an update ready to install, a download and how far it is. In the
+  packaged app on Windows a small menu follows it. On macOS the empty
+  strip above the page drags the window and the traffic lights stand over
+  the board's margin.
+* **The page's row.** Under the places, only on a page inside a place: the
+  way back (*← Practice*), where this is, and at most a few quiet tools.
+  History back/forward stays on keyboard shortcuts (`⌘[`/`⌘]`) and the Go
+  menu.
+* **Play.** The column from the top: the game's facts in one line, the two
+  players (a stone, the name, level and captures, the clock in the serif
+  with its byo-yomi under it), the state of the game as a heading ("Your
+  move"); at the foot the last five moves in a line with *All moves* to
+  open the whole list, and the actions as words: Pass, Undo, Hint, More.
+  Pausing a rated timed game veils and isolates the board and hides the
+  move list until resumed; byo-yomi scales main time by board size (3 / 5 /
+  10 min) with a subtle countdown in the last five seconds.
+  *More* holds Redo, Review so far, Count, Focus mode, Save, Export SGF,
+  New game and Resign. ← and → do nothing during a game: looking back is
   *Review so far*, chosen from the menu, and that review's one primary is
   *Back to the game*.
 * **Undo, redo and the unrated game.** Undo takes back the player's move
@@ -331,7 +349,9 @@ force; the table gives the light standard palette.
   turns into its review on the same page; a game opened from the history
   opens in the same view. Board left, panel right: the result line (the
   result, the game's facts, the change of the estimate or why the game
-  was not rated), then the balance chart (the hero) and the analysis line
+  was not rated), then the balance chart (Black's lead above the line in
+  Black's colour, White's below in White's; the moments marked with their
+  move numbers, the one on the board in the accent) and the analysis line
   (hovering a live candidate previews its continuation on the board and
   shows its win rate, score delta and visits in the live line);
   below them three tabs (segmented control): *Analysis* (up to three key
@@ -357,8 +377,9 @@ force; the table gives the light standard palette.
   key moment when the analysis is there, unless the player has already
   moved. A classic opens on its famous move when it has one written for
   it; under its note, those moves are rows in the key-moment style (stone,
-  title, move number and point on the right), the note shown only for the
-  move on the board.
+  title, move number and point on the right); the one on the board becomes
+  the column's heading, with its note. Stepping through the moves is at the
+  foot, beside the primary.
 * **Review: a line being tried.** A stone played on the review board is
   not an edit: it starts a line being tried, and one quiet bar in the
   panel says so — "Trying a variation · AI reply · Keep · Discard"
@@ -377,13 +398,12 @@ force; the table gives the light standard palette.
   confirmed: it happens, and a toast says "Variation deleted · Undo" or
   "Marks cleared · Undo". A comment is written when its box loses the
   focus and when the app quits, not only on a timer.
-* **Review: the toolbar.** Icon-only tools, each with its own picture and
+* **Review: the tools.** Icon-only tools, each with its own picture and
   its name shown under it on hover (after a third of a second) and on
   keyboard focus (at once), on the inverse of the page like a toast: live
   analysis (sparkle), territory (eye), export image (a picture), Export
-  SGF (an arrow out of a box), close (×). Importing is a third picture (an
-  arrow into a tray), used by the Library's Import.
-* **The free board.** *Open board* in the Library's toolbar opens an
+  SGF (an arrow out of a box), close (×).
+* **The free board.** *Open board* at the foot of the Library opens an
   empty board in the review's layout: Black and White alternate, a stone
   is the record itself (no line being tried), stepping back and playing
   elsewhere makes a variation, ⌘Z takes a stone back. The panel: what it
@@ -391,24 +411,23 @@ force; the table gives the light standard palette.
   position's estimate when live analysis is on, notes and the tree. One
   primary: *Save to Library* (then *Play from here*). A saved board is a
   row of the Library named "Free board"; it is not a game to continue.
-* **Today.** The app opens here. A date and a greeting; one hero — the
-  game in progress or the suggested game — with the page's one primary
-  button; one row for today's practice (the next row of the path, done of
-  total, *Start* / *Continue*; when the next item is a problem the row
-  leads with its board, and one click opens it; the placement quiz in its
-  place before the first path). No separate problem card beside it. Then *Your progress*, one group of rows, each a line of
-  words on the left and a small picture on the right, the pictures ending
-  on one edge: the level (the estimate with its ±, and from three rated
-  games its line over the newest forty with the change in words, "up
-  about 2 ranks over 30 days" — honest ≈, no axis); what is mastered (a
+* **Today.** The app opens here. The board shows the game in progress, or
+  an empty one of the suggested size. Over the heading the date; the
+  heading says what the board waits for ("Move 75. Your turn.", or the
+  suggested game), one line of facts, the page's one primary and one quiet
+  alternative. At the foot, level with the foot of the board: today's
+  practice as one row (its next thing, a dot for each, *Start* /
+  *Continue*; the placement quiz in its place before the first path), then
+  the level as one large number with its ± and, from three rated games,
+  its line over the newest forty with the change in words ("up about 2
+  ranks over 30 days" — honest ≈, no axis). Behind *Your progress*: this
+  week in one line (a part that is zero is not said), what is mastered (a
   thin bar in three parts — mastered, learning, not started — and, on
-  click, the same bar theme by theme); the last four weeks as 28 dots, a
-  day practised or not (never a streak, never a count of days missed);
-  and the newest milestones, three at most, as plain lines with their
-  dates. A row with nothing to show is left out, and with no row the
-  whole group is: a new player sees no empty chart. Then this week in one
-  line — a part that is zero is not said — and the last three games. A
-  milestone reached is said once, in one success toast.
+  click, theme by theme), the last four weeks as 28 dots, a day practised
+  or not (never a streak, never a count of days missed), and the newest
+  milestones, three at most. What has nothing to show is left out: a new
+  player sees no empty chart. A milestone reached is said once, in one
+  success toast.
   On the first day too: after onboarding a beginner lands on Today, never
   straight on a board or in a lesson, and the hero is what the onboarding
   answer asked for, one click away: lesson one for someone who never
@@ -429,18 +448,15 @@ force; the table gives the light standard palette.
   quiet line at the foot: which rules new games use (those of the
   language: Chinese rules in Chinese, Korean in Korean, Japanese
   otherwise) and that Settings changes it.
-* **Narrow windows (720–860 px).** A board place keeps the board on top
-  and turns its panel into a compact bar under it, so nothing needed is
-  below the fold and nothing scrolls: in a game the two players side by
-  side with their clocks, then the status with *Pass*, *Undo* and *More*
-  on one row, and the move list behind a disclosure (*Moves*); in a lesson
-  or a problem the text or goal with its buttons, the buttons staying in
-  view when a long text scrolls. The panel's own title is dropped (the
-  toolbar names the place). The bar is at most 46 % of the height.
+* **Narrow windows (720–860 px).** The board on top, centred, at one size on
+  every page; the column under it across the window. In a game the two
+  players side by side with their clocks, then the state and the actions,
+  and the move list behind a disclosure (*Moves*). A heading is one step
+  smaller; the foot of a panel stays in view when a long text scrolls.
 * **Play (v12).** The board. With no game on it: the suggested game (the
-  one primary) and *New game* in the toolbar. v13: "no game on it" is
+  one primary) and *Set up another game* at the foot. v13: "no game on it" is
   literal — with nothing saved, Play opens on that home (the suggested
-  game with its handicap), not on a blank board against the last chosen
+  game with its handicap), not on a game against the last chosen
   rank; a game restored at launch with no move of the player's yet (only
   the computer moved) also leaves Play on its home, while a game started
   in this session stays on the board. Today's hero and Play's *Continue*
@@ -453,8 +469,10 @@ force; the table gives the light standard palette.
   (the next lesson, reviews due, the week's focus, one stretch problem,
   new problems, the beginner bridges). Problems that follow one another
   with the same theme and reason are one row, named after the theme with
-  its count ("Ladders · 4 problems") and showing up to four positions as
-  small tiles on the right; a row part done says "1 / 4". Each row says
+  its count ("Ladders · 4 problems") with a dot for each on the right. The
+  next thing is on the board and is the page's heading — a problem by its
+  goal, a lesson by its name — and a first stone set on the board starts
+  it, as *Start* does. Each row says
   why it is there in the model's own terms: *Due for review*, what your
   games showed ("Came up 3 times in your last 4 games"), *A step up*,
   *New at your level*, then how hard it is. Above the rows: the week's
@@ -467,29 +485,31 @@ force; the table gives the light standard palette.
   problem topics as rows, the basic shapes as chips. Before the first
   path, someone who knows the rules is offered the placement quiz in its
   place: one card with the one primary (*Start*) and a quiet *Not now*;
-  10–12 problems, the toolbar saying which one; its result is a
+  10–12 problems, the page's row saying which one; its result is a
   difficulty and the ranks it is meant for ("You start at Level 2
   (≈ 18–14 kyu)").
-* **Library.** The toolbar holds *Open board* (quiet), *Import SGF* and a
-  small menu beside it (Choose files…, Paste SGF). One column, no tabs, no
-  primary, three sections:
+* **Library.** Three lists, one at a time (word tabs): *My games*, *Classic
+  games*, *Openings and joseki*. The record under the pointer or the focus
+  is on the board and its row is in ink; before one is looked at, the
+  first. A click opens it. *Import SGF*, *Paste SGF* and *Open board* are
+  at the foot; the page has no primary.
   *My games* — first the games left unfinished, a group of their own under
-  a small heading (three rows, then *Show all*; each row says *Continue*
-  in the accent colour, and its menu has *Look at it*, Export SGF and
-  Delete; with more than three, a quiet *Clear unfinished games…* at the
-  heading's right, which asks first); then the finished games and records
-  as compact rows with a thumbnail (the first eight until *Show all*).
-  From six games on, one line above the list has the filter chips, the
-  search field and the order: a quiet button that names the order in
-  force and opens a menu (newest, oldest, by result), never a native
-  select. A row says the
-  title (the opponent, or the record's name), then on one line when
-  ("Today", "Yesterday", "3 days ago" within the week, then the date), the
-  board, the moves, who played when the title does not say, and — quietly,
-  for a game KataGo analysed — its biggest swing; the result on the right.
-  *Openings and joseki* — its own titled section with one line saying
-  what it is, and two rows: the whole board, the corner.
-  *Classics* — four, then all 20.
+  a small heading (three rows, then *Show all*; each row says *Continue*,
+  and its menu has *Look at it*, Export SGF and Delete; with more than
+  three, a quiet *Clear unfinished games…* at the heading's right, which
+  asks first); then the finished games and records (the first eight until
+  *Show all*). From six games on, one line above the list has the filter
+  chips, the search field and the order: a quiet button that names the
+  order in force and opens a menu (newest, oldest, by result), never a
+  native select. A row says the title (the opponent, or the record's
+  name), then on one line when ("Today", "Yesterday", "3 days ago" within
+  the week, then the date), the board, the moves, who played when the title
+  does not say, and — quietly, for a game KataGo analysed — its biggest
+  swing; the result on the right.
+  *Classic games* — all 20: the year, the name, the players, the result;
+  each on the board at its famous move.
+  *Openings and joseki* — one line saying what it is, and two rows: the
+  whole board, the corner.
   A game or classic opens its review in the Library; Esc or the Library
   again comes back to the list. The player's games are analysed in the
   background by themselves; a row says so only while it is being analysed.
@@ -510,32 +530,24 @@ force; the table gives the light standard palette.
   something or a live candidate; the search count only while a live
   search runs, never "0". A balance within half a point reads "about
   even".
-* **The sidebar's status line.** Above Settings, only when there is
-  something to say: an update ready to install, an update or a network
-  being downloaded ("Downloading 42%"), or an update to download. One
-  quiet row with a small accent icon; a click opens the Settings pane that
-  handles it.
-* **A topic.** A grid of positions, grouped by difficulty (the first
-  group with something unsolved is open; its header says done of total).
-  A tile is the problem's corner of the board, drawn sharp at any size:
-  board edges where the position touches them, the stones the goal is
-  about with a small dot. Under it: who plays, its number, its name once
-  solved, and one quiet mark of its state — nothing (not tried), a ring
-  (tried), a check (solved), a turning arrow (due for review), a filled
-  check (mastered); the same in words for a screen reader. Arrow keys
-  move through the grid, which is one tab stop; Enter opens. Tiles draw
-  as they come near the screen.
+* **A topic.** Its problems as numbers, level by level (the header says done
+  of total): plain when not tried, on a fill once solved, ringed when due
+  for review, with a dot when tried and not solved; the same in words for a
+  screen reader. The number under the pointer or the focus is in ink, its
+  problem on the board exactly as it will open, and at the foot its goal
+  with *Start*. Arrow keys move through the grid, which is one tab stop;
+  Enter opens.
 * **Difficulty.** Five levels, called *Level 1* … *Level 5* (难度 1–5)
   with the five-dot meter, never a word that reads as a rank or a class
   of player; where it helps, the ranks a level is meant for, marked ≈
   (1: 30–19 kyu, 2: 18–14, 3: 13–11, 4: 10–7, 5: 6 kyu and stronger).
 * **A problem's name.** The name of a shape or technique is most of the
   answer, so it is not shown before the problem is solved or its answer
-  shown: the panel's heading is the goal ("Black to play: kill"), the
-  toolbar says *Problem*, lists and tiles show the name only of a problem
+  shown: the page's heading is the goal ("Black to play: kill"), and
+  lists show the name only of a problem
   the player has solved, and the placement quiz and every review follow
   the same rule. Once solved, the name is the result line ("This problem:
-  Straight three") and the toolbar's title, and its theme joins the
+  Straight three"), and its theme joins the
   facts. A hint may name the technique: asking for one is a choice. After
   a miss the panel says when the problem comes back ("It comes back
   tomorrow").
@@ -567,9 +579,9 @@ force; the table gives the light standard palette.
   and erase all data; updates; version, the offline line, feedback,
   shortcuts, and a collapsed diagnostics section holding the KataGo build,
   *Measure speed* and open-source licences.
-* **Problems.** A problem window is widened towards the open side to at
-  least eight lines, so stones keep a natural size and the corner keeps its
-  surroundings.
+* **Problems.** A problem window is widened towards the open side to a square
+  of at least eight lines, so stones keep a natural size and the corner
+  keeps its surroundings.
 * **New game.** The recommended game is pre-selected and *Start* is the
   only primary action; size cards labelled by what they are (19×19, the
   standard board, about an hour; 13×13, about 25 minutes; 9×9, quick, about
@@ -635,10 +647,10 @@ Run for every screen at 1200 × 800, 1440 × 900 and 1920 × 1080, light and
 dark, in all four languages, before every release:
 
 - [ ] Exactly one filled (primary) button visible.
-- [ ] Every edge aligns to the 8 px grid; no element is off by 1–3 px.
+- [ ] The column's first line stands level with the board's top, its foot with the board's bottom; every row's words start on one edge.
 - [ ] Text uses only the type tokens; no bold (700) anywhere.
 - [ ] The accent appears at most once per region and never on a button.
-- [ ] No empty card, no dead space taller than 48 px inside a group (a panel footer anchored to the bottom is intended).
+- [ ] The board is the same rectangle on every page; the only large empty space is between the column's head and its foot.
 - [ ] No explanatory grey text visible that is not needed right now.
 - [ ] Board lines are crisp at 1× and 2×; star points and stones to spec.
 - [ ] Focus ring visible on every interactive element via keyboard.

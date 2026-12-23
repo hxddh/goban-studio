@@ -59,14 +59,14 @@ const STANDARD_DARK = {
   dark: true,
   wood: true,
   // The light board's wood, multiplied by this: the same board in less light.
-  woodTint: "#DCD1C2",
+  woodTint: "#DDD2C3",
   base: "#C79F68",
   line: "rgba(26, 17, 6, 0.8)",
   edge: "rgba(26, 17, 6, 0.9)",
   star: "rgba(26, 17, 6, 0.9)",
   text: "rgba(36, 22, 6, 0.82)",
   shadow: "30, 18, 4",
-  whiteDim: 0.03,
+  whiteDim: 0.02,
   stone: {
     // The thumbnails keep a faint rim on black: at two pixels a stone the contrast alone is not enough.
     black: { fill: "#131312", rim: "rgba(255, 244, 222, 0.22)", rimWidth: 0.03 },

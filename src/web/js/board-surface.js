@@ -27,7 +27,8 @@ export function lastMarkOf(cell) {
 const MIN_SPAN = 8;
 export function windowOf(view, size) {
   if (!view) return { x0: 0, y0: 0, x1: size - 1, y1: size - 1 };
-  const want = Math.min(size - 1, MIN_SPAN);
+  // Square: the frame is the same on every page, so a window fills it.
+  const want = Math.min(size - 1, Math.max(MIN_SPAN, view.x1 - view.x0, view.y1 - view.y0));
   const grow = (a, b) => {
     a = Math.max(0, a);
     b = Math.min(size - 1, b);
@@ -57,23 +58,14 @@ export function gridRatioOf(model) {
   return model?.tall && !model.view ? TALL_RATIO : 1;
 }
 
-/**
- * Width / height of the board frame for a model: 1 for a whole board (a
- * little less for a traditional one), the window's own proportion
- * (clamped) for a problem window.
- */
+/** Width / height of the board frame for a model: 1, a little less for a traditional board. */
 export function frameAspect(model) {
-  const v0 = model?.view;
-  if (!v0) {
-    const n = (model?.size || 19) - 1;
-    const m = model?.showCoords ? 2.5 : 1.6;
-    return (n + m) / (n * gridRatioOf(model) + m);
-  }
-  const v = windowOf(v0, model.size || 19);
-  const m = model.showCoords ? 2.5 : 1.6;
-  const r = (v.x1 - v.x0 + m) / (v.y1 - v.y0 + m);
-  return Math.max(0.6, Math.min(1.7, r));
+  if (model?.view) return 1;
+  const n = (model?.size || 19) - 1;
+  const m = model?.showCoords ? 2.5 : 1.6;
+  return (n + m) / (n * gridRatioOf(model) + m);
 }
+
 /**
  * Grid strokes for a cell size (css px) and device pixel ratio, in whole
  * device pixels: the inner line is 2.2 % of a cell, at least 1 css px and

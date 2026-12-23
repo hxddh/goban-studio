@@ -41,7 +41,7 @@ export default async function ({ check, assert, fresh, onboard, audit, origin })
       await page.waitForSelector('.page.today [data-hero="first-lesson"]');
       await page.keyboard.press("Control+2");
       await page.waitForSelector(".play-home .hero");
-      assert((await page.locator("canvas.board").count()) === 0, "no blank board in Play");
+      assert(await page.evaluate(() => document.querySelectorAll("canvas.board").length === 1 && !window.__board.model.interactive), "one board in Play, not one to play on yet");
       assert(await page.evaluate(() => window.__state.game === null), "no game made up");
       await inspect(page, `${locale} Play's home`);
       // Settings: the confirm-move switches (Board) and the Undo restore row (Data, with a snapshot there).
@@ -130,12 +130,12 @@ export default async function ({ check, assert, fresh, onboard, audit, origin })
       window.__pointerListeners = () => n;
     });
     await onboard(page, 1);
-    await page.waitForSelector(".panel .menu-wrap .icon-btn");
+    await page.waitForSelector(".panel .menu-wrap > button");
     const before = await page.evaluate(() => window.__pointerListeners());
     for (let i = 0; i < 5; i++) {
       // Open and close within the same task: the effect's cleanup runs before any timer could.
       await page.evaluate(() => {
-        const btn = document.querySelector(".panel .menu-wrap .icon-btn");
+        const btn = document.querySelector(".panel .menu-wrap > button");
         btn.click();
       });
       await page.waitForSelector(".menu");
@@ -144,7 +144,7 @@ export default async function ({ check, assert, fresh, onboard, audit, origin })
     }
     // Open, and close by a click outside before anything else runs.
     await page.evaluate(() => {
-      document.querySelector(".panel .menu-wrap .icon-btn").click();
+      document.querySelector(".panel .menu-wrap > button").click();
     });
     await page.waitForSelector(".menu");
     await page.click(".tb-title", { position: { x: 2, y: 2 } });
