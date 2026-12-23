@@ -44,7 +44,7 @@ falls back to a Chinese face.
 
 | Token | Size / line | Weight | Face | Use |
 | --- | --- | --- | --- | --- |
-| `--t-display` | 38 / 50 | 600 | `--serif` | the one heading of a page; the level |
+| `--t-display` | 36 / 48 | 600 | `--serif` | the one heading of a page; the level |
 | `--t-title` | 24 / 32 | 600 | `--serif` | panel and sheet titles, the state of the game, a key moment on the board |
 | `--t-head` | 17 / 26 | 600 | `--serif` | section headings, the first line of a row |
 | `--t-body` | 15 / 24 | 400 | `--font` | everything by default |

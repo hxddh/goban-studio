@@ -78,7 +78,7 @@
   --ring-inset: inset 0 0 0 1.5px; /* followed by a colour */
 
   /* Type (§2) */
-  --t-display: 600 38px/50px var(--serif);
+  --t-display: 600 36px/48px var(--serif);
   --t-title: 600 24px/32px var(--serif);
   --t-head: 600 17px/26px var(--serif);
   --t-body: 400 15px/24px var(--font);
@@ -1072,7 +1072,12 @@ button.progress-row:hover { background: var(--fill); }
 .sheet.settings-sheet { width: min(780px, 100%); height: min(728px, calc(100vh - 48px)); }
 /* One pane is never taller than the sheet (docs/design.md §7); its groups keep a steady rhythm. */
 .settings-pane .row > .segmented { flex: none; }
+/* A long button (the last restore, with its date) ends in an ellipsis in a wide font rather than leaving the pane. */
+.settings-pane .btn { max-width: 100%; }
+.settings-pane .btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .settings-pane .fine { max-width: 62ch; }
+.settings-pane[data-pane="playing"] { gap: var(--s-3); }
+.settings-pane[data-pane="playing"] .settings-group + .settings-group { padding-top: var(--s-3); }
 .settings-pane[data-pane="about"] { gap: var(--s-2); }
 .settings-pane[data-pane="about"] .settings-group { gap: var(--s-2); }
 .settings-pane[data-pane="about"] .settings-group + .settings-group { padding-top: var(--s-3); }
@@ -1095,7 +1100,7 @@ button.progress-row:hover { background: var(--fill); }
 }
 .settings-tab:hover { background: var(--fill); color: var(--text); }
 .settings-tab.on { background: var(--fill); color: var(--text); font-weight: 500; }
-.settings-pane { overflow-y: auto; padding: var(--s-4) var(--s-5) var(--s-5); display: flex; flex-direction: column; gap: var(--s-4); }
+.settings-pane { overflow-y: auto; padding: var(--s-4) var(--s-5) var(--s-4); display: flex; flex-direction: column; gap: var(--s-4); }
 .update-row > span { flex: 1; }
 /* The build and its speed beside Measure speed, why it fell back under them, close together and at the pane's full width. */
 .engine-diag { display: flex; flex-direction: column; gap: var(--s-1); }
