@@ -331,6 +331,7 @@ function showProblem(id, daily, placement = false) {
 
 /** The list a problem is browsed in: its theme or topic. */
 function browseList(def) {
+  if (state.practice.shape && def.shape === state.practice.shape) return problemsOfShape(def.shape);
   return state.practice.theme ? problemsOfTheme(state.practice.theme) : problemsOfTopic(def.topic);
 }
 

@@ -135,7 +135,7 @@ export function restore(loc) {
   }
   const rv = loc.review;
   if (rv) {
-    if (rv.source === "current") reviewCurrentGame();
+    if (rv.source === "current") reviewCurrentGame({ look: !!rv.look });
     else if (rv.source === "record" && rv.recordId) openRecord(rv.recordId, { look: true });
     else if (rv.source === "classic" && rv.classicId) openClassic(rv.classicId);
     if (state.review && rv.index >= 0) reviewGoto(rv.index);

@@ -185,7 +185,7 @@ export function NewGameSheet({ prefill }) {
                         label={t("common.handicap")}
                         value={h}
                         min={0}
-                        max={size === 9 ? 5 : 9}
+                        max={C.maxHandicap(size)}
                         onChange={(v) => {
                           setHandicap(v === 1 ? (h === 0 ? 2 : 0) : v);
                           setKomi(null);

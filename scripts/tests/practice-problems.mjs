@@ -95,3 +95,27 @@ await test("practice problems: at the easiest grades a capture is solved when th
   }
   assert.ok(playedOn > 0, "some capture needed more than the first move");
 });
+
+await test("practice problems: Next in a set of basic shapes stays in that set", async () => {
+  const { C, state, P, PM } = await bundle([
+    'export * as C from "./src/web/js/app/practice-ctl.js";',
+    'export { state } from "./src/web/js/app/store.js";',
+    'export * as P from "./src/web/js/data/settings.js";',
+    'export * as PM from "./src/web/js/model/player.js";',
+  ]);
+  state.settings = { ...P.DEFAULT_SETTINGS };
+  state.profile = PM.newProfile();
+  const count = new Map();
+  for (const p of PROBLEMS) if (p.shape) count.set(p.shape, (count.get(p.shape) || 0) + 1);
+  const shapes = [...count].filter(([, n]) => n >= 2).map(([shape]) => shape);
+  assert.ok(shapes.length >= 5);
+  for (const shape of shapes) {
+    await C.openShape(shape);
+    const list = C.problemsOfShape(shape);
+    await C.openProblem(list[0].id);
+    for (const p of list.slice(1)) {
+      C.nextProblem();
+      assert.equal(state.practice.problem.def.id, p.id, shape);
+    }
+  }
+});

@@ -146,3 +146,11 @@ await test("endgame: the fighting unit teaches the leaning attack and sabaki, af
   assert.notEqual(without.diagram[3], lean.diagram[3]);
   assert.equal(S.status(S.createPuzzle(without), S.initialState(S.createPuzzle(without))), "lost");
 });
+
+await test("classics: the games played without komi say so, and their leads end where the result did", () => {
+  const leads = (id) => CLASSICS.find((c) => c.id === id).leads;
+  const last = (id) => Number(String(leads(id)).trim().split(/\s+/).at(-1));
+  for (const id of ["ear-reddening", "game-century"]) assert.equal(loadSGF(CLASSICS.find((c) => c.id === id).sgf).game.komi, 0, id);
+  assert.ok(last("ear-reddening") > 0, "Black won by 2");
+  assert.ok(last("game-century") < 0, "White won by 2");
+});

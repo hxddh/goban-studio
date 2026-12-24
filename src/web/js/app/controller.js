@@ -9,7 +9,7 @@
 // The app itself: starting up, the four spaces, the Library's games, the player's data
 export { boot, finishOnboarding, startFirstRun, setPlayerRank } from "./boot.js";
 export { SPACES, playHome, playBoard, goSpace, toggleFocus, restore } from "./spaces.js";
-export { openRecord, lookAtRecord, reviewUnfinished, clearUnfinished, openClassic, classicFace, deleteRecord, renameRecord, exportRecord, undoImport, importSGFText, importFromCollection, importAllFromCollection, importSources, importFiles, importPaths, pickImport, pasteSGF } from "./library-ctl.js";
+export { openRecord, lookAtRecord, reviewUnfinished, continueLooked, clearUnfinished, openClassic, classicFace, deleteRecord, renameRecord, exportRecord, undoImport, importSGFText, importFromCollection, importAllFromCollection, importSources, importFiles, importPaths, pickImport, pasteSGF } from "./library-ctl.js";
 export { setReloader, retryStore, continueReadOnly, resetDamaged, exportBackup, importBackup, restoreSnapshot, revealDataFolder, undoRestore, clearData, clearDataNow } from "./data-ctl.js";
 
 // The shell: settings, sheets, history, menus
@@ -17,10 +17,10 @@ export { changeProfile, playerEstimate, playerRankNow, defaultRules, tx, setSett
 export { t } from "../i18n.js";
 
 // Play: the game on the board
-export { opponentOf, freshGameState, persistCurrent, saveToLibrary, unfinishedGame, parkCurrent, playReviewing, boardShown, playShowsBoard, isComputerTurn } from "./game-session.js";
+export { opponentOf, freshGameState, persistCurrent, saveToLibrary, unfinishedGame, parkCurrent, playReviewing, boardShown, hiddenAway, playShowsBoard, isComputerTurn } from "./game-session.js";
 export { clockTick, togglePause, toggleDead, confirmScore, unratedReason, openPostGame, showFinished, ratingChange, reviewUnrated, resultHeadline, reviewCurrentGame, exportSGF, saveText } from "./game-end.js";
 export { canPlayHere, humanPlay, clearGhost, ponder, moveSources, maybeComputerMove, retryComputerMove, teachTakeBack, teachKeep, teachShowBest, undo, canRedo, redo, requestPass, passAskText, passNow, cancelPass, acceptCount, dismissProposal, requestResign, askHint, resumePlay } from "./game-turn.js";
-export { restoreCurrent, resumeRecord, suggestedOpponent, BEGINNER_RANK, firstRunOffer, recommendedGame, newGame, continueCurrent, openNewGame, openPlayFromHere, playFromHere } from "./game-start.js";
+export { restoreCurrent, resumeRecord, suggestedOpponent, BEGINNER_RANK, firstRunOffer, recommendedGame, maxHandicap, newGame, continueCurrent, openNewGame, openPlayFromHere, playFromHere } from "./game-start.js";
 export { thinkTime } from "./feel.js";
 
 // Review

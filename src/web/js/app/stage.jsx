@@ -51,6 +51,8 @@ export function bareBoard(size) {
 }
 
 export function gameBoard(game) {
+  // A rated game with a clock keeps its position to itself while its clock stands still.
+  if (C.hiddenAway(state.game) && state.game.game === game) return bareBoard(game.size);
   return still(game.size, game.current.board.signMap, { lastMove: game.current.move });
 }
 

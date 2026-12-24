@@ -195,3 +195,105 @@ await test("play unfinished: looking at a rated game before it is over ends its 
   assert.equal(state.game.reviewed, true);
   state.game.gen++;
 });
+
+await test("play unfinished: a note written while looking at the game on the board goes on with that game", async () => {
+  clear();
+  const g = boardWith(6);
+  const rec = Play.saveToLibrary({ quiet: true });
+  // The board goes on after the save: the review shows the game as it is now, not the older copy.
+  g.game.play(1, 1);
+  Records.lookAtRecord(rec.id);
+  assert.equal(state.review.game, g.game, "the review is of the game itself");
+  assert.equal(state.review.meta.space, "library");
+  assert.equal(Records.reviewUnfinished(), true, "Continue is offered");
+  Review.reviewGoto(3);
+  Review.setComment("watch the corner");
+  Records.continueLooked();
+  assert.equal(state.review, null);
+  assert.equal(state.space, "play");
+  assert.equal(state.game, g);
+  assert.equal(g.game.current, g.game.mainLine().at(-1), "back on the last move");
+  g.game.play(7, 7);
+  Play.saveToLibrary({ quiet: true });
+  assert.match(Lib.getGame(rec.id).sgf, /watch the corner/);
+  assert.equal(Lib.getGame(rec.id).moves, 8);
+});
+
+await test("play unfinished: a note not yet written out is in the file before the game is continued from it", async () => {
+  clear();
+  boardWith(6);
+  const rec = Play.parkCurrent({ quiet: true });
+  boardWith(0);
+  Records.lookAtRecord(rec.id);
+  Review.reviewGoto(2);
+  Review.setComment("not saved yet");
+  await Records.continueLooked();
+  assert.equal(state.game.game.mainLine()[2].comment, "not saved yet");
+  state.game.gen++;
+});
+
+await test("play unfinished: a move tried where an unfinished game stands never becomes its next move", async () => {
+  clear();
+  boardWith(6);
+  const rec = Play.parkCurrent({ quiet: true });
+  boardWith(0);
+  Records.lookAtRecord(rec.id);
+  Review.reviewGoto(6);
+  Review.reviewPlay(1, 1);
+  assert.equal(Review.draftKeepable(), false, "it can be tried, not kept");
+  Review.keepDraft();
+  Review.dropReview();
+  assert.equal(Lib.getGame(rec.id).moves, 6);
+  await Play.resumeRecord(rec.id);
+  assert.equal(state.game.game.mainLine().length - 1, 6);
+  state.game.gen++;
+});
+
+await test("play unfinished: a rated game saved by hand and looked at in the Library is not rated any more", () => {
+  clear();
+  const g = boardWith(6, { opponent: "ai" });
+  const rec = Play.saveToLibrary({ quiet: true });
+  assert.equal(rec.rated, true, "its record says it is rated");
+  Records.lookAtRecord(rec.id);
+  assert.ok(state.review);
+  assert.equal(g.rated, false);
+  assert.equal(g.reviewed, true);
+  assert.ok(state.toasts.some((x) => (x.text ?? x.message) === t("play.unratedNowReview")));
+  Review.dropReview();
+  g.gen++;
+});
+
+await test("play free board: stones left on an unsaved free board are kept in the Library, with an Undo", () => {
+  clear();
+  boardWith(0);
+  Review.openFreeBoard(9);
+  Review.dropReview();
+  assert.equal(Lib.listGames().length, 0, "an empty board leaves nothing");
+  Review.openFreeBoard(9);
+  Review.reviewPlay(4, 4);
+  Review.reviewPlay(2, 2);
+  Review.dropReview();
+  const [rec] = Lib.listGames();
+  assert.equal(rec.source, "board");
+  assert.equal(rec.moves, 2);
+  const said = state.toasts.find((x) => (x.text ?? x.message) === t("board.kept"));
+  said.action.run();
+  assert.equal(Lib.listGames().length, 0, "Undo drops it");
+});
+
+await test("play: a rated game with a clock does not show its position while it is away from its board", () => {
+  clear();
+  const g = boardWith(6, { opponent: "ai" });
+  assert.equal(Play.hiddenAway(g), false, "no clock, nothing to hide");
+  g.clock = { kind: "move30", left: 12 };
+  assert.equal(Play.hiddenAway(g), true);
+  g.rated = false;
+  assert.equal(Play.hiddenAway(g), false);
+});
+
+await test("play: a 9×9 board takes at most five handicap stones", () => {
+  Play.newGame({ size: 9, opponent: "human", handicap: 9 });
+  assert.equal(state.game.game.handicap, 5);
+  Play.newGame({ size: 19, opponent: "human", handicap: 9 });
+  assert.equal(state.game.game.handicap, 9);
+});

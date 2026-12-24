@@ -13,9 +13,9 @@ import { CLASSICS, loaded, withContent } from "../content.js";
 import { state, update, toast, dismissToastKey, runTask } from "./store.js";
 import { MAX_BYTES } from "../data/store.js";
 import { changeProfile, confirmAction, openSheet, setSetting } from "./ctl-core.js";
-import { persistCurrent } from "./game-session.js";
-import { exportSGF } from "./game-end.js";
-import { resumeRecord } from "./game-start.js";
+import { persistCurrent, unfinishedGame } from "./game-session.js";
+import { exportSGF, reviewCurrentGame } from "./game-end.js";
+import { continueCurrent, resumeRecord } from "./game-start.js";
 import { openReview } from "./review-session.js";
 import { IMPORT_ALL_CONFIRM, importSummary, looksLikeSgf, splitCollection } from "../play/import.js";
 
@@ -46,6 +46,10 @@ export function openRecord(id, { look = false } = {}) {
   if (!rec) return;
   // A game left unfinished continues where it stopped (play-ctl resumeRecord).
   if (Games.isUnfinished(rec) && !look) return resumeRecord(id);
+  // The game on the board itself: the review is of that game, not of a copy
+  // read from its file, so what is written in it goes on with the game.
+  const live = state.game;
+  if (look && live?.recordId === id && unfinishedGame(live)) return reviewCurrentGame({ look: true });
   if (look) unrateLooked(rec);
   try {
     const { game } = loadSGF(rec.sgf);
@@ -66,13 +70,12 @@ export function openRecord(id, { look = false } = {}) {
 function unrateLooked(rec) {
   if (!Games.isUnfinished(rec) || rec.opponent !== "ai" || rec.rated !== true) return;
   Games.patchGame(rec.id, { reviewed: true, rated: false });
-  const g = state.game;
-  if (g?.recordId === rec.id) {
-    g.reviewed = true;
-    g.rated = false;
-    persistCurrent();
-  }
   if (!(rec.undos || rec.hints)) toast(t("play.unratedNowReview"), "info", { key: "unrated" });
+}
+
+/** Go on with the unfinished game that is being looked at (reviewUnfinished). */
+export function continueLooked(r = state.review) {
+  return r?.source === "current" ? continueCurrent() : resumeRecord(r?.meta.recordId);
 }
 
 /** "Look at it": an unfinished game in the review, without continuing it. */
@@ -82,6 +85,7 @@ export function lookAtRecord(id) {
 
 /** The review on screen is of a game left unfinished in the Library (its panel offers Continue). */
 export function reviewUnfinished(r = state.review) {
+  if (r?.meta.look && r.source === "current") return state.game?.game === r.game && unfinishedGame(state.game);
   const id = r?.source === "record" ? r.meta.recordId : null;
   return !!id && Games.isUnfinished(Games.getGame(id));
 }

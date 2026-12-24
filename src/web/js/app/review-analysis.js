@@ -240,22 +240,21 @@ export function saveEdits(r = state.review) {
 
 function writeEdits(r) {
   const target = editTarget(r);
-  if (target === "record") {
-    if (!Games.getGame(r.meta.recordId)) return false;
-    if (!saveRecord(r.meta.recordId, r.game)) return false;
-  } else if (target === "current") {
-    // Moves tried from where the game in play stands are not saved
-    // with it (the review is still open; settleLive drops them on leaving).
-    const at = r.live0;
-    const all = at?.end.children;
-    if (at) at.end.children = all.filter((c) => at.kids.includes(c));
-    try {
+  if (!target || (target === "record" && !Games.getGame(r.meta.recordId))) return false;
+  // Moves tried from where a game still going stands are not saved with
+  // it (the review is still open; settleLive drops them on leaving).
+  const at = r.live0;
+  const all = at?.end.children;
+  if (at) at.end.children = all.filter((c) => at.kids.includes(c));
+  try {
+    if (target === "record") saveRecord(r.meta.recordId, r.game);
+    else {
       persistLive();
       if (state.game.recordId && Games.getGame(state.game.recordId)) saveRecord(state.game.recordId, r.game);
-    } finally {
-      if (at) at.end.children = all;
     }
-  } else return false;
+  } finally {
+    if (at) at.end.children = all;
+  }
   r.edits = { ...r.edits, dirty: false, savedAt: Date.now(), target };
   return true;
 }

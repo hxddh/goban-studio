@@ -182,6 +182,7 @@ function locationNow() {
           classicId: r.meta.classicId || null,
           openingId: r.meta.openingId || null,
           space: r.meta.space || "play",
+          look: !!r.meta.look,
           index: r.game.mainLine().findIndex((n) => n.id === r.game.current.id),
         }
       : null,
