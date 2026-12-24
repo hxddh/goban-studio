@@ -19,7 +19,7 @@
     "ui-update": "node scripts/ui-test.mjs --update"
   },
   "dependencies": {
-    "@sabaki/go-board": "1.4.3",
+    "@sabaki/go-board": "1.5.0",
     "preact": "^11.2.0"
   },
   "devDependencies": {
