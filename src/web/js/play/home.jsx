@@ -53,7 +53,8 @@ export function ContinueHero({ eyebrow = t("library.inProgress"), other = false 
   const g = state.game;
   const game = g.game;
   const n = game.moveNumber + 1;
-  const said = g.opponent !== "ai" ? t("today.moveOf", [n, colorName(game.turn)]) : t(game.turn === g.humanColor ? "today.moveYours" : "today.moveTheirs", [n]);
+  // Both passed: the game waits for its count, not for a move.
+  const said = game.phase === "scoring" ? t("today.counting") : g.opponent !== "ai" ? t("today.moveOf", [n, colorName(game.turn)]) : t(game.turn === g.humanColor ? "today.moveYours" : "today.moveTheirs", [n]);
   return (
     <section class="hero" data-hero="continue">
       <span class="eyebrow">{eyebrow}</span>

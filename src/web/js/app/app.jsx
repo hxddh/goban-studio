@@ -153,7 +153,8 @@ const COMMANDS = {
   "game.redo": () => (reviewOnScreen() ? C.reviewRedo() : onBoard() ? C.redo() : null),
   "game.hint": () => (onBoard() ? C.askHint() : state.space === "practice" ? C.problemHint() : null),
   "game.resign": () => onBoard() && C.requestResign(),
-  "game.review": () => C.reviewCurrentGame(),
+  // Like Save: only where the game is (opening its analysis ends its rating).
+  "game.review": () => onBoard() && C.reviewCurrentGame(),
   // Only where the game is: in another space the board is not on screen,
   // and saving a game you cannot see would be a surprise.
   "game.save": () => state.space === "play" && !!state.game && C.saveToLibrary(),

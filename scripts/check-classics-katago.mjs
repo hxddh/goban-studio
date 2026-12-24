@@ -17,8 +17,10 @@
  *
  * Each position before move n (and after the last move) is searched with the
  * same visits, under Japanese rules with the game's komi (6.5 when the
- * record has none; the oldest games were played without komi, which shifts
- * every lead by the same amount and changes no loss). For move n:
+ * record has none; the oldest games were played without komi and say
+ * KM[0]). A game with a `searchedKomi` was searched with that komi and its
+ * leads shifted to its own: komi moves every lead by the same amount and
+ * changes no loss. For move n:
  *   lead  the score lead for Black before the move, with best play
  *   best  KataGo's most visited move there
  *   loss  how many points the move gave away: the lead before minus the lead

@@ -224,5 +224,6 @@ export const PLAY = {
   "board.free": m("自由摆棋", "Free board", "자유 바둑판", "自由盤"),
   "board.freeHelp": m("在棋盘上随意落子，黑白交替。退回几手再下别处，就是一个变化。", "Place stones freely; Black and White alternate. Step back and play elsewhere to make a variation.", "바둑판에 자유롭게 돌을 놓으세요. 흑과 백이 번갈아 놓입니다. 몇 수 되돌아가 다른 곳에 두면 변화가 됩니다.", "盤に自由に石を置けます。黒と白が交互です。数手戻って別の所に打つと変化になります。"),
   "board.size": m("棋盘大小", "Board size", "바둑판 크기", "盤の大きさ"),
+  "board.kept": m("摆的棋已存进棋谱", "Your board is kept in the Library", "놓은 판을 기보에 저장했습니다", "並べた盤を棋譜に保存しました"),
   "board.save": m("保存到棋谱", "Save to Library", "기보에 저장", "棋譜に保存"),
 };

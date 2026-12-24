@@ -440,7 +440,7 @@ function ReviewFoot() {
     );
   }
   // "Review so far" of the game in play: the way back to it.
-  if (mine) {
+  if (mine && !r.meta.look) {
     return (
       <div class="actions">
         <Button kind="primary" class="back-to-game" onClick={C.closeReview}>
@@ -456,7 +456,7 @@ function ReviewFoot() {
   if (C.reviewUnfinished(r)) {
     return (
       <div class="actions">
-        <Button kind="primary" class="continue-game" onClick={() => C.resumeRecord(r.meta.recordId)}>
+        <Button kind="primary" class="continue-game" onClick={() => C.continueLooked()}>
           {t("library.continue")}
         </Button>
         <Button kind="ghost" onClick={C.openPlayFromHere}>
@@ -559,6 +559,8 @@ function Moments() {
   const r = state.review;
   const m = r.model;
   if (r.analyzing) return null;
+  // A classic opened without KataGo has its own curve and notes; nothing is missing.
+  if ((!m || m.confidence === "none") && r.leads) return null;
   if (!m || m.confidence === "none") return <p class="muted">{t("report.noAnalysis")}</p>;
   if (m.confidence !== "high") {
     // Honesty: no loss and no better move from the estimate.

@@ -14,6 +14,7 @@ import { state, update, toast, announce } from "./store.js";
 import { defaultRules, openSheet, playerRankNow, remember, setGameHooks, setSetting, syncMenus } from "./ctl-core.js";
 import { newClock } from "./clock.js";
 import { dropReview } from "./review-session.js";
+import { saveEdits } from "./review-analysis.js";
 import { gameAt } from "./review-try.js";
 import { FIRST_STEPS, finishedBySize, firstOffer, otherSize, suggestedSize } from "./first-run.js";
 import { freshGameState, parkCurrent, persistCurrent, unfinishedGame } from "./game-session.js";
@@ -48,6 +49,8 @@ export function restoreCurrent() {
  * finishing it updates that entry.
  */
 export async function resumeRecord(id) {
+  // A note just written on it in the review is in its file before the file is read.
+  if (state.review) saveEdits(state.review);
   if (!Games.isLoaded(id) && !(await Games.loadGame(id))) return toast(t("store.readFailed"), "error", 5000, { key: "store" });
   const rec = Games.getGame(id);
   if (!rec?.sgf) return;
@@ -155,10 +158,13 @@ export function recommendedGame() {
   return { ...main, rank, weak: key ? { theme: key } : null, quick: suggestedOpponent(otherSize(size)), first };
 }
 
+/** The most handicap stones a board takes: one on each of its star points. */
+export const maxHandicap = (size) => (size === 9 ? 5 : 9);
+
 export function newGame(opts = {}) {
   const size = [9, 13, 19].includes(Number(opts.size)) ? Number(opts.size) : state.settings.boardSize || 19;
   if (opts.rememberSize && size !== state.settings.boardSize) setSetting("boardSize", size);
-  const handicap = Math.max(0, Math.min(9, Number(opts.handicap) || 0));
+  const handicap = Math.max(0, Math.min(maxHandicap(size), Number(opts.handicap) || 0));
   // The sheet's choice, else the rules for new games (Settings, or those of the interface language).
   const rules = normalizeRules(opts.rules ?? defaultRules());
   if (opts.rememberRules && opts.rules && rules !== defaultRules()) setSetting("defaultRules", rules);

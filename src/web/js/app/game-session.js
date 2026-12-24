@@ -146,7 +146,9 @@ function recordMeta(g) {
 export function saveToLibrary({ quiet = false } = {}) {
   const g = state.game;
   if (!g || g.game.moveNumber === 0) return null;
-  const rec = Games.saveGame(g.game, recordMeta(g));
+  // Saved unfinished, its record knows what it takes to continue it, and
+  // that it is rated: looking at it there ends that (library-ctl openRecord).
+  const rec = Games.saveGame(g.game, unfinishedGame(g) ? { ...recordMeta(g), clock: g.clock || null, rated: !!g.rated } : recordMeta(g));
   g.recordId = rec.id;
   g.saved = true;
   persistCurrent();
@@ -205,6 +207,12 @@ export function parkCurrent({ quiet = false } = {}) {
 export function playReviewing() {
   return !!state.review && (state.review.meta.space || "play") === "play";
 }
+
+/**
+ * A rated game with a clock, seen from another page: its clock stands
+ * still there, so its position is not shown (as when it is paused).
+ */
+export const hiddenAway = (g) => !!g && !!g.clock && !!g.rated && g.opponent === "ai" && !!g.game && unfinishedGame(g);
 
 /**
  * The game's board is on screen — by the same rule Play draws it

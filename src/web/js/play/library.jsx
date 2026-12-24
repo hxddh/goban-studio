@@ -80,6 +80,7 @@ export function LibraryHome() {
 function recordOnBoard(id) {
   const games = Games.listGames();
   const g = games.find((x) => x.id === id);
+  if (g && C.hiddenAway(state.game) && state.game.recordId === g.id) return { id: g.id, model: bareBoard(g.size), label: recordTitle(g) };
   if (g) return { id: g.id, model: recordBoard(g.thumb, g.size), label: recordTitle(g) };
   if (currentShown()) return { id: "current", model: gameBoard(state.game.game), label: t("library.inProgress") };
   const first = Games.groupGames(games).unfinished[0] || Games.groupGames(games).finished[0];

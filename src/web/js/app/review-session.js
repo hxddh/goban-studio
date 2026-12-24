@@ -47,11 +47,12 @@ export function openReview(game, meta = {}) {
   stopLive();
   if (!isRestoring() && !meta.inPlace) remember();
   const line = game.mainLine();
-  // The game in play, still going: where it stands, so that moves tried
+  // A game still going (in play, or left unfinished in the Library): where it stands, so that moves tried
   // in the review never become the game's own moves (settleLive).
   const end = line[line.length - 1];
   const source = meta.source || "current";
-  const live = source === "current" && state.game?.game === game && !end.result ? { end, kids: end.children.slice() } : null;
+  const unfinished = (source === "current" && state.game?.game === game) || (source === "record" && Games.isUnfinished(Games.getGame(meta.recordId)));
+  const live = unfinished && !end.result ? { end, kids: end.children.slice() } : null;
   const startAt = meta.startAt ?? line.length - 1;
   game.goto(line[Math.max(0, Math.min(line.length - 1, startAt))].id);
   const review = {
@@ -158,6 +159,18 @@ function settleLive(r) {
 }
 
 /**
+ * Leaving a free board that was not saved: its stones are kept in the
+ * Library, said with an Undo that drops them.
+ */
+function keepFreeBoard(r) {
+  if (!r?.meta.free || r.meta.recordId || !r.game.root.children.length) return;
+  const rec = Games.saveGame(r.game, { source: "board" });
+  r.source = "record";
+  r.meta = { ...r.meta, recordId: rec.id };
+  toast(t("board.kept"), "success", 6000, { key: "board-kept", action: { label: t("common.undoAction"), run: () => (Games.deleteGame(rec.id), update()) } });
+}
+
+/**
  * Leaving a review whose pass is not done: its positions are kept, and a
  * game of your own carries on being analysed in the background.
  */
@@ -179,6 +192,7 @@ export function closeReview() {
   if (!r) return;
   leaveModes(r);
   settleLive(r);
+  keepFreeBoard(r);
   saveEdits(r);
   if (r.source === "current" && state.game?.game === r.game && r.game.mainLine().at(-1).result) {
     remember();
@@ -208,6 +222,7 @@ export function dropReview(r = state.review, { resume = true } = {}) {
   if (!r) return;
   leaveModes(r);
   settleLive(r);
+  keepFreeBoard(r);
   saveEdits(r);
   stopReviewWork(r);
   stopLive();

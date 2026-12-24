@@ -247,10 +247,13 @@ export function resultHeadline(g) {
   return won === null ? resultText(r) : won ? t("result.youWon") : t("result.youLost");
 }
 
-/** Open the review of the game on the board ("Review so far", or the game that ended). */
-export function reviewCurrentGame() {
+/**
+ * Open the review of the game on the board ("Review so far", the game that
+ * ended, or with `look` the unfinished game looked at from the Library).
+ */
+export function reviewCurrentGame({ look = false } = {}) {
   const g = state.game;
-  if (!g || g.paused || g.game.mainLine().length < 2) return;
+  if (!g || (g.paused && !look) || g.game.mainLine().length < 2) return;
   // Opening full engine review mid-game in a rated AI game ends its rating eligibility, like undo/hint.
   if (g.opponent === "ai" && g.rated && !gameOver(g)) {
     noteAssisted(g, "play.unratedNowReview");
@@ -261,7 +264,7 @@ export function reviewCurrentGame() {
   Engine.cancel();
   g.gen++;
   g.thinking = false;
-  openReview(g.game, { source: "current", humanColor: g.opponent === "ai" ? g.humanColor : null, points: g.analysis || null, existing: cachedLine(g) });
+  openReview(g.game, { source: "current", humanColor: g.opponent === "ai" ? g.humanColor : null, points: g.analysis || null, existing: cachedLine(g), ...(look ? { look: true, name: g.name, space: "library", back: "library", autoJump: true } : {}) });
 }
 
 export async function exportSGF(game = state.game?.game, name = state.game?.name) {

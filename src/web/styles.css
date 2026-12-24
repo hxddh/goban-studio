@@ -318,6 +318,7 @@ kbd { font: 500 13px/1 var(--font); padding: 3px var(--s-15); border-radius: var
 .page-head .muted { font: var(--t-body); }
 /* What waits at the foot of a page, level with the foot of the board. */
 .page-foot { margin-top: auto; padding-top: var(--s-6); }
+.page-foot .actions { flex-wrap: wrap; }
 .section { margin-top: var(--s-6); }
 .section-title { font: var(--t-head); margin-bottom: var(--s-2); }
 

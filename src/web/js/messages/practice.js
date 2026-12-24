@@ -11,6 +11,7 @@ export const PRACTICE = {
   "today.moveYours": m("第 {0} 手，轮到你。", "Move {0}. Your turn.", "{0}수째, 내 차례입니다.", "{0}手目、あなたの番です。"),
   "today.moveTheirs": m("第 {0} 手，轮到对手。", "Move {0}. Your opponent’s turn.", "{0}수째, 상대 차례입니다.", "{0}手目、相手の番です。"),
   "today.moveOf": m("第 {0} 手，轮到{1}方。", "Move {0}. {1} to play.", "{0}수째, {1} 차례입니다.", "{0}手目、{1}番です。"),
+  "today.counting": m("两人都停了，等你点目。", "Both passed. Count the board.", "둘 다 패스했습니다. 계가하세요.", "両者パス。地を数えましょう。"),
   "today.practice": m("今天的练习", "Today's practice", "오늘의 연습", "今日の練習"),
   "today.next": m("下一项", "Next", "다음", "次"),
   "today.week": m("本周", "This week", "이번 주", "今週"),
