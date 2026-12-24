@@ -1,7 +1,9 @@
 /**
  * The board's wood: straight-grained kaya, computed per pixel. The spacing of
  * the rings varies slowly across the board; each darkens slowly and ends
- * sharply, as a tree's do, and fine fibres run along them. Two pixels to a
+ * sharply, as a tree's do, and fine fibres run along them. The grain runs the
+ * way half the board's lines do, so it is kept faint enough not to be read
+ * with them (docs/design.md §5; scripts/tests/play-board-quiet.mjs). Two pixels to a
  * css pixel (board-material.js drawWood).
  */
 const smooth = (a, b, x) => {
@@ -74,7 +76,7 @@ export function woodPixels(n) {
       const f = ph - k;
       const ring = smooth(0, 0.86, f) * (1 - smooth(0.88, 1, f)) * (0.72 + 0.28 * strength(k * 1.7));
       const fine = fibre(X * 1.9, Y / 46) * 0.6 + fibre(X * 0.8 + 40, Y / 110) * 0.4;
-      const v = 0.31 + 0.145 * ring + 0.055 * fine + 0.1 * cloud(X / 230, Y / 420);
+      const v = 0.352 + 0.03 * ring + 0.02 * fine + 0.04 * cloud(X / 230, Y / 420);
       const o = (y * n + x) * 4;
       for (let j = 0; j < 3; j++) {
         const c = PALE[j] + (DEEP[j] - PALE[j]) * v;

@@ -191,7 +191,9 @@ force; the table gives the light standard palette.
 * **Surface (Kaya, default).** Straight-grained pale kaya (mean `#E7C289`):
   one picture, `src/web/assets/wood.webp`, computed by
   `scripts/make-assets.mjs wood`, two pixels to a css pixel so the grain has
-  one width on every screen. The board is a block: its near side shows
+  one width on every screen. The grain is faint and the light even: it runs
+  the way half the lines do, and what shows between the lines takes the eye
+  from the stones (`scripts/tests/play-board-quiet.mjs` bounds both). The board is a block: its near side shows
   below it, 10 px, in its own shade. In the dark theme it is the same wood
   in less light (multiplied, mean `#C79F68`): black stones stand at ≥ 7:1 on
   it as by day, lines and coordinates at ≥ 4.5:1 on both, white stones are
