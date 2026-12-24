@@ -6,8 +6,11 @@
 import { test, BLACK, R, WHITE, assert, loadSGF, reportGame } from "./helpers.mjs";
 import { addMistake, newProfile, recordMistake, due, DAY } from "../../src/web/js/model/player.js";
 
+/** Move 5's better point is its own, so that it is not the same mistake as move 25 (explain.js sameMiss). */
+const apart = (g) => ((g.points[4].best = { x: 2, y: 9 }), g);
+
 await test("play review model: a theme takeaway keeps its theme and topic (the review's Practise these link)", () => {
-  const { game, points } = reportGame({ losses: { 5: 3, 25: 8, 30: 4, 79: 2.5 } });
+  const { game, points } = apart(reportGame({ losses: { 5: 3, 25: 8, 30: 4, 79: 2.5 } }));
   const kms = R.keyMovesOf(game, points, BLACK).map((km) => ({ ...km, theme: "cut" }));
   const m = R.buildReview({ game, points, humanColor: BLACK, keyMoves: kms, at: 1 });
   const tk = m.takeaways.find((x) => x.kind === "theme");
@@ -18,7 +21,7 @@ await test("play review model: a theme takeaway keeps its theme and topic (the r
 });
 
 await test("play review model: the result, the three phases and three key moments", () => {
-  const { game, points } = reportGame({ losses: { 5: 3, 25: 8, 30: 4, 79: 2.5 } });
+  const { game, points } = apart(reportGame({ losses: { 5: 3, 25: 8, 30: 4, 79: 2.5 } }));
   const m = R.buildReview({ game, points, humanColor: BLACK, at: 1 });
   assert.equal(m.v, R.REVIEW_VERSION);
   assert.equal(m.confidence, "high");
@@ -81,7 +84,7 @@ await test("play review model: the offline estimate shows turning points — no 
 });
 
 await test("play review model: up to three moments can be tried again, each a drill of the game", () => {
-  const { game, points } = reportGame({ losses: { 5: 3, 25: 8, 41: 1.5, 79: 2.5 } });
+  const { game, points } = apart(reportGame({ losses: { 5: 3, 25: 8, 41: 1.5, 79: 2.5 } }));
   const m = R.buildReview({ game, points, humanColor: BLACK });
   // 1.5 points is not a mistake; in game order.
   assert.deepEqual(R.tryMoments(m).map((mo) => mo.index), [5, 25, 79]);

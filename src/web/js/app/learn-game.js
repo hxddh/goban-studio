@@ -8,6 +8,7 @@ import { addMistake, recordGame } from "../model/record.js";
 import { themeLosses } from "../model/focus.js";
 import { changeProfile } from "./ctl-core.js";
 import { describeMistakes } from "./explain.js";
+import { lessonOf } from "../play/review-model.js";
 import { recordAnalysis, summarizeGame, themeCounts } from "./summary.js";
 
 /**
@@ -30,14 +31,14 @@ export function learnFromGame({ game, points, humanColor, recordId = null, trend
     // up to ten explained mistakes, and what each theme cost (the focus).
     if (trendId && p.games.some((r) => r.id === String(trendId))) {
       const summary = summarizeGame({ game, points, meta: { humanColor }, keyMoves: mistakes.top });
-      const ten = describeMistakes(game, points, humanColor, 10).top;
+      const ten = describeMistakes(game, points, humanColor, 10, null, { every: true }).top;
       const themes = themeCounts(ten, humanColor);
       p = recordGame(p, { id: String(trendId), ...recordAnalysis(summary, humanColor, themes), themeLoss: themeLosses(ten, humanColor) });
     }
     // The two costliest mistakes become drills.
     const gameId = recordId || String(now);
     const sgf = game.toSGF();
-    for (const m of mistakes.top.slice(0, 2)) {
+    for (const m of [...mistakes.top].sort((a, b) => b.loss - a.loss).slice(0, 2)) {
       if (m.loss < 4 || !m.best || m.best.pass) continue;
       p = addMistake(
         p,
@@ -51,6 +52,7 @@ export function learnFromGame({ game, points, humanColor, recordId = null, trend
           accept: m.accept,
           loss: m.loss,
           theme: m.theme,
+          ...lessonOf(m),
           size: game.size,
         },
         now,

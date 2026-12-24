@@ -1,6 +1,7 @@
 /**
  * Today: the one screen to start from. The board shows the game in
- * progress, or an empty one waiting for the suggested game, and the
+ * progress, the costliest move of your last game to play again (until it
+ * was tried), or an empty one waiting for the suggested game, and the
  * heading says what it waits for, with the page's one primary button.
  * At the foot, level with the foot of the board: today's practice (or the
  * placement quiz first) as one row with a dot for each thing in it, and
@@ -19,7 +20,9 @@ import { GRADES, PROBLEMS } from "../content.js";
 import { t, tn } from "../i18n.js";
 import { state, update } from "./store.js";
 import * as C from "./controller.js";
-import { Dots, Icon } from "./parts.jsx";
+import { formatPoints } from "../rules.js";
+import { Button, Dots, Icon } from "./parts.jsx";
+import { StageBoard, mistakeBoard } from "./stage.jsx";
 import { estimateLabel, rankText } from "./estimate-label.js";
 import { ContinueHero, NextGameBoard, SuggestedHero, gameInProgress } from "../play/home.jsx";
 import { pathRows } from "../practice/path.jsx";
@@ -59,18 +62,47 @@ export function weekText(counts) {
 export function TodayView() {
   const date = new Date().toLocaleDateString(localeOf(state.settings.lang), { weekday: "long", month: "long", day: "numeric" });
   const first = !gameInProgress() && C.firstRunOffer() === "lesson";
+  const again = !first && !gameInProgress() ? C.lastGameDrill() : null;
   return (
     <>
       <div class="page today">
-        {gameInProgress() ? <ContinueHero eyebrow={date} other /> : first ? <FirstLessonHero /> : <SuggestedHero eyebrow={date} />}
+        {gameInProgress() ? <ContinueHero eyebrow={date} other /> : first ? <FirstLessonHero /> : again ? <AgainHero m={again} eyebrow={date} /> : <SuggestedHero eyebrow={date} />}
         <div class="page-foot">
           <TodayPractice />
           <Progress />
         </div>
       </div>
-      {first ? <FirstBoard /> : <NextGameBoard />}
+      {first ? <FirstBoard /> : again ? <AgainBoard m={again} /> : <NextGameBoard />}
     </>
   );
+}
+
+/** The move of the last game to play again, before anything else; the next game waits beside it. */
+function AgainHero({ m, eyebrow }) {
+  const lost = Math.round(m.loss * 2) / 2;
+  return (
+    <section class="hero" data-hero="again">
+      <span class="eyebrow">{eyebrow}</span>
+      <h1>{t("today.again", [m.index])}</h1>
+      <p class="muted">{t("today.againLost", [formatPoints(lost)])}</p>
+      <div class="hero-actions">
+        <Button kind="primary" onClick={() => C.openMistakeDrill(m.id)}>
+          {t("try.again")}
+        </Button>
+        <Button onClick={() => C.openNewGame()}>{t("common.newGame")}</Button>
+      </div>
+    </section>
+  );
+}
+
+/** Its position: a stone put on it is the try. */
+function AgainBoard({ m }) {
+  const model = mistakeBoard(m);
+  const play = (x, y) => {
+    C.openMistakeDrill(m.id);
+    C.practicePlay(x, y);
+  };
+  return <StageBoard model={model && { ...model, interactive: true }} label={t("mistakes.title")} onPlay={model ? play : undefined} />;
 }
 
 /** What else is for today: the placement quiz first, else today's practice. */

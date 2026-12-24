@@ -1,14 +1,13 @@
 /**
  * The review over any game, which is also the post-game review the board
  * turns into when a game ends (docs/v9.md, "Two spaces → Play"): the
- * result, the balance chart, the three phases when KataGo analysed the
- * game, the key moments with their stories, trying a moment again,
+ * result, then the key moves with their reasons, which the board plays
+ * through; the balance chart and the three phases one tab behind them;
  * comments and variations. Out of play.jsx.
  */
 import { useEffect, useRef } from "preact/hooks";
 import { BLACK, WHITE, coordLabel, formatPoints } from "../rules.js";
-import { areaOf } from "../engine.js";
-import { t, textLang, tn } from "../i18n.js";
+import { currentLang, t, textLang, tn } from "../i18n.js";
 import { state, update, useSlice } from "./store.js";
 import * as C from "./controller.js";
 import { storyText } from "./story.js";
@@ -190,17 +189,19 @@ function ReviewNav() {
   );
 }
 
-function sentenceFor(km, size) {
-  const best = km.best && !km.best.pass ? coordLabel(km.best.x, km.best.y, size) : null;
-  const parts = [];
-  if (km.source) {
-    const area = t("area." + areaOf(km.source.center.x, km.source.center.y, size));
-    if (km.source.kind === "group") parts.push(t("explain.group", [area, km.source.stones.length]));
-    else parts.push(t("explain.area", [area, km.source.size]));
-  }
-  if (best) parts.push(t("review.sentence", [t("area." + areaOf(km.best.x, km.best.y, size)), best]));
-  else parts.push(t("review.sentenceNoBest"));
-  return parts.join(" ");
+/** A moment's reason, what the better move does, and the habit to take from it (moment-why.js). */
+export function WhyText({ stake = null, goal = null, rule = null }) {
+  return (
+    <>
+      {(stake || goal) && (
+        <p class="why-text">
+          {/* Full-width punctuation carries its own space. */}
+          {[stake, goal].filter(Boolean).map(storyText).join(/^(zh|ja)$/.test(currentLang()) ? "" : " ")}
+        </p>
+      )}
+      {rule && <p class="why-rule">{t("why.rule", [storyText(rule)])}</p>}
+    </>
+  );
 }
 
 function KeyMove({ km }) {
@@ -211,63 +212,50 @@ function KeyMove({ km }) {
   const story = km.story;
   const line = v?.story ? v.kind : null;
   const steps = line ? story?.[line] || [] : [];
-  const canBetter = story?.better?.length > 0;
-  const canPlayed = story?.played?.length > 0;
+  const step = steps[v?.step];
+  const lost = Math.round(km.loss * 2) / 2;
+  const lineButton = (kind, label) => (
+    <button type="button" class={v?.kind === kind ? "on" : ""} aria-pressed={v?.kind === kind} onClick={() => (story?.[kind]?.length ? C.playStory(km, kind) : C.showVariation(km, kind))}>
+      {label}
+    </button>
+  );
   return (
     <li class={`key-move ${open ? "on" : ""}`}>
       <button type="button" class="key-head" aria-expanded={open} onClick={() => C.focusMistake(km)}>
         <Stone color={km.move.color} size={12} />
         <span>{t("review.moveLabel", [km.index, colorName(km.move.color), coordLabel(km.move.x, km.move.y, size)])}</span>
-        <em>{tn("review.lossN", Math.round(km.loss * 2) / 2, [formatPoints(Math.round(km.loss * 2) / 2)])}</em>
+        <em>{tn("review.lossN", lost, [formatPoints(lost)])}</em>
       </button>
       {open && (
         <>
-          <p>{story?.summary ? storyText(story.summary) : sentenceFor(km, size)}</p>
-          <div class="seg-mini">
-            {km.attribution?.kind && <span class="chip theme-chip">{t("lossKind." + km.attribution.kind)}</span>}
-            {km.theme && <span class="chip theme-chip">{t("explain.looksLike", [C.themeName(km.theme)])}</span>}
-          </div>
+          <WhyText {...km.why} />
           <div class="seg-mini" role="group" aria-label={t("story.title")}>
-            {canBetter ? (
-              <button type="button" class={line === "better" ? "on" : ""} onClick={() => C.showStory(km, "better", 0)}>
-                {t("story.better")}
-              </button>
-            ) : (
-              km.best &&
-              !km.best.pass && (
-                <button type="button" class={v?.kind === "better" ? "on" : ""} onClick={() => C.showVariation(km, "better")}>
-                  {t("review.showBetter")}
-                </button>
-              )
-            )}
-            {canPlayed ? (
-              <button type="button" class={line === "played" ? "on" : ""} onClick={() => C.showStory(km, "played", 0)}>
-                {t("story.played")}
-              </button>
-            ) : (
-              <button type="button" class={v?.kind === "played" ? "on" : ""} onClick={() => C.showVariation(km, "played")}>
-                {t("review.showPlayed")}
-              </button>
-            )}
+            {(story?.better?.length > 0 || (km.best && !km.best.pass)) && lineButton("better", t("story.better"))}
+            {lineButton("played", t("story.played"))}
             {C.canTry(km.index) && (
               <button type="button" class="try-again" onClick={() => C.tryAgain(km.index)}>
                 {t("try.again")}
               </button>
             )}
           </div>
-          {steps.length > 0 && (
-            <ol class="story" aria-label={t("story.title")}>
-              {steps.map((st, i) => (
-                <li>
-                  <button type="button" class={i === v.step ? "on" : ""} aria-current={i === v.step ? "step" : undefined} onClick={() => C.showStory(km, line, i)}>
-                    <span class="sn">{st.n}</span>
-                    <span>{storyText(st)}</span>
-                  </button>
-                </li>
-              ))}
-              {line === "played" && story.playedFrom === "game" && <li class="fine">{t("story.playedGame")}</li>}
-            </ol>
+          {step && (
+            <div class="story">
+              <ol aria-label={t("story.title")}>
+                {steps.map((st, i) => (
+                  <li>
+                    <button type="button" class={i === v.step ? "on" : ""} aria-label={`${st.n} ${storyText(st)}`} aria-current={i === v.step ? "step" : undefined} onClick={() => C.showStory(km, line, i)}>
+                      {st.n}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <p class="fine">
+                {storyText(step)}
+                {line === "played" && story.playedFrom === "game" && t("story.playedGame")}
+              </p>
+            </div>
           )}
+          {km.again.length > 0 && <p class="fine">{t("why.again", [km.again.slice(0, 5).join(t("today.week.sep"))])}</p>}
         </>
       )}
     </li>
@@ -591,8 +579,7 @@ function Moments() {
       {r.refining && <p class="fine">{t("story.refining")}</p>}
       {r.keyMoves.length ? (
         <>
-          <h2 class="slot-title">{t("report.moments")}</h2>
-          <ol>
+          <ol aria-label={t("report.moments")}>
             {r.keyMoves.map((km) => (
               <KeyMove km={km} />
             ))}
@@ -602,6 +589,19 @@ function Moments() {
         <p class="muted">{noMistakesText(r)}</p>
       )}
     </section>
+  );
+}
+
+/** The key moves; the curve stands in while they are looked for, and where there are none. */
+function MovesTab() {
+  useSlice("analysis");
+  const r = state.review;
+  const none = r.analyzing || (!r.meta.classic?.moments?.length && !r.model?.moments.length);
+  return (
+    <>
+      <Moments />
+      {none && r.model?.confidence !== "none" && <Chart />}
+    </>
   );
 }
 
@@ -652,7 +652,7 @@ function TryCard() {
 }
 
 /**
- * One quiet status line — the analysis, then where the game left the book.
+ * One quiet status line while the game is analysed, or when it is only estimated.
  * The parts of the review an analysis tick changes (this line, the chart,
  * the evaluation, the result's facts, the key moments) follow the
  * "analysis" slice; nothing else re-renders as it fills (store.js).
@@ -664,7 +664,6 @@ function ReviewStatus() {
   return (
     <p class="fine review-status" aria-live="polite">
       {(r.analyzing || (r.engine !== "katago" && !r.leads)) && <span>{r.analyzing ? t(r.engine === "estimate" ? "review.estimating" : "review.analyzing", [progress]) : t("review.estimateNote")}</span>}
-      <BookExitNote game={r.game} onGoto={C.reviewGoto} inline />
     </p>
   );
 }
@@ -672,12 +671,9 @@ function ReviewStatus() {
 function ReviewPanel() {
   const r = state.review;
   const meta = r.meta;
-  // The phases only say what the analysis can back: never for the offline
-  // estimate, which can only point at turning points.
-  const hasSummary = !r.analyzing && !!r.model?.phases?.length;
   const tabs = [
     { value: "analysis", label: t("review.tab.analysis") },
-    ...(hasSummary ? [{ value: "summary", label: t("review.tab.summary") }] : []),
+    { value: "summary", label: t("review.tab.summary") },
     { value: "notes", label: t("review.tab.notes") },
   ];
   const tab = tabs.some((x) => x.value === state.ui.reviewTab) ? state.ui.reviewTab : "analysis";
@@ -688,8 +684,6 @@ function ReviewPanel() {
   return (
     <aside class="panel review-panel" aria-label={t("review.title")}>
       <ResultLine />
-      <Chart />
-      <LiveLine />
       <ReviewStatus />
       {r.draft && <DraftBar />}
       {r.recount ? (
@@ -709,11 +703,19 @@ function ReviewPanel() {
                   </section>
                 )}
                 {meta.classic && <ClassicMoments classic={meta.classic} />}
-                <Moments />
+                <MovesTab />
                 <Variations />
               </>
             )}
-            {tab === "summary" && <GameSummary />}
+            {tab === "summary" && (
+              <>
+                <Chart />
+                <p class="fine review-status">
+                  <BookExitNote game={r.game} onGoto={C.reviewGoto} inline />
+                </p>
+                <GameSummary />
+              </>
+            )}
             {tab === "notes" && (
               <>
                 <EditSection />
@@ -725,6 +727,7 @@ function ReviewPanel() {
       )}
 
       <div class="panel-foot">
+        <LiveLine />
         <ReviewNav />
         {!r.recount && <ReviewFoot />}
       </div>
@@ -745,7 +748,11 @@ function MoveRankLine() {
 }
 
 function GameSummary() {
-  const m = state.review.model;
+  useSlice("analysis");
+  const r = state.review;
+  // The phases only say what the analysis can back: never for the offline
+  // estimate, which can only point at turning points.
+  const m = r.analyzing ? null : r.model;
   if (!m?.phases?.length) return null;
   return (
     <section class="game-summary">

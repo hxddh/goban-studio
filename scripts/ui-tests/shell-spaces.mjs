@@ -124,4 +124,33 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, brow
     assert((await page.textContent(".toast.error")).includes("Couldn't save your changes"), "it says what happened");
     await page.close();
   });
+
+  await check("shell spaces: while a game waits for its count, Today says so and nobody's turn", async () => {
+    const page = await fresh();
+    await onboard(page, 1);
+    await page.keyboard.press("Control+n");
+    await page.click(".preset >> nth=2");
+    await page.click(".sheet .segmented button >> nth=1");
+    await page.click(".sheet-foot .btn.primary");
+    await page.waitForFunction(() => window.__state.game?.opponent === "human" && window.__board?.geom?.cell > 20);
+    await clickPoint(page, 2, 2);
+    await page.waitForFunction(() => window.__state.game.game.moveNumber === 1);
+    // The review is opened only where the game is: elsewhere ⌘⇧R leaves the game alone.
+    await page.keyboard.press("Control+3");
+    await page.waitForFunction(() => window.__state.space === "practice");
+    await page.keyboard.press("Control+Shift+r");
+    assert(await page.evaluate(() => window.__state.space === "practice" && !window.__state.review), "⌘⇧R in Practice opened the review");
+    await page.keyboard.press("Control+2");
+    await page.evaluate(() => {
+      window.__state.game.game.pass();
+      window.__state.game.game.pass();
+    });
+    await page.keyboard.press("Control+1");
+    await page.waitForSelector(".today .hero h1");
+    const phase = await page.evaluate(() => window.__state.game.game.phase);
+    const said = await page.innerText(".today .hero h1");
+    assert(phase === "scoring" && /Count the board/.test(said), `${phase}: ${said}`);
+    assert(page.errors.length === 0, page.errors.join("; "));
+    await page.close();
+  });
 }

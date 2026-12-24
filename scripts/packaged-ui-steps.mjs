@@ -151,9 +151,9 @@ export const STEPS = [
       await see(page, ".home-classics .collection-row", "the Library's classics");
       const row = await text(page, ".home-classics .collection-row");
       await page.locator(".home-classics .collection-row").first().click();
-      // The record arrives from content/classics.json; the review draws its chart.
+      // The record arrives from content/classics.json; the review lists its moments.
       await see(page, ".review-layer canvas.board", "the classic's board");
-      await see(page, ".review-layer .chart", "the classic's chart");
+      await see(page, ".review-layer .classic-moments", "the classic's moments");
       const title = await text(page, ".panel h1");
       expect(title.length > 0, "the classic's review has no title");
       // The Library's button again closes the record.

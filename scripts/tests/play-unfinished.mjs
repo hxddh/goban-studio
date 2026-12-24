@@ -5,7 +5,7 @@
  * record; it is not rated or analysed until finished. And an export that
  * the app cannot write is an error, never a fake success.
  */
-import { test, assert, bundle } from "./helpers.mjs";
+import { test, assert, bundle, sleepMs } from "./helpers.mjs";
 
 const A = await bundle([
   'export { store } from "./src/web/js/data/store.js";',
@@ -14,6 +14,8 @@ const A = await bundle([
   'export * as X from "./src/web/js/app/explorer-ctl.js";',
   'export * as Records from "./src/web/js/app/library-ctl.js";',
   'export * as Analysis from "./src/web/js/play/analysis.js";',
+  'export * as Practice from "./src/web/js/app/practice-ctl.js";',
+  'export * as Drills from "./src/web/js/app/mistake-ctl.js";',
   'export * as Lib from "./src/web/js/data/games.js";',
   'export * as P from "./src/web/js/data/settings.js";',
   'export * as PM from "./src/web/js/model/player.js";',
@@ -296,4 +298,29 @@ await test("play: a 9×9 board takes at most five handicap stones", () => {
   assert.equal(state.game.game.handicap, 5);
   Play.newGame({ size: 19, opponent: "human", handicap: 9 });
   assert.equal(state.game.game.handicap, 9);
+});
+
+await test("today: the costliest untried move of the last game comes first, and problems like it come after", async () => {
+  const { Drills: C, Practice } = A;
+  clear();
+  const mk = (n) => {
+    const game = new Game({ size: 9 });
+    for (const p of [[2, 2], [6, 6], [2, 6], [6, 2]].slice(0, 2 + n)) game.play(...p);
+    game.setResult("W+R");
+    return game;
+  };
+  const old = Lib.saveGame(mk(0), { opponent: "ai", humanColor: 1 });
+  await sleepMs(5); // finished later
+  const last = Lib.saveGame(mk(1), { opponent: "ai", humanColor: 1 });
+  const drill = (gameId, index, loss) => ({ id: `${gameId}-${index}`, gameId, index, loss, size: 9, color: 1, sgf: mk(2).toSGF(), played: { x: 2, y: 2 }, best: { x: 4, y: 4 }, accept: [{ x: 4, y: 4 }], theme: "ladder", why: { key: "why.stake.shared", params: ["E5"] }, rule: { key: "why.rule.shared", params: [] }, due: 0, tries: 0 });
+  state.profile = { ...state.profile, mistakes: [drill(old.id, 1, 30), drill(last.id, 1, 4), drill(last.id, 3, 9)] };
+  assert.equal(C.lastGameDrill()?.id, `${last.id}-3`, "of the last game, the costliest");
+  C.openMistakeDrill(`${last.id}-3`);
+  assert.equal(C.mistakeHasProblems(state.practice.mistake.m), true);
+  Practice.practicePlay(4, 4);
+  assert.equal(state.practice.mistake.status, "right");
+  assert.equal(C.lastGameDrill()?.id, `${last.id}-1`, "tried: the next one");
+  C.practiseMistake();
+  assert.equal(state.practice.view, "problem");
+  assert.equal(state.practice.theme, "ladder", "Next stays with problems like it");
 });

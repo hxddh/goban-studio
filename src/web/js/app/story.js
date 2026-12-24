@@ -407,6 +407,6 @@ export function narrate(facts, { max = 6, min = 3 } = {}) {
  */
 export function storyText(entry) {
   if (!entry?.key) return "";
-  const params = (entry.params || []).map((p) => (p && typeof p === "object" && p.key ? t(p.key, p.params) : p));
+  const params = (entry.params || []).map((p) => (p && typeof p === "object" && p.key ? storyText(p) : p));
   return t(entry.key, params);
 }

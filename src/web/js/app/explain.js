@@ -10,8 +10,9 @@
  * analysis and, for the top mistakes, at most one deeper analysis of the
  * position after the mistake (`refined`).
  */
-import { BLACK, formatPoints } from "../rules.js";
-import { areaName, attributeLoss, classifyMistake, lossSource } from "./insight.js";
+import { BLACK } from "../rules.js";
+import { attributeLoss, classifyMistake, lossSource } from "./insight.js";
+import { agreed, whyOf } from "./moment-why.js";
 import { narrate, simulate } from "./story.js";
 
 /** Score lost by each main-line move, from the mover's point of view. */
@@ -28,33 +29,6 @@ export function lossesOf(game, points) {
     out.push({ index: i, node: line[i], move, loss, best: a.best, pv: a.pv, before: line[i - 1] });
   }
   return out;
-}
-
-const half = (v) => formatPoints(Math.round(Math.max(0, v) * 2) / 2);
-
-/** The one-line verdict for a mistake: { key, params } (see storyText). */
-export function summaryOf(attribution, best, size) {
-  const pts = half(attribution.points);
-  const main = attribution.regions[0];
-  const area = main ? { key: "area." + main.area } : null;
-  switch (attribution.kind) {
-    case "group-died":
-      return { key: "story.sum.groupDied", params: [area, main.lost.length, pts] };
-    case "semeai":
-      return { key: "story.sum.semeai", params: [area, pts] };
-    case "ko":
-      return { key: "story.sum.ko", params: [area, pts] };
-    case "group-lived":
-      return { key: "story.sum.groupLived", params: [area, main.lived.length, pts] };
-    case "territory":
-      return { key: "story.sum.territory", params: [area, pts] };
-    case "tempo":
-      if (attribution.slow) return { key: "story.sum.slow", params: [pts] };
-      if (best && !best.pass) return { key: "story.sum.bigPoint", params: [{ key: "area." + areaName(best.x, best.y, size) }, pts] };
-      return { key: "story.sum.loss", params: [pts] };
-    default:
-      return { key: "story.sum.loss", params: [pts] };
-  }
 }
 
 /**
@@ -100,7 +74,8 @@ export function explainMistake(m, a, b, { refined = null, line = null, size } = 
   // Better: the engine's line from the position the mover faced.
   let betterMoves = (m.pv || []).slice(0, 10);
   if (!betterMoves.length && m.best && !m.best.pass) betterMoves = [m.best];
-  const better = narrate(simulate(signMap, mover, betterMoves, { ownership: a?.ownership || null }));
+  const betterFacts = simulate(signMap, mover, betterMoves, { ownership: a?.ownership || null });
+  const better = narrate(betterFacts);
   // As played: the mistake, then the engine's refutation; without one, the
   // game's own continuation.
   let playedMoves;
@@ -114,30 +89,115 @@ export function explainMistake(m, a, b, { refined = null, line = null, size } = 
     playedFrom = "game";
   }
   const played = narrate(simulate(signMap, mover, playedMoves, { ownership: a?.ownership || null }));
-  const story = { better, played, playedFrom, summary: summaryOf(attribution, m.best, size || signMap.length) };
-  return { source, attribution, theme, story, refined: !!refined };
+  const story = { better, played, playedFrom };
+  const own = simulate(signMap, mover, [{ x: m.move.x, y: m.move.y }])[0];
+  const why = whyOf({
+    mover,
+    move: m.move,
+    best: m.best,
+    size: size || signMap.length,
+    attribution,
+    theme,
+    ownBefore: a?.ownership,
+    ownAfter: after?.ownership,
+    better: betterFacts,
+    punish: facts,
+    selfAtari: !!own?.selfAtari,
+  });
+  return { source, attribution, theme, story, why, refined: !!refined };
+}
+
+/** A lead this large, held before and after a move by the same side, is a game already decided. */
+const DECIDED = { 9: 15, 13: 22, 19: 30 };
+
+/** Was the game already decided when this move was played, and still after it? */
+export function decided(a, b, size) {
+  const lead = DECIDED[size] || 30;
+  const far = (p) => Number.isFinite(p?.scoreLead) && Math.abs(p.scoreLead) >= lead;
+  return far(a) && far(b) && a.scoreLead > 0 === b.scoreLead > 0;
+}
+
+/** How many moves apart two mistakes can be and still be the same thing missed twice. */
+const SAME_WITHIN = 30;
+
+const samePoint = (p, q) => !!p && !!q && !p.pass && !q.pass && p.x === q.x && p.y === q.y;
+
+/** Two mistakes over the same thing: the same better point, or the same ground lost, not long after. */
+function sameMiss(a, b) {
+  if (a.move.color !== b.move.color || Math.abs(a.index - b.index) > SAME_WITHIN) return false;
+  if (samePoint(a.best, b.best)) return true;
+  const A = a.lost();
+  const B = b.lost();
+  if (!A.size || !B.size) return false;
+  let both = 0;
+  for (const k of A) if (B.has(k)) both++;
+  return both >= Math.min(A.size, B.size) * 0.6;
 }
 
 /**
- * The costliest moves (of `color`, or of both), explained: where the loss
- * came from, which pattern it looks like, which moves would have been fine
- * (to grade a drill later), and the story of both lines.
+ * The moves worth studying (of `color`, or of both), costliest first. The
+ * same thing missed again within SAME_WITHIN moves is one mistake (the
+ * costliest, with `again`: the others that missed the very same point), and a move of a game already
+ * decided gives way to those that still mattered.
+ */
+function worthStudying(all, points, size) {
+  const list = all.map((m) => {
+    let lost = null;
+    const a = points[m.index - 1];
+    const b = points[m.index];
+    return {
+      ...m,
+      decided: decided(a, b, size),
+      again: /** @type {number[]} */ ([]),
+      lost: () => (lost ||= new Set((lossSource(m.before.board.signMap, a?.ownership, b?.ownership, m.move.color)?.points || []).map((p) => p.y * size + p.x))),
+    };
+  });
+  const alive = list.filter((m) => !m.decided);
+  // A game that was decided all along keeps its one costliest move.
+  const pool = alive.length ? alive : list.slice(0, 1);
+  const out = [];
+  for (const m of pool) {
+    const same = out.find((o) => sameMiss(o, m));
+    if (!same) out.push(m);
+    else if (samePoint(same.best, m.best)) same.again = [...same.again, m.index].sort((x, y) => x - y);
+  }
+  return out;
+}
+
+/**
+ * The key moves (of `color`, or of both), explained: where the loss came
+ * from, which pattern it looks like, what it teaches (moment-why.js), which
+ * moves would have been fine (to grade a drill later), and the story of
+ * both lines.
  *
  * `refined` maps a main-line index to a deeper analysis of the position
- * after that move (review-ctl fills it for the top three mistakes).
+ * after that move, with one of the position before it as `before`
+ * (review-analysis.js refineKeyMoves): the loss is then measured by them, and a mistake it does not bear out is dropped.
+ * `every`: each costly move for itself, for counting (learn-game.js), not
+ * the ones worth studying.
  */
-export function describeMistakes(game, points, color = null, n = 3, refined = null) {
+export function describeMistakes(game, points, color = null, n = 3, refined = null, { every = false } = {}) {
   const all = lossesOf(game, points);
   const line = game.mainLine();
-  const top = all
+  const costly = all
+    .map((m) => {
+      const r = refined?.[m.index];
+      if (!r || !Number.isFinite(r.scoreLead)) return m;
+      // The position before the move looked at as closely, when it was: its better move and line replace the first look's.
+      const b = r.before || points[m.index - 1];
+      return { ...m, loss: m.move.color * (b.scoreLead - r.scoreLead), ...(r.before?.best ? { best: b.best, pv: b.pv } : {}) };
+    })
     .filter((m) => m.loss >= 2 && !m.move.pass && (color == null || m.move.color === color))
-    .sort((a, b) => b.loss - a.loss)
+    .sort((a, b) => b.loss - a.loss);
+  const top = (every ? costly : worthStudying(costly, points, game.size))
     .slice(0, n)
     .sort((a, b) => a.index - b.index)
-    .map((m) => {
-      const a = points[m.index - 1];
+    .map(({ lost: _, ...m }) => {
+      const a = refined?.[m.index]?.before || points[m.index - 1];
       const b = points[m.index];
       const ex = explainMistake(m, a, b, { refined: refined?.[m.index] || null, line, size: game.size });
+      // Looked at twice: a reason is given only when both looks find it.
+      if (refined?.[m.index]?.before) ex.why = agreed(ex.why, explainMistake(m, points[m.index - 1], b, { line, size: game.size }).why, m.best, game.size);
       const bestLead = a?.moves?.[0]?.scoreLead;
       const accept = (a?.moves || [])
         .filter((c) => !c.pass && (c.visits || 0) > 0 && Number.isFinite(c.scoreLead) && m.move.color * (bestLead - c.scoreLead) <= 1.5)

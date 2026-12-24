@@ -201,8 +201,8 @@ force; the table gives the light standard palette.
   review image use the same ones. Every shadow is drawn before any stone:
   a soft one thrown to the lower right and a tight one under the rim. The
   hover preview is the stone itself at 55 % on the bare wood. All board
-  colours live in one place, `src/web/js/theme.js`; the board, small boards
-  and the New game size cards read it, and follow the theme live (also when
+  colours live in one place, `src/web/js/theme.js`; the board and the
+  small boards read it, and follow the theme live (also when
   *System* switches while the app is open).
 * **One board.** A page that is not a game, a review or a problem being
   solved still has its board (`app/stage.jsx`): the game in progress, the
@@ -241,7 +241,8 @@ force; the table gives the light standard palette.
   theme's, whatever the board.
 * **A window of the board.** A problem or a lesson may show a part of the
   board: always a square, at least eight lines apart, so it fills the same
-  frame as a whole board.
+  frame as a whole board, without coordinates. A whole board has the same
+  margins and coordinates on every page, so its lines stay where they are.
 * **Small boards.** Only two are left: the chart's hover card (76 px) and
   the key moments of the exported review image. One renderer
   (`src/web/js/thumb.js`) draws them at device pixels in the board's
@@ -349,20 +350,29 @@ force; the table gives the light standard palette.
   turns into its review on the same page; a game opened from the history
   opens in the same view. Board left, panel right: the result line (the
   result, the game's facts, the change of the estimate or why the game
-  was not rated), then the balance chart (Black's lead above the line in
-  Black's colour, White's below in White's; the moments marked with their
-  move numbers, the one on the board in the accent) and the analysis line
-  (hovering a live candidate previews its continuation on the board and
-  shows its win rate, score delta and visits in the live line);
-  below them three tabs (segmented control): *Analysis* (up to three key
-  moments, each expandable into its explained line — opening one puts
-  the recommended line on the board at once, its first five moves as
-  numbered see-through stones, so the better way is seen, not read as
-  coordinates — and variations; an
-  offline estimate shows its turning points only, without a loss or a
-  better move), *Summary* (the game in three phases — only when KataGo
-  analysed the game) and *Notes* (comment, marks, variation tree, and two
-  small Undo / Redo buttons for the edits). A key moment of a
+  was not rated), then three tabs (segmented control). *Key moves*: up to
+  three, the costliest open. The board plays its better line by itself, a
+  stone every 0.6 s up to five, as numbered see-through stones (all at once
+  with reduced motion), so the better way is seen, not read as coordinates.
+  The text is what the move was about, what the better move does, and, with
+  an accent rule at its left, one habit for the next game. Each sentence
+  needs a fact on the board or in KataGo's ownership
+  (`src/web/js/app/moment-why.js`); without one, or when a closer look
+  finds another kind of reason than the first, the panel says there is no
+  simple reason, and gives no habit. The same thing missed again within
+  thirty moves is one key move, and moves of a decided game give way
+  (`explain.js`). The steps of the line are small numbers in a row with the
+  words of the one on the board. An offline estimate shows its turning
+  points only, without a loss or a better move. *Whole game*: the balance
+  chart (Black's lead above the line in Black's colour, White's below in
+  White's; the key moves marked with their numbers, the one on the board in
+  the accent), where the game left the book, and the game in three phases
+  (only when KataGo analysed it). While the analysis runs, and in a game
+  without key moves, the chart stands in the first tab. *Notes*: comment,
+  marks, variation tree, and two small Undo / Redo buttons for the edits.
+  The evaluation of the position on the board is one line at the foot, over
+  the step controls (hovering a live candidate previews its continuation on
+  the board and shows its win rate and score delta there). A key move of a
   KataGo-analysed game of your own has *Try again*: the board goes to the
   position before it and the panel shows one card with KataGo's verdict
   (no primary in it). Under the result of a game against the computer,
@@ -373,8 +383,8 @@ force; the table gives the light standard palette.
   you just played, *Back to the game* in "Review so far", *Continue* for
   an unfinished game looked at from the Library, *Play from here*
   otherwise (opening the setup sheet to pick opponent, colour, strength
-  and clock for the branch). A record opens on its final position and moves to the first
-  key moment when the analysis is there, unless the player has already
+  and clock for the branch). A record opens on its final position and moves to the
+  costliest key move when the analysis is there, unless the player has already
   moved. A classic opens on its famous move when it has one written for
   it; under its note, those moves are rows in the key-moment style (stone,
   title, move number and point on the right); the one on the board becomes
@@ -411,8 +421,10 @@ force; the table gives the light standard palette.
   position's estimate when live analysis is on, notes and the tree. One
   primary: *Save to Library* (then *Play from here*). A saved board is a
   row of the Library named "Free board"; it is not a game to continue.
-* **Today.** The app opens here. The board shows the game in progress, or
-  an empty one of the suggested size. Over the heading the date; the
+* **Today.** The app opens here. The board shows the game in progress;
+  else the costliest move of the last game that has not been tried since,
+  to play again (a stone on it is the try; problems like it come after);
+  else an empty one of the suggested size. Over the heading the date; the
   heading says what the board waits for ("Move 75. Your turn.", or the
   suggested game), one line of facts, the page's one primary and one quiet
   alternative. At the foot, level with the foot of the board: today's
@@ -583,7 +595,8 @@ force; the table gives the light standard palette.
   of at least eight lines, so stones keep a natural size and the corner
   keeps its surroundings.
 * **New game.** The recommended game is pre-selected and *Start* is the
-  only primary action; size cards labelled by what they are (19×19, the
+  only primary action; the three sizes in the face of the headings, the
+  chosen one underlined in ink, each with what it is (19×19, the
   standard board, about an hour; 13×13, about 25 minutes; 9×9, quick, about
   10 minutes); opponent, strength, colour and the clock on one row each;
   handicap, komi and rules under *More options*, whose closed row sums

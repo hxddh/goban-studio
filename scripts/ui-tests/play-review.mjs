@@ -146,7 +146,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     }));
     assert(/You lost/.test(out.result) && /Japanese rules/.test(out.result), `result line: ${out.result}`);
     assert(out.moments === 1, `${out.moments} key moments`);
-    assert(out.tabs.join() === "Analysis,Summary,Notes", `tabs ${out.tabs}`);
+    assert(out.tabs.join() === "Key moves,Whole game,Notes", `tabs ${out.tabs}`);
     assert(out.tryBtn === 1, "Try again on the key moment");
     assert(out.primaries.length === 1 && out.primaries[0] === "New game", `primary: ${out.primaries}`);
     assert(out.tools.includes("Export image") && out.tools.includes("Export SGF"), `tools: ${out.tools}`);
@@ -284,7 +284,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     }));
     assert(out.model.confidence === "low" && out.model.phases === null, "an estimate, without phases");
     assert(out.model.moments.every((m) => m.best === null && m.loss === null), "no better move, no loss");
-    assert(!out.tabs.includes("Summary"), `tabs ${out.tabs}`);
+    assert(out.tabs.includes("Whole game"), `the curve is a tab: ${out.tabs}`);
     assert((await page.locator(".phase-table, .try-again").count()) === 0, "a phase table or Try again");
     assert(!/Better|points lost|≈ \d/.test(out.text), `numbers from the estimate: ${out.text}`);
     assert(/Offline estimate/.test(out.text), "the estimate says what it is");
@@ -367,7 +367,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     assert((await p2.evaluate(() => localStorage.getItem("goban9:batch.json"))) === null, "the finished pass leaves nothing to resume");
     const t0 = Date.now();
     await p2.click(".game-row >> nth=0");
-    await p2.waitForSelector(".review-layer .chart");
+    await p2.waitForSelector(".review-layer .key-moves, .review-layer .chart");
     const ms = Date.now() - t0;
     assert(await p2.evaluate(() => !window.__state.review.analyzing && window.__state.review.analyzed === 31), "opened with its stored analysis");
     // Two people: the review describes both sides; the estimate's moments keep their words.

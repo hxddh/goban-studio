@@ -122,7 +122,7 @@ await test("every key in the string table is used by the interface", () => {
     "explorer.row.", // play/library.jsx: the two explorer rows, whole | corner
     "library.kind.", // play/library.jsx: the history's filter chips
     "library.sort.", // play/library.jsx: the sort choices
-    "lossKind.", // insight.js loss kinds
+    "why.rule.", // moment-why.js: "why.rule." + rule
     "models.error.", // models-ctl.js modelErrorText
     "onboarding.anchor.", // onboarding.jsx RANK_ANCHORS: `onboarding.anchor.${id}` and its "Help" line
     "models.human.", // settings-sheet.jsx ModelRow: `models.${kind}.name` / `.desc`

@@ -80,7 +80,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
       await page.keyboard.press("Escape");
       await page.click("[data-tab=classics]");
       await page.click(".home-classics .collection-row >> nth=0");
-      await page.waitForSelector(".review-layer .chart");
+      await page.waitForSelector(".review-layer .classic-moments");
       const rtabs = await page.locator(".review-tabs button").count();
       for (let i = 0; i < rtabs; i++) {
         await page.click(`.review-tabs button >> nth=${i}`);

@@ -14,11 +14,12 @@ import { state, update } from "./store.js";
 import * as C from "./controller.js";
 import { Board, Button, GradeDots, Stone } from "./parts.jsx";
 import { Toolbar } from "./chrome.jsx";
-import { StageBoard, bareBoard } from "./stage.jsx";
+import { StageBoard, bareBoard, windowed } from "./stage.jsx";
 import { TopicPage } from "../practice/topic.jsx";
 import { PracticeHome, whyText } from "../practice/path.jsx";
 import { CatalogView } from "../practice/catalog.jsx";
 import { cleanFirst, comesBackIn } from "../practice/progress.js";
+import { WhyText } from "./review.jsx";
 import { CaptureView, LessonDone } from "./beginner.jsx";
 
 export function PracticeView() {
@@ -92,7 +93,10 @@ function MistakeView() {
     hoverColor: m.color,
     interactive: D.status !== "right" && D.status !== "revealed",
   };
-  useEnterToContinue(D.status === "right" || D.status === "revealed", C.nextAfterMistake);
+  const done = D.status === "right" || D.status === "revealed";
+  // On its own (Today's move from the last game), problems like it come next; today's session has its own order.
+  const similar = !daily && C.mistakeHasProblems(m);
+  useEnterToContinue(done, similar ? C.practiseMistake : C.nextAfterMistake);
   const msg =
     D.status === "right" ? t("mistakes.right") : D.status === "same" ? t("mistakes.same") : D.status === "wrong" ? t("mistakes.wrong") : D.status === "revealed" ? t("mistakes.revealed") : t("mistakes.prompt", [formatLoss(m.loss)]);
   return (
@@ -111,9 +115,15 @@ function MistakeView() {
           <p class="muted">{[t("mistakes.item", [m.index, m.size]), m.theme ? C.themeName(m.theme) : ""].filter(Boolean).join(" · ")}</p>
         </div>
         <p class={`feedback ${D.status === "right" ? "good" : D.status === "wrong" || D.status === "same" ? "bad" : "info"}`}>{msg}</p>
+        {done && <WhyText stake={m.why} rule={m.rule} />}
         <div class="actions wrap">
-          {(D.status === "right" || D.status === "revealed") && (
-            <Button kind="primary" onClick={C.nextAfterMistake}>
+          {done && similar && (
+            <Button kind="primary" onClick={C.practiseMistake}>
+              {t("mistakes.similar")}
+            </Button>
+          )}
+          {done && (
+            <Button kind={similar ? "ghost" : "primary"} onClick={C.nextAfterMistake}>
               {t("common.continue")}
             </Button>
           )}
@@ -156,8 +166,7 @@ function puzzleModel(P, extra = {}) {
     deadStones: [],
     variation,
     moveNumbers: null,
-    showCoords: false,
-    view: pz.view,
+    ...windowed(pz.view),
     hoverColor: P.st.toMove,
     ghost: P.ghost ? { ...P.ghost, color: P.st.toMove } : null,
     interactive: P.status === "open" && !P.busy && !P.answer,
@@ -387,8 +396,7 @@ function LessonStep({ L }) {
       deadStones: [],
       variation: null,
       moveNumbers: null,
-      showCoords: false,
-      view: cur.pz.view,
+      ...windowed(cur.pz.view),
       hoverColor: cur.kind === "place" && cur.result !== "right" ? cur.toMove : null,
       interactive: cur.kind === "place" && cur.result !== "right",
     };

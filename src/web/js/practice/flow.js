@@ -19,6 +19,8 @@ export const flow = {
   continuePath: nothing,
   /** A placement problem was answered at first sight: (id, solved). */
   placementAnswer: nothing,
+  /** A move on the board of a mistake drill: (x, y). */
+  mistakePlay: nothing,
   /** Go on with the placement quiz. */
   continuePlacement: nothing,
 };

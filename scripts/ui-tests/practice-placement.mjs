@@ -56,7 +56,9 @@ export default async function ({ check, assert, fresh, onboard, audit }) {
       assert(sub.includes(`${i} of ${i > 10 ? 12 : 10}`), `where it is: ${sub}`);
       // The quiz asks for the answer, so it does not show the problem's name: only its goal.
       const shown = await page.evaluate(() => ({ name: window.__state.practice.problem.def.title.en, bar: document.querySelector(".toolbar").innerText, h1: document.querySelector(".panel h1").innerText.trim() }));
-      assert(!shown.bar.includes(shown.name) && shown.h1.includes("to play") && shown.h1 !== shown.name, `a quiz problem named: ${JSON.stringify(shown)}`);
+      // (The quiz is called "Placement", and so are a few problems: its own caption does not count.)
+      const bar = shown.bar.replace(/Placement · \d+ of \d+/, "");
+      assert(!bar.includes(shown.name) && shown.h1.includes("to play") && shown.h1 !== shown.name, `a quiz problem named: ${JSON.stringify(shown)}`);
       // Show the answer (a miss), then Continue.
       await page.click('.panel .actions .btn:has-text("Show answer")');
       await page.click(".panel .actions .btn.primary");

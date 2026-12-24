@@ -68,8 +68,10 @@ export default async function ({ test, assert, root }) {
   const pending = new Map();
   let delay = 15;
   // Black's 11th and 21st moves of a 19×19 game each lose 6 points (so a
-  // finished game has two key mistakes); KataGo's best move is always A1
-  // (empty), and the second candidate B1 is 1 point worse.
+  // finished game has two key mistakes); KataGo's best move is A1
+  // (empty), on 19×19 another empty point, T1, from move 12 on (the same
+  // point missed twice would be one key mistake), and the second candidate
+  // B1 is 1 point worse.
   const info = (size, visits, moves = "") => {
     const n = size * size;
     const k = moves.trim() ? moves.trim().split(/\s+/).length / 2 : 0;
@@ -79,7 +81,8 @@ export default async function ({ test, assert, root }) {
     const b1 = k % 2 === 0 ? lead - 1 : lead + 1;
     const wr1 = 1 / (1 + Math.exp(-b1 / 8));
     const own = "ownership " + Array(n).fill("0").join(" ");
-    return `info move A1 visits ${visits} winrate ${wr} scoreLead ${lead} order 0 pv A1 info move B1 visits ${Math.max(1, visits >> 2)} winrate ${wr1} scoreLead ${b1} order 1 pv B1 ${own}`;
+    const top = size === 19 && k >= 12 ? "T1" : "A1";
+    return `info move ${top} visits ${visits} winrate ${wr} scoreLead ${lead} order 0 pv ${top} info move B1 visits ${Math.max(1, visits >> 2)} winrate ${wr1} scoreLead ${b1} order 1 pv B1 ${own}`;
   };
   globalThis.zero = {
     on: () => () => {},
@@ -178,8 +181,9 @@ export default async function ({ test, assert, root }) {
       const trend = state.profile.games.find((x) => x.id === g.recordId);
       assert.ok(trend.phases && trend.confidence === "high");
       assert.deepEqual(state.profile.mistakes.filter((m) => m.gameId === g.recordId).map((m) => m.index).sort((a, b) => a - b), [11, 21]);
-      // The review jumped to its first key moment once the analysis was there.
-      assert.equal(r.game.current.id, r.game.mainLine()[11].id);
+      // Once the analysis was there the review went to the costliest key move: the position before it, with the better line on it.
+      assert.equal(r.focus, 11);
+      assert.equal(r.game.current.id, r.game.mainLine()[10].id);
       // Esc leaves it for Play's home; Back returns to it.
       C.closeReview();
       assert.equal(state.review, null);
@@ -325,7 +329,9 @@ export default async function ({ test, assert, root }) {
       assert.equal(r.model.confidence, "high");
       assert.deepEqual(r.model.moments, Lib.getGame(g.recordId).report.moments);
       assert.ok(C.canTry(r.model.moments[0].index), "and its moments can be tried again");
-      assert.equal(r.game.current.id, r.game.mainLine()[r.model.moments[0].index].id, "open on the first key moment");
+      const top = r.model.moments.reduce((a, m) => (m.loss > a.loss ? m : a));
+      assert.equal(r.focus, top.index, "open on the move that cost the most");
+      assert.equal(r.variation.index, top.index, "with its line on the board");
       C.dropReview();
       await idle();
     });
