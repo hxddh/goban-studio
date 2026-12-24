@@ -29,7 +29,7 @@ The four kinds are kept level: at most 90 of one, at most nine from a game.
 ### For beginners (v23)
 
 The first 304 were mistakes of 12 kyu and better, so none was easy. Another
-83 come from games at 20, 18 and 15 kyu, by the same rules and two more: the
+80 come from games at 20, 18 and 15 kyu, by the same rules and two more: the
 network imitating 15 kyu finds the answer at least half the time, and the
 answer leads by **five points** or more for both networks. At most 40 are of
 one kind. Most are nearby points or answers to the last move: that is what
@@ -67,3 +67,8 @@ imitates people, not from people.
 Twenty questions picked at random were searched again by the stronger
 network with four times the visits (160 after every point). All twenty kept
 their answer, and no difference moved by more than two points.
+
+In v23 every new question got this second look, 83 of them. The best point
+stayed the best in all. In three its lead fell below five points, so they
+were left out, which leaves 80. In five of those kept a difference moved by
+more than four points; the page shows the first figures.
