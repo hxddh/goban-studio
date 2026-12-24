@@ -24,8 +24,7 @@
  * "classics" (records and notes).
  */
 import { COURSE } from "./content/course.js";
-import { PROBLEMS, THEMES, SHAPES } from "./content/problems.js";
-import GRADES from "./content/problem-grades.json";
+import { GRADES, PROBLEMS, THEMES, SHAPES } from "./content/bank.js";
 import { CLASSICS } from "./content/classics.js";
 import { LAZY } from "./content/lazy.js";
 import { PARTS, mergePart } from "./content-split.js";

@@ -10,7 +10,7 @@ import { maybeComputerMove, ponder } from "./game-turn.js";
 import { closeReview, dropReview } from "./review-session.js";
 import { reviewGoto } from "./review-nav.js";
 import { practiceHome, openCatalog, openLesson, openProblem, openShape, openTopic } from "./practice-ctl.js";
-import { openMistakeDrill } from "./mistake-ctl.js";
+import { openMistakeDrill, openMistakes } from "./mistake-ctl.js";
 import { closeExplorer } from "./explorer-ctl.js";
 import { itemKey, todaysSession } from "../practice/session.js";
 import { resumeCapture } from "./capture-ctl.js";
@@ -82,6 +82,9 @@ export function goSpace(space) {
     return playShowsBoard() && !playReviewingNow() ? playBoard() : playHome();
   }
   remember();
+  // A drill of Today's that is done is not where Practice goes on.
+  const drill = state.practice.view === "mistake" && !state.practice.daily ? state.practice.mistake : null;
+  if (space === "practice" && (drill?.status === "right" || drill?.status === "revealed")) state.practice = { ...state.practice, view: "home", mistake: null };
   // A record or classic is read in the Library; leaving the Library
   // closes it (its edits are kept), so no other space carries it along.
   if (state.review?.meta.space === "library") dropReview();
@@ -127,7 +130,8 @@ export function restore(loc) {
     };
     if (p.view === "lesson" && p.lessonId) openLesson(p.lessonId, p.lessonIndex, within("lesson", p.lessonId));
     else if (p.view === "problem" && p.problemId) openProblem(p.problemId, within("problem", p.problemId));
-    else if (p.view === "mistake" && p.mistakeId) openMistakeDrill(p.mistakeId, within("mistake", p.mistakeId));
+    else if (p.view === "mistake" && p.mistakeId) openMistakeDrill(p.mistakeId, within("mistake", p.mistakeId) || { from: p.mistakeFrom });
+    else if (p.view === "mistakes") openMistakes();
     else if (p.view === "capture") resumeCapture({ from: p.captureFrom });
     else if (p.view === "catalog") openCatalog();
     else if (p.view === "topic" && p.shape) openShape(p.shape);

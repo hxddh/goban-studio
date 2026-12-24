@@ -179,6 +179,18 @@ export const REVIEW = {
   "mistakes.right": m("对了，这一手好得多。", "Yes — that's much better.", "맞습니다. 훨씬 좋습니다.", "正解です。ずっと良い手です。"),
   "mistakes.same": m("这就是实战下的那一手。再想想。", "That's the move you played. Think again.", "실전에서 둔 수입니다. 다시 생각해 보세요.", "それは実戦の手です。もう一度。"),
   "mistakes.wrong": m("这一手不在 KataGo 认可的几手里。再试一次。", "Not one of the moves KataGo approves. Try again.", "KataGo가 인정한 수가 아닙니다. 다시 해 보세요.", "KataGoが認める手ではありません。もう一度どうぞ。"),
+  "mistakes.wrongBy": m("这一手也少约 {0} 目。再试一次。", "This one is about {0} points less too. Try again.", "이 수도 약 {0}집 손해입니다. 다시 해 보세요.", "この手も約{0}目の損です。もう一度どうぞ。"),
+  "mistakes.inGame": m("实战", "In the game", "실전", "実戦"),
+  "mistakes.game": m("看这盘棋", "See the game", "이 대국 보기", "この対局を見る"),
+  "mistakes.next": m("下一处：第 {0} 手", "Next: move {0}", "다음: {0}수째", "次：{0}手目"),
+  "mistakes.all": m("全部 {0} 道", "All {0}", "전체 {0}개", "全{0}問"),
+  "mistakes.summary": m("共 {0} 道，{1} 道待复习。", "{0} in all, {1} due.", "모두 {0}개, 복습할 것 {1}개.", "全{0}問、復習待ち{1}問。"),
+  "mistakes.none": m("还没有。下完一盘并分析之后，损失最大的几手会放在这里。", "None yet. After a game is analysed, its costliest moves are kept here.", "아직 없습니다. 대국을 분석하면 가장 손해가 큰 수들이 여기에 모입니다.", "まだありません。対局を解析すると、損の大きかった手がここに集まります。"),
+  "mistakes.gameGone": m("棋谱已不在", "The game is no longer here", "기보가 없음", "棋譜はもうありません"),
+  "mistakes.noGame": m("这盘棋已经不在棋谱里了。", "That game is no longer in the Library.", "그 대국은 이제 기보에 없습니다.", "その対局はもう棋譜にありません。"),
+  "mistakes.remove": m("移除第 {0} 手这道题", "Remove move {0}", "{0}수째 문제 빼기", "{0}手目の課題を外す"),
+  "mistakes.removed": m("已移除第 {0} 手这道题", "Move {0} removed", "{0}수째 문제를 뺐습니다", "{0}手目の課題を外しました"),
+  "mistakes.start": m("开始复习", "Start reviewing", "복습 시작", "復習を始める"),
   "mistakes.revealed": m("绿色圆圈是 KataGo 认可的下法，红叉是实战。", "Green circles are what KataGo approves; the red cross is the game move.", "초록 원은 KataGo가 인정한 수, 빨간 X는 실전 수입니다.", "緑の丸はKataGoが認める手、赤い×は実戦の手です。"),
 
   // Trying a key moment again, on the board, judged by KataGo.

@@ -40,13 +40,13 @@ const lazyData = {
  * first use. Tests import the modules whole.
  */
 const Split = await import("../src/web/js/content-split.js");
-const Problems = await import("../src/web/js/content/problems.js");
+const Bank = await import("../src/web/js/content/bank.js");
 const split = Split.splitContent({
   course: (await import("../src/web/js/content/course.js")).COURSE,
-  problems: Problems.PROBLEMS,
-  themes: Problems.THEMES,
-  shapes: Problems.SHAPES,
-  grades: JSON.parse(fs.readFileSync(path.join(root, "src/web/js/content/problem-grades.json"), "utf8")),
+  problems: Bank.PROBLEMS,
+  themes: Bank.THEMES,
+  shapes: Bank.SHAPES,
+  grades: Bank.GRADES,
   classics: (await import("../src/web/js/content/classics.js")).CLASSICS,
 });
 fs.rmSync(LAZY_DIR, { recursive: true, force: true });

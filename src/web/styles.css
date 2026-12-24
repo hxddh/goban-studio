@@ -921,6 +921,22 @@ button.progress-row:hover { background: var(--fill); }
 .topic-row, .mistake-row { min-height: 48px; }
 .topic-row strong, .mistake-row strong { font: var(--t-label); }
 .mistakes-list { margin-bottom: var(--s-2); }
+.mistakes-all { margin-bottom: var(--s-2); }
+/* The drills game by game (practice/mistakes.jsx). */
+.mistake-game .grade-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-4); }
+.mistake-game .grade-head .link { flex: none; }
+.mistake-item > .mistake-row { padding-right: 44px; }
+.mistake-drop { position: absolute; right: var(--s-2); top: 0; bottom: 0; margin: auto; }
+.mistake-item > .shown + .mistake-drop { color: var(--on-primary); background: none; }
+/* The points of a whole-board question, and what each is worth (practice/whole.jsx). */
+.whole-choice { min-height: 48px; }
+.whole-letter { flex: none; width: 1.25em; font: var(--t-head); color: var(--accent); text-align: center; }
+.whole-choices.done .whole-letter { color: var(--text-3); }
+.whole-choice .gr-text { flex-direction: row; align-items: baseline; gap: var(--s-2); }
+.whole-choice strong { font: var(--t-label); }
+.whole-choice .row-count { font-variant-numeric: tabular-nums; }
+.whole-choice.best :is(.whole-letter, strong, .row-count) { color: var(--good); }
+button.whole-choice.on { background: var(--fill); }
 .units { margin: var(--s-2) calc(var(--s-3) * -1) 0; }
 .unit { position: relative; }
 .unit::before { content: ""; position: absolute; left: var(--s-3); right: var(--s-3); top: 0; height: 1px; background: var(--line); }

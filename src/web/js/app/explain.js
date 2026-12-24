@@ -14,6 +14,7 @@ import { BLACK } from "../rules.js";
 import { attributeLoss, classifyMistake, lossSource } from "./insight.js";
 import { agreed, whyOf } from "./moment-why.js";
 import { narrate, simulate } from "./story.js";
+import { wholeTheme } from "../play/whole-board.js";
 
 /** Score lost by each main-line move, from the mover's point of view. */
 export function lossesOf(game, points) {
@@ -198,6 +199,8 @@ export function describeMistakes(game, points, color = null, n = 3, refined = nu
       const ex = explainMistake(m, a, b, { refined: refined?.[m.index] || null, line, size: game.size });
       // Looked at twice: a reason is given only when both looks find it.
       if (refined?.[m.index]?.before) ex.why = agreed(ex.why, explainMistake(m, points[m.index - 1], b, { line, size: game.size }).why, m.best, game.size);
+      // No tactic in it: its kind on the whole board, which is what there is to practise.
+      ex.theme ||= wholeTheme({ size: game.size, best: m.best, played: m.move, last: m.before.move });
       const bestLead = a?.moves?.[0]?.scoreLead;
       const accept = (a?.moves || [])
         .filter((c) => !c.pass && (c.visits || 0) > 0 && Number.isFinite(c.scoreLead) && m.move.color * (bestLead - c.scoreLead) <= 1.5)

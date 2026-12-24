@@ -137,6 +137,10 @@ export const PLAY = {
 
   "result.points": m("{0}胜 {1} 目", "{0} wins by {1}", "{0} {1}집 승", "{0}の{1}目勝ち"),
   "result.resign": m("{0}中盘胜", "{0} wins by resignation", "{0} 불계승", "{0}の中押し勝ち"),
+  "result.win": m("{0}胜", "{0} wins", "{0} 승", "{0}の勝ち"),
+  "result.forfeit": m("{0}胜（对方判负）", "{0} wins by forfeit", "{0} 승(상대 실격)", "{0}の勝ち（相手の反則・棄権）"),
+  "result.void": m("无胜负", "No result", "무승부 처리(무효)", "無勝負"),
+  "result.unknown": m("结果不详", "Result unknown", "결과 미상", "結果不明"),
   "result.time": m("{0}超时胜", "{0} wins on time", "{0} 시간승", "{0}の時間切れ勝ち"),
   "result.youWon": m("你赢了", "You won", "이겼습니다", "あなたの勝ち"),
   "result.youLost": m("这盘输了", "You lost this one", "이번 판은 졌습니다", "この対局は負けです"),

@@ -12,6 +12,8 @@ import { recordLesson, recordProblem } from "../model/record.js";
 import { t } from "../i18n.js";
 import * as Audio from "../audio.js";
 import { COURSE, GRADES, PROBLEMS, SHAPES, THEMES, withContent } from "../content.js";
+import { toPlay } from "../play/whole-board.js";
+import { isWhole, pickChoice, playChoice, showBest, wholeState, wholeVerdict } from "./whole-ctl.js";
 import { state, update, updateSlice, toast, announce } from "./store.js";
 import { changeProfile, isRestoring, playerEstimate, playerRankNow, remember, tx } from "./ctl-core.js";
 import { flow } from "../practice/flow.js";
@@ -307,7 +309,7 @@ export function openProblem(id, { daily = null, placement = false } = {}) {
  * written. The id stays, so the result is the same problem's.
  */
 export function shownDef(p, { placement = false } = {}) {
-  if (placement) return p;
+  if (placement || isWhole(p)) return p;
   return transformProblem(p, reviewTransform(p, state.profile.problems?.[p.id]?.tries || 0, state.profile.seed));
 }
 
@@ -316,15 +318,16 @@ function showProblem(id, daily, placement = false) {
   if (!written) return;
   if (!isRestoring() && !daily && !placement) remember();
   const p = shownDef(written, { placement });
-  const pz = S.createPuzzle(p);
-  pz.view = problemView(pz);
+  const tries = state.profile.problems?.[id]?.tries || 0;
+  const pz = isWhole(p) ? null : S.createPuzzle(p);
+  if (pz) pz.view = problemView(pz);
   // Tried before: this showing is a review (a miss says when it comes back).
-  const review = (state.profile.problems?.[id]?.tries || 0) > 0;
+  const review = tries > 0;
   update((s) => {
     s.space = "practice";
     // The placement quiz goes on only on its own problems (practice/placement.js).
     const keep = placement && s.practice.placement ? s.practice.placement : null;
-    s.practice = { ...s.practice, view: "problem", problem: { def: p, pz, ...problemState(pz), review }, mistake: null, daily: daily || null, placement: keep, topic: daily ? s.practice.topic : p.topic };
+    s.practice = { ...s.practice, view: "problem", problem: pz ? { def: p, pz, ...problemState(pz), review } : { def: p, ...wholeState(p, tries), review }, mistake: null, daily: daily || null, placement: keep, topic: daily ? s.practice.topic : p.topic };
   });
 }
 
@@ -357,12 +360,16 @@ function currentProblem() {
   return null;
 }
 
+/** That problem when it is played out on the board (a whole-board question has no puzzle to undo or start again). */
+const currentPuzzle = () => (currentProblem()?.pz ? currentProblem() : null);
+
 /** The learner clicks a point in practice. */
 export function practicePlay(x, y) {
   const v = state.practice.view;
   if (v === "mistake") return flow.mistakePlay(x, y);
   if (v === "lesson" && state.practice.lesson?.cur?.kind === "place") return placePlay(x, y);
   const P = currentProblem();
+  if (P?.whole) return playChoice(P, x, y, answerWhole);
   if (!P || P.busy || P.status !== "open" || P.answer) return;
   const pz = P.pz;
   // A "how many points" question is answered with the choices, not a move.
@@ -528,7 +535,7 @@ export function endgameArgs(P) {
  * learner can choose again; the attempt counts as missed.
  */
 export function answerValue(v) {
-  const P = currentProblem();
+  const P = currentPuzzle();
   if (!P || !P.pz.counting || P.pz.ask !== "value" || P.status === "won" || P.answer) return;
   P.chosen = v;
   if (v === P.pz.value) {
@@ -577,15 +584,23 @@ function recordAttempt(P, solved) {
   }
 }
 
+const answerWhole = (P, solved) => {
+  recordAttempt(P, solved);
+  announce(wholeVerdict(P));
+};
+
+/** A whole-board question answered with its choice `i`; once answered, that choice's line. */
+export const pickWhole = (i) => state.practice.problem?.whole && pickChoice(state.practice.problem, i, answerWhole);
+
 export function retryProblem() {
-  const P = currentProblem();
+  const P = currentPuzzle();
   if (!P) return;
   Object.assign(P, problemState(P.pz), { recorded: P.recorded, used: P.used });
   update();
 }
 
 export function undoProblemMove() {
-  const P = currentProblem();
+  const P = currentPuzzle();
   if (!P || P.busy || !P.history.length) return;
   let back = P.history.pop();
   while (P.history.length && back.toMove !== P.pz.userColor) back = P.history.pop();
@@ -598,7 +613,7 @@ export function undoProblemMove() {
 
 /** Esc or a click elsewhere: the shown stone of "Confirm moves in problems" goes away. Returns whether there was one. */
 export function clearProblemGhost() {
-  const P = currentProblem();
+  const P = currentPuzzle();
   if (!P?.ghost) return false;
   P.ghost = null;
   update();
@@ -606,7 +621,7 @@ export function clearProblemGhost() {
 }
 
 export function problemHint() {
-  const P = currentProblem();
+  const P = currentPuzzle();
   if (!P || P.status !== "open" || P.busy) return;
   P.ghost = null;
   P.used = true;
@@ -618,6 +633,7 @@ export function problemHint() {
 export function showAnswer() {
   const P = currentProblem();
   if (!P) return;
+  if (P.whole) return showBest(P, answerWhole);
   P.used = true;
   const line = P.pz.counting && P.pz.ask === "value" ? S.countLine(P.pz, BLACK) : S.solutionLine(P.pz);
   Object.assign(P, problemState(P.pz), { used: true, recorded: P.recorded });
@@ -672,6 +688,9 @@ function placePlay(x, y) {
   update();
 }
 
+/** A problem's goal as the page says it, whichever kind it is. */
+export const problemGoal = (P) => (P.whole ? t("goal.whole", [t(P.whole.color === BLACK ? "common.black" : "common.white")]) : goalText(P.pz));
+
 export function goalText(pz) {
   const color = t(pz.userColor === BLACK ? "common.black" : "common.white");
   if (pz.counting) return t(pz.ask === "value" ? "goal.endgameValue" : "goal.endgame", [color]);
@@ -687,12 +706,14 @@ export function defGoalText(def) {
   const user = defToMove(def);
   if (user == null) return "";
   const color = t(user === BLACK ? "common.black" : "common.white");
+  if (isWhole(def)) return t("goal.whole", [color]);
   if (def.goal === "endgame") return t(def.ask === "value" ? "goal.endgameValue" : "goal.endgame", [color]);
   return t("goal." + def.goal, [color]);
 }
 
 /** The colour that plays first in a problem, from its definition (1 black, -1 white); null before its body is here. */
 export function defToMove(def) {
+  if (isWhole(def)) return def.moves ? toPlay(def) : null;
   if (!def?.goal || !Array.isArray(def.diagram)) return null;
   if (def.goal === "endgame") return BLACK;
   const keyBlack = def.diagram.some((row) => row.includes("x"));

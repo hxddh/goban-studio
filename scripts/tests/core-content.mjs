@@ -36,9 +36,9 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
 export default async function ({ test, assert, root }) {
   const Split = await import("../../src/web/js/content-split.js");
   const { COURSE } = await import("../../src/web/js/content/course.js");
-  const Problems = await import("../../src/web/js/content/problems.js");
+  const Problems = await import("../../src/web/js/content/bank.js");
   const { CLASSICS } = await import("../../src/web/js/content/classics.js");
-  const GRADES = JSON.parse(fs.readFileSync(path.join(root, "src/web/js/content/problem-grades.json"), "utf8"));
+  const { GRADES } = Problems;
   const all = { course: COURSE, problems: Problems.PROBLEMS, themes: Problems.THEMES, shapes: Problems.SHAPES, grades: GRADES, classics: CLASSICS };
   const split = () => Split.splitContent(plain(all));
 
@@ -64,7 +64,7 @@ export default async function ({ test, assert, root }) {
     for (const g of Object.values(index.grades)) assert.deepEqual(Object.keys(g), ["grade"]);
     // Bodies carry what was left out: a lesson's steps, a problem's diagram, a classic's record.
     assert.ok(Object.values(bodies.course).every((steps) => Array.isArray(steps) && steps.length > 0));
-    assert.ok(Object.values(bodies.problems).every((b) => Array.isArray(b.diagram) && b.title && b.hint));
+    assert.ok(Object.values(bodies.problems).every((b) => (Array.isArray(b.diagram) && b.title && b.hint) || (b.moves && b.choices && b.goal === "whole")));
     assert.ok(Object.values(bodies.classics).every((b) => typeof b.sgf === "string" && b.note));
     const size = (v) => Buffer.byteLength(JSON.stringify(v));
     const whole = size(all);

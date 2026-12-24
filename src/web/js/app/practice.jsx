@@ -9,6 +9,8 @@
  */
 import { useEffect } from "preact/hooks";
 import * as S from "../solver.js";
+import * as Games from "../data/games.js";
+import { coordLabel } from "../rules.js";
 import { t, tn } from "../i18n.js";
 import { state, update } from "./store.js";
 import * as C from "./controller.js";
@@ -21,6 +23,8 @@ import { CatalogView } from "../practice/catalog.jsx";
 import { cleanFirst, comesBackIn } from "../practice/progress.js";
 import { WhyText } from "./review.jsx";
 import { CaptureView, LessonDone } from "./beginner.jsx";
+import { WholeChoices, wholeModel } from "../practice/whole.jsx";
+import { MistakesPage } from "../practice/mistakes.jsx";
 
 export function PracticeView() {
   const v = state.practice.view;
@@ -28,6 +32,7 @@ export function PracticeView() {
   if (v === "problem") return <ProblemView />;
   if (v === "topic") return <TopicPage />;
   if (v === "mistake") return <MistakeView />;
+  if (v === "mistakes") return <MistakesPage />;
   if (v === "dailyDone") return <SessionDone />;
   if (v === "capture") return <CaptureView />;
   if (v === "catalog") return <CatalogView />;
@@ -82,23 +87,25 @@ function MistakeView() {
   if (D.status === "revealed" || D.status === "right") for (const a of m.accept || [m.best]) marks.push({ ...a, type: "circle", tone: "good" });
   if (D.status === "revealed") marks.push({ ...m.played, type: "cross", tone: "bad" });
   const board = node.board.signMap.map((r) => r.slice());
-  if (D.status === "right" && D.last) board[D.last.y][D.last.x] = m.color;
+  if ((D.status === "right" || D.status === "judging") && D.last) board[D.last.y][D.last.x] = m.color;
   const model = {
     size: game.size,
     board,
-    lastMove: D.status === "right" ? D.last : node.move,
+    lastMove: D.status === "right" || D.status === "judging" ? D.last : node.move,
     marks,
     showCoords: state.settings.coords, coordsAround: state.settings.coordsAround, tall: state.settings.tallBoard,
     view: null,
     hoverColor: m.color,
-    interactive: D.status !== "right" && D.status !== "revealed",
+    interactive: D.status !== "right" && D.status !== "revealed" && D.status !== "judging",
   };
   const done = D.status === "right" || D.status === "revealed";
   // On its own (Today's move from the last game), problems like it come next; today's session has its own order.
   const similar = !daily && C.mistakeHasProblems(m);
   useEnterToContinue(done, similar ? C.practiseMistake : C.nextAfterMistake);
+  const more = !daily && C.moreOfLastGame();
+  const cost = D.status === "wrong" ? D.tried.find((p) => p.x === D.last.x && p.y === D.last.y)?.loss : null;
   const msg =
-    D.status === "right" ? t("mistakes.right") : D.status === "same" ? t("mistakes.same") : D.status === "wrong" ? t("mistakes.wrong") : D.status === "revealed" ? t("mistakes.revealed") : t("mistakes.prompt", [formatLoss(m.loss)]);
+    D.status === "judging" ? t("try.judging") : D.status === "right" ? t("mistakes.right") : D.status === "same" ? t("mistakes.same") : D.status === "wrong" ? (cost != null ? t("mistakes.wrongBy", [formatLoss(cost)]) : t("mistakes.wrong")) : D.status === "revealed" ? t("mistakes.revealed") : t("mistakes.prompt", [formatLoss(m.loss)]);
   return (
     <>
     <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} sub={sessionSub() || t("mistakes.title")} />
@@ -116,6 +123,7 @@ function MistakeView() {
         </div>
         <p class={`feedback ${D.status === "right" ? "good" : D.status === "wrong" || D.status === "same" ? "bad" : "info"}`}>{msg}</p>
         {done && <WhyText stake={m.why} rule={m.rule} />}
+        {done && <Worth D={D} />}
         <div class="actions wrap">
           {done && similar && (
             <Button kind="primary" onClick={C.practiseMistake}>
@@ -124,7 +132,7 @@ function MistakeView() {
           )}
           {done && (
             <Button kind={similar ? "ghost" : "primary"} onClick={C.nextAfterMistake}>
-              {t("common.continue")}
+              {more ? t("mistakes.next", [more.index]) : t("common.continue")}
             </Button>
           )}
           {D.status !== "right" && D.status !== "revealed" && (
@@ -132,10 +140,39 @@ function MistakeView() {
               {t("practice.showAnswer")}
             </Button>
           )}
+          {done && Games.getGame(m.gameId) && (
+            <Button kind="ghost" onClick={() => C.openMistakeGame(m.id)}>
+              {t("mistakes.game")}
+            </Button>
+          )}
         </div>
       </aside>
     </div>
     </>
+  );
+}
+
+/** After a drill: the better move, the move of the game and what was tried, each with what it costs. */
+function Worth({ D }) {
+  const { m } = D;
+  const at = (p) => coordLabel(p.x, p.y, m.size || D.game.size);
+  const rows = [
+    { p: m.best, note: "", worth: t("whole.best"), best: true },
+    ...D.tried.map((p) => ({ p, note: t("whole.yours"), worth: p.loss > 0 ? t("whole.behind", [formatLoss(p.loss)]) : t("whole.asGood"), best: false })),
+    { p: m.played, note: t("mistakes.inGame"), worth: t("whole.behind", [formatLoss(m.loss)]), best: false },
+  ];
+  return (
+    <ul class="group whole-choices done" aria-label={t("whole.choices")}>
+      {rows.map((r) => (
+        <li class={`group-row whole-choice ${r.best ? "best" : ""}`}>
+          <span class="gr-text">
+            <strong>{at(r.p)}</strong>
+            {r.note && <span>{r.note}</span>}
+          </span>
+          <span class="row-count">{r.worth}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -209,9 +246,9 @@ function ValueChoices({ P }) {
 }
 
 function ProblemControls({ P, onNext = null, nextLabel = null }) {
-  const value = P.pz.counting && P.pz.ask === "value";
-  if (value) {
-    const done = P.status === "won" || !!P.answer;
+  const value = !P.whole && P.pz.counting && P.pz.ask === "value";
+  if (value || P.whole) {
+    const done = P.status === "won" || P.status === "answer";
     return (
       <div class="actions wrap">
         {done && onNext && (
@@ -219,7 +256,7 @@ function ProblemControls({ P, onNext = null, nextLabel = null }) {
             {nextLabel}
           </Button>
         )}
-        {!done && (
+        {!done && value && (
           <Button kind="ghost" onClick={C.problemHint}>
             {t("common.hint")}
           </Button>
@@ -309,6 +346,19 @@ function ProblemResult({ P, placing }) {
   );
 }
 
+/** A whole-board question's choices, what the answer says and, where the board carries one, the reason. */
+function WholeAnswer({ P }) {
+  const done = P.status !== "open";
+  return (
+    <>
+      <WholeChoices P={P} />
+      {done && <p class={`feedback ${P.status === "won" ? "good" : P.picked == null ? "info" : "bad"}`}>{C.wholeVerdict(P)}</p>}
+      {done && P.def.why && <WhyText stake={P.def.why} goal={P.def.aim} rule={P.def.rule} />}
+      {done && <p class="fine">{t("whole.how")}</p>}
+    </>
+  );
+}
+
 function ProblemView() {
   const pr = state.practice;
   const P = pr.problem;
@@ -318,9 +368,10 @@ function ProblemView() {
   const list = state.practice.theme ? C.problemsOfTheme(state.practice.theme) : C.problemsOfTopic(def.topic);
   const n = list.findIndex((x) => x.id === def.id) + 1;
   const grade = C.gradeOf(def.id);
-  const named = C.problemNamed(P);
-  const done = P.status === "won" || !!P.answer;
+  const done = P.status === "won" || P.status === "answer" || !!P.answer;
+  const named = P.whole ? done : C.problemNamed(P);
   useEnterToContinue(done, C.nextProblem);
+  const whole = !!P.whole;
   const crumbs = [{ label: t("nav.practice"), onClick: C.practiceHome }];
   if (!daily) crumbs.push({ label: t("topic." + def.topic), onClick: () => C.openTopic(def.topic) });
   return (
@@ -328,19 +379,20 @@ function ProblemView() {
     <Toolbar crumbs={crumbs} sub={placing ? t("placement.of", [placing.n, placing.total]) : daily ? sessionSub() : t("practice.ofN", [n, list.length])} />
     <div class="workspace">
       <section class="stage" aria-label={t("practice.problem")}>
-        <Board model={puzzleModel(P)} onPlay={C.practicePlay} />
+        <Board model={whole ? wholeModel(P) : puzzleModel(P)} onPlay={C.practicePlay} />
       </section>
       <aside class="panel">
         <div class="panel-title">
           {pr.daily && <SessionWhy />}
           <h1 class="goal">
-            <Stone color={P.pz.userColor} size={18} /> {C.goalText(P.pz)}
+            <Stone color={whole ? P.whole.color : P.pz.userColor} size={18} /> {C.problemGoal(P)}
           </h1>
         </div>
+        {whole && <WholeAnswer P={P} />}
         {P.hintAt || P.used ? <p class="note">{C.tx(def.hint)}</p> : null}
         {P.review && def.shown && <p class="fine">{t("practice.turned") /* a review only: a first showing may be recoloured too */}</p>}
-        {P.pz.counting && P.pz.ask === "value" && <ValueChoices P={P} />}
-        <ProblemFeedback P={P} />
+        {P.pz?.counting && P.pz.ask === "value" && <ValueChoices P={P} />}
+        {!whole && <ProblemFeedback P={P} />}
         <ProblemResult P={P} placing={!!placing} />
         {P.ghost && <p class="fine">{t("play.confirmHint")}</p>}
         <ProblemControls P={P} onNext={C.nextProblem} nextLabel={daily ? t("common.continue") : t("practice.nextProblem")} />

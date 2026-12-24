@@ -27,7 +27,7 @@ const sources = () => {
 };
 
 /** Every kind of sheet this file opens (kept equal to sheets.jsx by the first check). */
-const SHEETS_TESTED = ["confirm", "importReport", "level", "newGame", "onboarding", "rename", "settings", "sgfGames", "shortcuts"];
+const SHEETS_TESTED = ["confirm", "humanAsk", "importReport", "level", "newGame", "onboarding", "rename", "settings", "sgfGames", "shortcuts"];
 /**
  * Every pane of Settings, in order (kept equal to settings-sheet.jsx SETTINGS_PANES
  * by the first check), with what each must hold: selector → how many.

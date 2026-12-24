@@ -11,7 +11,7 @@
  *
  * Pure (no engine, no DOM, no app state), tested in Node.
  *
- * Model (v: 2):
+ * Model (v: 3, whole-board kinds among the themes):
  *   { v, lineKey, at, size, rules, komi, handicap, moves, result,
  *     humanColor: 1 | -1 | null, won: true | false | null,
  *     confidence: "high" | "low" | "none", source,
@@ -34,7 +34,7 @@ import { describeMistakes } from "../app/explain.js";
 import { MISTAKE, summarizeGame } from "../app/summary.js";
 
 export { MISTAKE };
-export const REVIEW_VERSION = 2;
+export const REVIEW_VERSION = 3;
 /** At most this many key moments, and this many of them to try again. */
 const MOMENTS = 3;
 export const MAX_TRIES = 3;

@@ -11,8 +11,8 @@ await test("shell bundle: the built script is minified and well under its old si
   const file = path.join(root, "src/web/js/bundle.js");
   const text = fs.readFileSync(file, "utf8");
   const kb = fs.statSync(file).size / 1024;
-  // 887 KB with four languages of strings in it; about 690 KB with English only. Most of what is left is code and the content index.
-  assert.ok(kb < 760, `bundle.js is ${kb.toFixed(0)} KB`);
+  // 887 KB with four languages of strings in it; about 810 KB with English only and the names of about 300 whole-board questions. Most of it is code and the content index.
+  assert.ok(kb < 830, `bundle.js is ${kb.toFixed(0)} KB`);
   const lines = text.split("\n").length;
   assert.ok(lines < 2000, `minified: ${lines} lines`);
   assert.ok(!text.includes("sourceMappingURL"), "no source map in a normal build");

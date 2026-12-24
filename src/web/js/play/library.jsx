@@ -114,7 +114,7 @@ function fmtDate(value) {
 }
 
 /** When a game was last played: "Today", "Yesterday", "3 days ago" within the week, then the date. */
-function whenText(at, now = Date.now()) {
+export function whenText(at, now = Date.now()) {
   const days = relativeDay(at, now);
   if (days === 0) return t("library.today");
   if (days === 1) return t("library.yesterday");

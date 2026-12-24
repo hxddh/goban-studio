@@ -197,6 +197,38 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     await page.close();
   });
 
+  await check("shell settings: before the first game the human-style model is asked about once, and the game starts while it downloads", async () => {
+    const page = await fresh("en-US", { width: 1200, height: 800 });
+    await page.addInitScript(fakeHost, { "settings.json": JSON.stringify({ v: 13, lang: "en", onboarded: true, experience: "player", playerRank: 12, opponentRank: 12 }) });
+    await page.addInitScript(() => {
+      window.__downloads = [];
+      const one = (bytes) => ({ status: bytes ? "downloading" : "absent", bytes, total: 99_066_230, name: "h" });
+      const invoke = window.zero.invoke;
+      const now = () => ({ available: true, human: one(window.__downloads.length ? 9_906_623 : 0), strong: { status: "absent", bytes: 0, total: 97_898_094, name: "s" } });
+      window.zero.invoke = async (command, p) => {
+        if (command === "studio.modelStatus") return now();
+        if (command === "studio.modelDownload") {
+          window.__downloads.push(p.kind);
+          return { ok: true, models: now() };
+        }
+        return invoke(command, p);
+      };
+    });
+    await page.goto(origin + "/");
+    await page.waitForSelector(".today");
+    await page.keyboard.press("Control+n");
+    await page.waitForSelector(".sheet .human-hint");
+    await page.locator(".sheet .btn.primary").click();
+    await page.waitForFunction(() => window.__state.sheet?.kind === "humanAsk");
+    const said = await page.innerText(".sheet");
+    assert(/99 MB/.test(said) && !(await page.evaluate(() => window.__downloads.length)), `asked, with the size, before anything is fetched: ${said}`);
+    if (process.env.UI_SHOTS) await page.screenshot({ path: process.env.UI_SHOTS + "/ask.png" });
+    await page.locator(".sheet .btn.primary").click();
+    await page.waitForFunction(() => window.__downloads[0] === "human" && !window.__state.sheet && window.__state.game?.opponent === "ai");
+    assert(page.errors.length === 0, page.errors.join("; "));
+    await page.close();
+  });
+
   await check("shell settings: About diagnostics names the KataGo build in plain words and why it fell back; Measure speed times each network in the background; Stop stops it", async () => {
     const page = await fresh("en-US", { width: 1200, height: 800 });
     await page.addInitScript(fakeHost, { "settings.json": JSON.stringify({ v: 13, lang: "en", onboarded: true, experience: "player", playerRank: 12 }) });

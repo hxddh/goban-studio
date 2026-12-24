@@ -4,7 +4,7 @@
  * without importing the play controller).
  */
 import * as Games from "../data/games.js";
-import { addMistake, recordGame } from "../model/record.js";
+import { keepDrills, recordGame } from "../model/record.js";
 import { themeLosses } from "../model/focus.js";
 import { changeProfile } from "./ctl-core.js";
 import { describeMistakes } from "./explain.js";
@@ -17,13 +17,15 @@ import { recordAnalysis, summarizeGame, themeCounts } from "./summary.js";
  * each cost, model/player.js recordGame), and the two costliest mistakes
  * as drills (ids `${gameId}-${index}`). The analysis does it when it is
  * stored (play/analysis.js storeAnalysis), in the review or in the
- * background. Once per game: its file is marked `learned`. Returns false
- * when it was already done.
+ * background, once the closer looks are done (`refined`); its file is then
+ * marked `learned`. Analysed again (an older version had only the first
+ * look), its record and the drills nobody has tried yet follow, and nothing
+ * is counted twice. Returns false when the game had taught before.
  */
-export function learnFromGame({ game, points, humanColor, recordId = null, trendId = recordId, mistakes = null }) {
+export function learnFromGame({ game, points, humanColor, recordId = null, trendId = recordId, mistakes = null, refined = null }) {
   const lib = recordId ? Games.getGame(recordId) : null;
-  if (lib?.learned) return false;
-  mistakes = mistakes || describeMistakes(game, points, humanColor);
+  const before = !!lib?.learned;
+  mistakes = mistakes || describeMistakes(game, points, humanColor, 3, refined);
   const now = Date.now();
   changeProfile((profile) => {
     let p = profile;
@@ -31,35 +33,33 @@ export function learnFromGame({ game, points, humanColor, recordId = null, trend
     // up to ten explained mistakes, and what each theme cost (the focus).
     if (trendId && p.games.some((r) => r.id === String(trendId))) {
       const summary = summarizeGame({ game, points, meta: { humanColor }, keyMoves: mistakes.top });
-      const ten = describeMistakes(game, points, humanColor, 10, null, { every: true }).top;
+      const ten = describeMistakes(game, points, humanColor, 10, refined, { every: true }).top;
       const themes = themeCounts(ten, humanColor);
       p = recordGame(p, { id: String(trendId), ...recordAnalysis(summary, humanColor, themes), themeLoss: themeLosses(ten, humanColor) });
     }
     // The two costliest mistakes become drills.
     const gameId = recordId || String(now);
     const sgf = game.toSGF();
-    for (const m of [...mistakes.top].sort((a, b) => b.loss - a.loss).slice(0, 2)) {
-      if (m.loss < 4 || !m.best || m.best.pass) continue;
-      p = addMistake(
-        p,
-        {
-          gameId,
-          index: m.index,
-          sgf,
-          color: m.move.color,
-          played: { x: m.move.x, y: m.move.y },
-          best: { x: m.best.x, y: m.best.y },
-          accept: m.accept,
-          loss: m.loss,
-          theme: m.theme,
-          ...lessonOf(m),
-          size: game.size,
-        },
-        now,
-      );
-    }
+    const drills = [...mistakes.top]
+      .sort((a, b) => b.loss - a.loss)
+      .slice(0, 2)
+      .filter((m) => m.loss >= 4 && m.best && !m.best.pass)
+      .map((m) => ({
+        gameId,
+        index: m.index,
+        sgf,
+        color: m.move.color,
+        played: { x: m.move.x, y: m.move.y },
+        best: { x: m.best.x, y: m.best.y },
+        accept: m.accept,
+        loss: m.loss,
+        theme: m.theme,
+        ...lessonOf(m),
+        size: game.size,
+      }));
+    p = keepDrills(p, gameId, drills, now, { add: !before });
     return p;
   });
-  if (lib) Games.patchGame(recordId, { learned: true });
-  return true;
+  if (lib && !before) Games.patchGame(recordId, { learned: true });
+  return !before;
 }

@@ -13,6 +13,9 @@ import { t } from "../i18n.js";
 import { state, update, toast, announce } from "./store.js";
 import { defaultRules, openSheet, playerRankNow, remember, setGameHooks, setSetting, syncMenus } from "./ctl-core.js";
 import { newClock } from "./clock.js";
+import * as M from "../models.js";
+import { levelFor } from "../opponents.js";
+import { downloadModel } from "./models-ctl.js";
 import { dropReview } from "./review-session.js";
 import { saveEdits } from "./review-analysis.js";
 import { gameAt } from "./review-try.js";
@@ -161,7 +164,29 @@ export function recommendedGame() {
 /** The most handicap stones a board takes: one on each of its star points. */
 export const maxHandicap = (size) => (size === 9 ? 5 : 9);
 
+/**
+ * Before a game against a level the human-style model would play, whether
+ * to download it is asked once; the game starts at once either way. Not
+ * where it cannot be downloaded, nor once it is there, on its way or was
+ * declined.
+ */
+function asksHuman(opts) {
+  const s = state.settings;
+  if (opts.opponent === "human" || s.humanAsked || s.humanHintDismissed || !M.offerHuman(state.models) || M.isBusy(state.models.human)) return false;
+  return /^HL:/.test(levelFor(opts.opponentRank ?? s.opponentRank, { ...Engine.installed(), human: true }).impl);
+}
+
+/** The answer to that question, and the game it waited for. */
+export function answerHumanAsk(yes, opts) {
+  setSetting("humanAsked", true);
+  if (yes) downloadModel("human");
+  else setSetting("humanHintDismissed", true);
+  update({ sheet: null });
+  newGame(opts);
+}
+
 export function newGame(opts = {}) {
+  if (asksHuman(opts)) return openSheet("humanAsk", { opts });
   const size = [9, 13, 19].includes(Number(opts.size)) ? Number(opts.size) : state.settings.boardSize || 19;
   if (opts.rememberSize && size !== state.settings.boardSize) setSetting("boardSize", size);
   const handicap = Math.max(0, Math.min(maxHandicap(size), Number(opts.handicap) || 0));

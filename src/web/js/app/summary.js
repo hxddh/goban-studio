@@ -259,7 +259,9 @@ export function takeaways(summary, keyMoves = [], max = 3) {
         cand.push({ kind: "theme", score: 3 + 2 * theme[1], key: "gameSummary.take.theme" + sfx, params: [{ key: "theme." + theme[0] }, theme[1], subject], tone: "info", color, theme: theme[0], topic });
       }
       // Something that went well: the steadiest phase with enough moves.
-      const good = per.filter((p) => p.st.measured >= 5 && p.st.accuracy != null && p.st.accuracy >= 0.7 && p.st.blunders === 0).sort((a, b) => b.st.accuracy - a.st.accuracy)[0];
+      // Never the phase just named as where the points went.
+      const named = cand.find((c) => c.kind === "phase" && c.color === color)?.phase;
+      const good = per.filter((p) => p.id !== named && p.st.measured >= 5 && p.st.accuracy != null && p.st.accuracy >= 0.7 && p.st.blunders === 0).sort((a, b) => b.st.accuracy - a.st.accuracy)[0];
       if (good) cand.push({ kind: "steady", score: 3.5, key: "gameSummary.take.steady" + sfx, params: [{ key: "phaseIn." + good.id }, Math.round(good.st.accuracy * 100), subject], tone: "good", color, phase: good.id });
     }
     if (tot.mistakes + tot.blunders === 0 && tot.measured >= 5) {

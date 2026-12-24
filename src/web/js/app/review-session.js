@@ -8,7 +8,7 @@ import * as Audio from "../audio.js";
 import { state, update, toast, announce } from "./store.js";
 import { back, canGoBack, remember, isRestoring, resumeLive } from "./ctl-core.js";
 import { reviewFits } from "../play/review-model.js";
-import { isOwnGame, knownPoints, notePoints, queueAnalysis, storedAnalysis, takeOver } from "../play/analysis.js";
+import { isOwnGame, knownPoints, notePoints, queueAnalysis, storedAnalysis, storedCloser, takeOver } from "../play/analysis.js";
 import { attach, detach, dropDraft, leaveModes, recordIdOf, startLive, stopLive } from "./review-position.js";
 import { analyzeReview, editTarget, edited, jumpToFirst, keyMovesOf, persist, refineKeyMoves, refreshModel, saveEdits, stopReviewWork } from "./review-analysis.js";
 import { recountToggle, tryMove } from "./review-try.js";
@@ -81,6 +81,8 @@ export function openReview(game, meta = {}) {
     // whether that pass is running. See refineKeyMoves.
     refined: {},
     refining: false,
+    // All of them are done, and stored with the game.
+    closer: false,
     // The review model (play/review-model.js buildReview), the board-click
     // mark tool (null | a MARK_KINDS entry) and the state of record edits.
     model: null,
@@ -105,6 +107,10 @@ export function openReview(game, meta = {}) {
   const rec = id ? Games.getGame(id) : null;
   let points = meta.points && meta.points.length === line.length && meta.points.every(Boolean) ? meta.points : null;
   if (!points && rec) points = storedAnalysis(rec, game);
+  if (points && rec?.closer) {
+    review.refined = storedCloser(rec, game);
+    review.closer = Object.keys(review.refined).length > 0 || !!storedAnalysis(rec, game);
+  }
   let existing = null;
   if (!points && id) {
     takeOver(id);
@@ -175,10 +181,10 @@ function keepFreeBoard(r) {
  * game of your own carries on being analysed in the background.
  */
 function handOver(r) {
-  if (!r || !r.analyzing) return;
+  if (!r || !(r.analyzing || r.refining)) return;
   const id = recordIdOf(r);
   if (!id) return;
-  notePoints(id, r.game, r.points);
+  if (r.analyzing) notePoints(id, r.game, r.points);
   if (isOwnGame(Games.getGame(id))) queueAnalysis(id);
 }
 
@@ -254,7 +260,8 @@ export function reviewPlay(x, y) {
     return;
   }
   const before = r.game.mainLine();
-  const res = r.game.play(x, y);
+  // From the last move of a finished game too: what is tried there is a line of its own.
+  const res = r.game.play(x, y, { after: true });
   if (!res.ok) {
     toast(t("error." + (res.reason || "illegal")), "warn");
     return;

@@ -20,7 +20,7 @@ export { t } from "../i18n.js";
 export { opponentOf, freshGameState, persistCurrent, saveToLibrary, unfinishedGame, parkCurrent, playReviewing, boardShown, hiddenAway, playShowsBoard, isComputerTurn } from "./game-session.js";
 export { clockTick, togglePause, toggleDead, confirmScore, unratedReason, openPostGame, showFinished, ratingChange, reviewUnrated, resultHeadline, reviewCurrentGame, exportSGF, saveText } from "./game-end.js";
 export { canPlayHere, humanPlay, clearGhost, ponder, moveSources, maybeComputerMove, retryComputerMove, teachTakeBack, teachKeep, teachShowBest, undo, canRedo, redo, requestPass, passAskText, passNow, cancelPass, acceptCount, dismissProposal, requestResign, askHint, resumePlay } from "./game-turn.js";
-export { restoreCurrent, resumeRecord, suggestedOpponent, BEGINNER_RANK, firstRunOffer, recommendedGame, maxHandicap, newGame, continueCurrent, openNewGame, openPlayFromHere, playFromHere } from "./game-start.js";
+export { restoreCurrent, resumeRecord, suggestedOpponent, BEGINNER_RANK, firstRunOffer, recommendedGame, maxHandicap, newGame, answerHumanAsk, continueCurrent, openNewGame, openPlayFromHere, playFromHere } from "./game-start.js";
 export { thinkTime } from "./feel.js";
 
 // Review
@@ -36,8 +36,9 @@ export { openFreeBoard, freeBoardEmpty, setFreeBoardSize, saveFreeBoard, exportR
 export { lossesOf, describeMistakes } from "./explain.js";
 
 // Practice: lessons and problems, today's session, placement, the beginner's bridges
-export { gradeOf, gradeBandText, allLessons, nextLesson, buildStep, shownDef, openLesson, lessonContinue, lessonBack, practiceHome, openCatalog, openTopic, openShape, problemsOfTopic, problemsOfTheme, practiseTheme, problemsOfShape, shapeName, themeName, openProblem, practicePlay, feedbackKey, endgameArgs, answerValue, retryProblem, undoProblemMove, clearProblemGhost, problemHint, showAnswer, nextProblem, prevProblem, goalText, defGoalText, defToMove, problemNamed, nameKnown, stepGoalText } from "./practice-ctl.js";
-export { openMistakeDrill, revealMistake, nextAfterMistake, lastGameDrill, practiseMistake, mistakeHasProblems } from "./mistake-ctl.js";
+export { gradeOf, gradeBandText, allLessons, nextLesson, buildStep, shownDef, openLesson, lessonContinue, lessonBack, practiceHome, openCatalog, openTopic, openShape, problemsOfTopic, problemsOfTheme, practiseTheme, problemsOfShape, shapeName, themeName, openProblem, practicePlay, feedbackKey, endgameArgs, answerValue, retryProblem, undoProblemMove, clearProblemGhost, problemHint, showAnswer, nextProblem, prevProblem, goalText, defGoalText, defToMove, problemNamed, nameKnown, stepGoalText, problemGoal, pickWhole } from "./practice-ctl.js";
+export { choiceBehind, choicePoint, wholeVerdict } from "./whole-ctl.js";
+export { openMistakeDrill, revealMistake, nextAfterMistake, lastGameDrill, moreOfLastGame, practiseMistake, mistakeHasProblems, openMistakes, openMistakeGame, dropMistake, skipAgain } from "./mistake-ctl.js";
 export { practicePath, focusName, weekFocus, todaysSession, setDailySize, upNext, pathNow, sessionPlace, sessionItem, startPath, openPathItem, itemDone, lessonFinished, continuePath, resetSession } from "../practice/session.js";
 export { placementOffered, placementPlace, startPlacement, placementAnswer, continuePlacement, skipPlacement } from "../practice/placement.js";
 export { startFirstGame, startCapture, captureAgain, captureCanPlay, capturePlay, captureResultLine } from "./capture-ctl.js";

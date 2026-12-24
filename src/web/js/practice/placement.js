@@ -69,7 +69,7 @@ export function continuePlacement() {
 
 function nextOne() {
   const pl = state.practice.placement;
-  const id = placementNext(pl.results, PROBLEMS, GRADES, { seed: pl.seed ?? 1 });
+  const id = placementNext(pl.results, PROBLEMS.filter((p) => p.topic !== "whole"), GRADES, { seed: pl.seed ?? 1 });
   if (!id) return finish();
   pl.current = id;
   openProblem(id, { placement: true });

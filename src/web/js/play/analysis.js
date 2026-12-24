@@ -26,7 +26,7 @@ import { loadSGF } from "../sgf.js";
 import { t } from "../i18n.js";
 import { state, update, updateSlice } from "../app/store.js";
 import { learnFromGame } from "../app/learn-game.js";
-import { REVIEW_VERSION, analysisFits, buildReview, lineKey, resultOf } from "./review-model.js";
+import { REVIEW_VERSION, analysisFits, buildReview, keyMovesOf, lineKey, resultOf } from "./review-model.js";
 import { PROFILES, normalizeMoveRank, rankFromLikelihoods } from "../model/move-rank.js";
 import { recordGame } from "../model/record.js";
 import { changeProfile } from "../app/ctl-core.js";
@@ -72,6 +72,48 @@ export async function analyzeLine(game, { visits = 40, signal = null, lane = "ba
     await new Promise((r) => setTimeout(r, 0));
   }
   return points;
+}
+
+/** The most key mistakes one game has looked at closely (three are shown). */
+const CLOSER_MOST = 6;
+const closerVisits = (size) => (size === 19 ? 120 : size === 13 ? 160 : 200);
+
+/**
+ * The closer look every key mistake gets before anything is said for good
+ * about it: one deeper search of the position after it and one of the
+ * position before it, so that the loss, the better line and the reason all
+ * come from looks of the same depth. A mistake can turn out smaller than it
+ * seemed; the one that takes its place is looked at too, up to CLOSER_MOST
+ * in all. The review, the drills and Today all read what it finds, which
+ * the game's file keeps (storeAnalysis `closer`).
+ *
+ * `refined` ({ index: look }) is what is known already; a new object is
+ * passed to `onLook` after each one. Resolves { refined, done }: `done` false
+ * when a search could not be made; null when stopped.
+ * @param {any} game
+ * @param {any[]} points
+ * @param {{ humanColor?: number | null, refined?: any, signal?: AbortSignal | null, lane?: string, onLook?: (refined: any) => void }} [opts]
+ */
+export async function lookCloser(game, points, { humanColor = null, refined = {}, signal = null, lane = "background", onLook } = {}) {
+  const line = game.mainLine();
+  const visits = closerVisits(game.size);
+  let out = refined || {};
+  let done = true;
+  const tried = new Set();
+  const next = () => (tried.size < CLOSER_MOST ? keyMovesOf(game, points, humanColor, out).find((km) => !out[km.index] && !tried.has(km.index)) : null);
+  for (let km = next(); km; km = next()) {
+    if (signal?.aborted) return null;
+    tried.add(km.index);
+    const look = (i) => Engine.analyzeNode(game, line[i], visits, { signal, lane }).catch(() => null);
+    const after = await look(km.index);
+    const before = after && !signal?.aborted ? await look(km.index - 1) : null;
+    if (signal?.aborted) return null;
+    if (after && before) {
+      out = { ...out, [km.index]: { ...after, before } };
+      onLook?.(out);
+    } else done = false;
+  }
+  return { refined: out, done };
 }
 
 /* ------------------------------------------- positions known so far */
@@ -131,11 +173,13 @@ export function storedAnalysis(rec, game) {
 /**
  * A finished whole-game analysis of a record: its review model, stored in
  * the game's file with the analysis (unless the record changed meanwhile).
- * A game against the computer analysed by KataGo also teaches the player model once
- * (play-ctl learnFromGame: the game's phases and themes, its two costliest
- * mistakes as drills). Returns the model, or null.
+ * `closer`: the closer looks are done too (lookCloser), so `refined` is
+ * stored, and a game against the computer teaches the player model
+ * (learn-game.js: the game's phases and themes once, its two costliest
+ * mistakes as drills). Never before: a drill must not ask for a move the
+ * review then takes back. Returns the model, or null.
  */
-export function storeAnalysis(recordId, game, points, { humanColor = null, refined = null, keyMoves = null } = {}) {
+export function storeAnalysis(recordId, game, points, { humanColor = null, refined = null, keyMoves = null, closer = false } = {}) {
   if (!recordId || !analysisFits(points, game)) return null;
   let model;
   try {
@@ -147,11 +191,11 @@ export function storeAnalysis(recordId, game, points, { humanColor = null, refin
   known.delete(recordId);
   const now = recordOf(recordId);
   if (!now || lineKey(now.game) !== model.lineKey) return model;
-  Games.patchGame(recordId, { review: model, analysis: points });
+  Games.patchGame(recordId, { review: model, analysis: points, ...(closer ? { closer: refined || {} } : {}) });
   // Once per game, and only for the finished game ("Review so far" of a
   // game still in play does not use it up).
-  if (humanColor != null && resultOf(game) && !now.rec.learned && points.every((p) => p.source === "katago")) {
-    learnFromGame({ game, points, humanColor, recordId });
+  if (closer && humanColor != null && resultOf(game) && points.every((p) => p.source === "katago")) {
+    learnFromGame({ game, points, humanColor, recordId, refined });
   }
   // The second reading of the player's strength, from their own moves.
   // Finished games only: an unfinished game in the library is never read for strength.
@@ -215,7 +259,15 @@ export function wantsAnalysis(rec) {
   const v = rec.report ? rec.report.v : rec.reviewV;
   const confidence = rec.report ? rec.report.confidence : rec.reviewConfidence;
   const analyzed = Array.isArray(rec.analysis) || (rec.analysis == null && rec.loaded === false && !!rec.analyzed);
-  return v == null || v !== REVIEW_VERSION || !analyzed || (confidence !== "high" && state.engine.available);
+  return v == null || v !== REVIEW_VERSION || !analyzed || (confidence !== "high" && state.engine.available) || wantsCloser(rec);
+}
+
+/** A game against the computer whose closer looks were stopped before they were done: it has taught nothing yet. */
+const wantsCloser = (rec) => rec.opponent === "ai" && !rec.learned && !rec.refined && !!state.engine.available;
+
+/** The closer looks a record keeps, when its analysis is current ({}: none). */
+export function storedCloser(rec, game) {
+  return rec?.closer && storedAnalysis(rec, game) ? { ...rec.closer } : {};
 }
 
 /** The opponent as a job title names it. */
@@ -230,29 +282,30 @@ function gameTitle(rec) {
  * Analyse a record in the background. Returns the job (the running one if
  * there is one), or null when the record needs none. `owner` is who may
  * cancel it; `signal` a parent's (the quiet pass); `hidden` keeps it out of
- * the job list; `any` analyses an imported record too.
+ * the job list; `any` analyses an imported record too; `closer` makes the
+ * closer looks of a game that has all but them (one an older version analysed).
  */
-export function queueAnalysis(recordId, { owner = "games", signal = null, hidden = false, any = false } = {}) {
+export function queueAnalysis(recordId, { owner = "games", signal = null, hidden = false, any = false, closer = false } = {}) {
   const have = analysisJob(recordId);
   if (have) return have;
   let run;
   let rec;
   if (Games.isLoaded(recordId)) {
     const found = recordOf(recordId);
-    if (!found || (!any && !isOwnGame(found.rec)) || (storedAnalysis(found.rec, found.game) && !wantsAnalysis(found.rec))) return null;
+    if (!found || (!any && !isOwnGame(found.rec)) || (!closer && storedAnalysis(found.rec, found.game) && !wantsAnalysis(found.rec))) return null;
     rec = found.rec;
-    run = (me) => analyse(recordId, found.game, humanColorOf(rec), me, rec.analysis);
+    run = (me) => analyse(recordId, found.game, humanColorOf(rec), me, rec);
   } else {
     // The game's file is not read yet; the index says whether it needs
     // an analysis, and the job reads the file first.
     rec = Games.getGame(recordId);
-    if (!rec || (!any && !isOwnGame(rec)) || !wantsAnalysis(rec)) return null;
+    if (!rec || (!any && !isOwnGame(rec)) || (!closer && !wantsAnalysis(rec))) return null;
     run = async (me) => {
       await Games.loadGame(recordId);
       if (me.signal.aborted) return null;
       const found = recordOf(recordId);
-      if (!found || (storedAnalysis(found.rec, found.game) && !wantsAnalysis(found.rec))) return null;
-      return analyse(recordId, found.game, humanColorOf(found.rec), me, found.rec.analysis);
+      if (!found || (!closer && storedAnalysis(found.rec, found.game) && !wantsAnalysis(found.rec))) return null;
+      return analyse(recordId, found.game, humanColorOf(found.rec), me, found.rec);
     };
   }
   const job = Engine.sched.startJob({
@@ -280,9 +333,9 @@ function reusable(points, game) {
   return pts.some(Boolean) ? pts : null;
 }
 
-async function analyse(recordId, game, humanColor, job, stored = null) {
+async function analyse(recordId, game, humanColor, job, rec = null) {
   const n = game.mainLine().length;
-  const existing = knownPoints(recordId, game) || reusable(stored, game);
+  const existing = knownPoints(recordId, game) || reusable(rec?.analysis, game);
   const partial = existing ? existing.slice() : new Array(n).fill(null);
   const points = await analyzeLine(game, {
     existing,
@@ -297,7 +350,11 @@ async function analyse(recordId, game, humanColor, job, stored = null) {
     },
   });
   if (!points) return null;
-  return storeAnalysis(recordId, game, points, { humanColor });
+  const known = storedCloser(rec, game);
+  const model = storeAnalysis(recordId, game, points, { humanColor, refined: known });
+  if (!model || !points.every((p) => p.source === "katago")) return model;
+  const looks = await lookCloser(game, points, { humanColor, refined: known, signal: job.signal });
+  return looks?.done ? storeAnalysis(recordId, game, points, { humanColor, refined: looks.refined, closer: true }) : model;
 }
 
 /* --------------------------------------- the quiet pass over old games */
@@ -399,6 +456,12 @@ export function resumeBatch() {
   return analyseAll({ ids: rest });
 }
 
+/** The last finished game against the computer, or null. */
+export function lastOwnGame() {
+  const at = (g) => g.finishedAt || g.updatedAt || 0;
+  return Games.listGames().filter((g) => g.result && g.opponent === "ai" && g.source !== "import").reduce((a, g) => (!a || at(g) > at(a) ? g : a), null);
+}
+
 /** How long after launch the quiet pass over older games starts. */
 const AUTO_DELAY_MS = 20000;
 let autoTimer = null;
@@ -409,6 +472,9 @@ let autoTimer = null;
  */
 export function resumeBackground() {
   resumeBatch();
+  // Today starts with a move of the last game: one an older version looked at only once is looked at closely first.
+  const last = lastOwnGame();
+  if (last?.learned && !last.refined && state.engine.available) queueAnalysis(last.id, { closer: true, hidden: true });
   for (const rec of Games.listGames().slice(0, 20)) if (rec.rating && wantsAnalysis(rec)) queueAnalysis(rec.id);
   clearTimeout(autoTimer);
   autoTimer = setTimeout(() => autoAnalyse(), AUTO_DELAY_MS);

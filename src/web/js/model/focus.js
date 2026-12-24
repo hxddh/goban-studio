@@ -30,6 +30,11 @@ export const THEME_TOPIC = {
   ko: "life",
   "race-outside": "race",
   "race-shared": "race",
+  // The whole-board kinds (play/whole-board.js).
+  local: "whole",
+  answer: "whole",
+  elsewhere: "whole",
+  direction: "whole",
 };
 
 /** A mistake theme or problem theme → focus key. */
@@ -66,6 +71,10 @@ export const FOCUS_LESSONS = {
   "race-eye": ["race-read"],
   "race-big-eye": ["race-read"],
   endgame: ["endgame-sente-gote", "endgame-first-line", "endgame-reverse-sente", "endgame-double-sente", "endgame-counting", "endgame-big", "endgame-japanese-counting", "endgame-order"],
+  local: ["fight-attack-distance", "opening-enclose-approach", "adv-joseki-choose"],
+  answer: ["opening-big-urgent", "adv-open-urgent"],
+  elsewhere: ["opening-big-urgent", "adv-judge-bigger"],
+  direction: ["opening-extension", "opening-big-urgent", "adv-open-direction", "adv-judge-toward-thickness"],
 };
 
 /**
@@ -270,7 +279,7 @@ export function evidence(profile, { problems = [], grades = {}, now = 0, cover =
   for (const [id, e] of Object.entries(p.problems || {})) {
     const d = defs.get(id);
     if (!d || !e || !(e.tries > 0)) continue;
-    results.push({ key: focusKey(d.theme || (d.topic === "endgame" ? "endgame" : null)), last: e.last || 0, miss: !e.solved || !(e.streak > 0), grade: grades[id]?.grade || 1, first: e.first || null, seen: e.seen ?? e.last ?? 0 });
+    results.push({ key: focusKey(d.theme || (d.topic === "endgame" ? "endgame" : null)), last: e.last || 0, miss: !e.solved || !(e.streak > 0), grade: grades[id]?.grade || 1, whole: d.topic === "whole", first: e.first || null, seen: e.seen ?? e.last ?? 0 });
   }
   for (const m of p.mistakes || []) {
     if (!m || !(m.tries > 0) || !m.theme || m.own === false) continue;
@@ -300,8 +309,9 @@ export function evidence(profile, { problems = [], grades = {}, now = 0, cover =
 
   // The level: first-sight results of the problems met in the window (a
   // record whose first result is not known is left out), smoothed towards
-  // the placement, the only prior a level has.
-  const recentProblems = results.filter((r) => !r.drill && r.first && now - r.seen <= R.PROBLEM_WINDOW_DAYS * DAY).map((r) => ({ grade: r.grade, miss: r.first === "miss" }));
+  // the placement, the only prior a level has. A whole-board question has
+  // three or four answers to choose from: a guess is no level.
+  const recentProblems = results.filter((r) => !r.drill && !r.whole && r.first && now - r.seen <= R.PROBLEM_WINDOW_DAYS * DAY).map((r) => ({ grade: r.grade, miss: r.first === "miss" }));
   const prior = p.placement?.grade ?? null;
   const levelOpts = { prior, cover: finite(cover) ? Math.max(cover, prior ?? 0) : prior };
 

@@ -10,7 +10,7 @@ import { t } from "../i18n.js";
 import { state, update, updateSlice } from "./store.js";
 import { persistLive } from "./ctl-core.js";
 import { buildReview, keyMovesOf as keyMistakes, reviewFits } from "../play/review-model.js";
-import { analyzeLine, storeAnalysis, visitsFor } from "../play/analysis.js";
+import { analyzeLine, lookCloser, storeAnalysis, visitsFor } from "../play/analysis.js";
 import { focusMistake } from "./review-insight.js";
 import { recordIdOf, reviewIndex, startLive } from "./review-position.js";
 
@@ -27,64 +27,64 @@ export function persist(review) {
   if (review.source === "current" && state.game?.game === review.game) state.game.analysis = review.points;
   const id = recordIdOf(review);
   if (id && review.edits.dirty) saveEdits(review);
-  if (id) storeAnalysis(id, review.game, review.points, { humanColor: review.meta.humanColor ?? null, refined: review.refined, keyMoves: review.keyMoves });
+  if (id) storeAnalysis(id, review.game, review.points, { humanColor: review.meta.humanColor ?? null, refined: review.refined, keyMoves: review.keyMoves, closer: !!review.closer });
 }
 
-/** The most key mistakes one review looks at closely (three are shown). */
-const REFINE_MOST = 6;
-
 /**
- * One deeper KataGo search of the position after each key mistake, and one
- * of the position before it: the loss, the better line and the reason all
- * come from looks of the same depth. A closer look can find a mistake
- * smaller than it seemed; the one that takes its place is looked at too, up
- * to REFINE_MOST in all. Runs
- * after the whole-game pass; skipped without KataGo. Results are kept in
- * `review.refined[index]` and the key mistakes are explained again.
+ * The closer looks of a review (play/analysis.js lookCloser), after the
+ * whole-game pass; skipped without KataGo. Each is kept in
+ * `review.refined[index]` and the key mistakes are explained again; once
+ * all are done they are stored with the game, and opening it again finds
+ * them there. What the board shows follows what the text says.
  */
 export async function refineKeyMoves(review) {
   if (!state.engine.available || review.engine !== "katago" || review.refining) return;
-  const line = review.game.mainLine();
-  const tried = new Set();
-  const next = () => (tried.size < REFINE_MOST ? review.keyMoves.find((km) => !review.refined[km.index] && !tried.has(km.index) && line[km.index]) : null);
-  if (!next()) return;
+  if (review.closer && review.keyMoves.every((km) => review.refined[km.index])) return;
   // This pass owns the signal it started with: a main-line change cancels
   // it (results are stored by main-line index) and hands out a new one.
   const signal = review.ctl.signal;
   review.refining = true;
   update();
-  const size = review.game.size;
-  const visits = size === 19 ? 120 : size === 13 ? 160 : 200;
-  let changed = false;
-  for (let km = next(); km && !signal.aborted; km = next()) {
-    tried.add(km.index);
-    let a = null;
-    try {
-      // Part of the whole-game pass: background lane.
-      const look = (i) => Engine.analyzeNode(review.game, line[i], visits, { signal, lane: "background" });
-      a = await look(km.index);
-      if (a && !signal.aborted) a = { ...a, before: await look(km.index - 1).catch(() => null) };
-    } catch (_) {
-      a = null;
-    }
-    if (signal.aborted) return;
-    if (a) {
-      review.refined[km.index] = a;
+  const looks = await lookCloser(review.game, review.points, {
+    humanColor: review.meta.humanColor ?? null,
+    refined: review.refined,
+    signal,
+    onLook: (refined) => {
+      review.refined = refined;
       review.keyMoves = keyMovesOf(review);
       refreshModel(review);
-      // A closer look can clear the move on show: then its line leaves the board too.
-      if (review.focus != null && !review.keyMoves.some((k) => k.index === review.focus)) {
-        review.focus = null;
-        if (review.variation) review.variation = null;
-      }
-      changed = true;
+      followLook(review);
       update();
-    }
-  }
+    },
+  });
   if (signal.aborted) return;
   review.refining = false;
-  if (changed) persist(review);
+  if (looks?.done) review.closer = true;
+  persist(review);
   update();
+}
+
+/**
+ * After a closer look: a better line on the board that is no longer the one
+ * the text names is shown again as it is now, and a key move that was
+ * cleared gives way to the costliest one left. Nothing moves once the
+ * player has left the line or tries the move again.
+ */
+function followLook(review) {
+  const v = review.variation;
+  const km = review.keyMoves.find((k) => k.index === review.focus);
+  if (review.focus != null && !km) {
+    review.focus = null;
+    review.trial?.ctl?.abort();
+    review.trial = null;
+    if (!v) return;
+    review.variation = null;
+    if (state.review === review && review.keyMoves.length) jumpToFirst(review);
+    return;
+  }
+  if (!km || !v?.moves?.length || v.kind !== "better" || v.index !== km.index) return;
+  const line = (km.pv || []).filter((m) => !m.pass);
+  if (!v.moves.every((m, i) => line[i] && line[i].x === m.x && line[i].y === m.y)) state.review === review ? focusMistake(km) : (review.variation = null);
 }
 
 /** Stop every search a review started (leaving it, or a new pass). */
@@ -228,7 +228,7 @@ export function edited(r, { mainBefore = null } = {}) {
  */
 function saveRecord(id, game) {
   const rec = Games.saveGame(game, { id, keepPlace: true });
-  if ((rec.report && !reviewFits(rec.report, game)) || (rec.analysis && rec.analysis.length !== game.mainLine().length)) Games.patchGame(id, { review: null, analysis: null });
+  if ((rec.report && !reviewFits(rec.report, game)) || (rec.analysis && rec.analysis.length !== game.mainLine().length)) Games.patchGame(id, { review: null, analysis: null, closer: null });
 }
 
 /**
@@ -292,6 +292,7 @@ function realign(r, before) {
     if (j >= 0) refined[j] = a;
   }
   r.refined = refined;
+  r.closer = false;
   if (r.leads) r.leads = line.map((n) => (at.has(n) ? r.leads[at.get(n)] : null));
   r.analyzed = r.points.filter(Boolean).length;
   r.variation = null;

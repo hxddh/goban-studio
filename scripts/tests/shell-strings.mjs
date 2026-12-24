@@ -74,7 +74,7 @@ await test("every key the interface uses is in the string table", () => {
   // Keys built at runtime from a fixed vocabulary.
   const dynamic = {
     "area.": ["top", "bottom", "left", "right", "center", "top-left", "top-right", "bottom-left", "bottom-right"],
-    "error.": ["illegal", "occupied", "outside", "turn", "ko", "suicide", "superko"],
+    "error.": ["illegal", "occupied", "outside", "turn", "ko", "suicide", "superko", "phase"],
     "goal.": ["capture", "save", "kill", "live", "seki", "place"],
     "grade.": ["1", "2", "3", "4", "5"],
     "library.kind.": ["all", "won", "lost", "imported"],

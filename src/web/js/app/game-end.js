@@ -12,7 +12,7 @@ import { rateBase } from "../model/rerate.js";
 import { t } from "../i18n.js";
 import * as Audio from "../audio.js";
 import { hasFileDialogs, hasNative, normalizePaths, revealPath, saveFileDialog, writeTextFile } from "../host.js";
-import { state, update, toast, announce, clockChanged } from "./store.js";
+import { state, update, toast, dismissToastKey, announce, clockChanged } from "./store.js";
 import { changeProfile, resultText, resumeLive } from "./ctl-core.js";
 import { tick } from "./clock.js";
 import { openBoundaries } from "../play/scoring-check.js";
@@ -78,6 +78,8 @@ export async function startScoring() {
   // first count's late answer is not this one's.
   const token = {};
   const node = g.game.current;
+  // What to do after the pass is done: its notice goes.
+  dismissToastKey("passed");
   g.scoring = { dead: [], score: g.game.score([]), open: null, source: "pending", at: performance.now(), token };
   update();
   let dead = { stones: [], source: "manual" };

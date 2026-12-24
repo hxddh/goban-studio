@@ -284,7 +284,7 @@ async function reply(g, gen, result, started) {
     g.game.pass();
     Audio.pass();
     g.clock = moveMade(g.clock, -g.humanColor);
-    toast(t("play.computerPassed"));
+    toast(t("play.computerPassed"), "info", 0, { key: "passed", replace: true });
     announce(t("play.computerPassed"));
     afterMove();
   } else if (!playOnGame(move.x, move.y)) {

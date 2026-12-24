@@ -44,6 +44,8 @@ export const DEFAULT_SETTINGS = {
   captureWins: 0, // capture Go games won (the beginner bridge, Practice)
   dailySize: 5, // problem items in a day of Practice: 3 | 5 | 10 (model/player.js RULES.DAILY_SIZES)
   firstCountSeen: false, // the one-time note on the first count was shown
+  humanAsked: false, // whether to download the human-style model was asked, before a first game (app/human-hint.jsx HumanAskSheet)
+  againSkipped: "", // the game whose moves Today no longer offers to play again (app/mistake-ctl.js skipAgain)
   humanHintDismissed: false, // the one line that offers the human-style model was closed (app/human-hint.jsx)
 };
 
@@ -103,9 +105,10 @@ export function normalizeSettings(raw) {
   // (older still) played Japanese rules. Only a new profile has none.
   if (s.defaultRules === undefined && s.onboarded === true) out.defaultRules = "japanese";
   for (const [k, allowed] of Object.entries(ONE_OF)) if (!allowed.includes(out[k])) out[k] = DEFAULT_SETTINGS[k];
-  for (const k of ["coords", "coordsAround", "tallBoard", "lastMoveMark", "onboarded", "focus", "largeText", "confirmMove", "confirmProblemMove", "showEval", "liveAnalysis", "autoStrength", "autoUpdateCheck", "firstCountSeen", "humanHintDismissed"]) {
+  for (const k of ["coords", "coordsAround", "tallBoard", "lastMoveMark", "onboarded", "focus", "largeText", "confirmMove", "confirmProblemMove", "showEval", "liveAnalysis", "autoStrength", "autoUpdateCheck", "firstCountSeen", "humanAsked", "humanHintDismissed"]) {
     if (typeof out[k] !== "boolean") out[k] = DEFAULT_SETTINGS[k];
   }
+  if (typeof out.againSkipped !== "string") out.againSkipped = "";
   if (out.teaching !== true && out.teaching !== false) out.teaching = null;
   if (!Number.isFinite(out.opponentRank)) out.opponentRank = DEFAULT_SETTINGS.opponentRank;
   out.opponentRank = clampInt(out.opponentRank, OPPONENT_RANKS);

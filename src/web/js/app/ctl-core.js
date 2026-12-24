@@ -131,12 +131,19 @@ export function confirmAction({ title, body = "", confirm, danger = false, onCon
 
 export function resultText(result) {
   if (!result) return "";
-  if (/^draw$/i.test(result) || result === "0") return t("common.draw");
-  const color = result[0] === "B" ? t("common.black") : t("common.white");
-  const rest = result.slice(2);
-  if (rest === "R" || rest === "Resign") return t("result.resign", [color]);
-  if (rest === "T" || rest === "Time") return t("result.time", [color]);
-  return t("result.points", [color, rest]);
+  const said = String(result).trim();
+  if (/^(draw|jigo|0)$/i.test(said)) return t("common.draw");
+  if (/^void$/i.test(said)) return t("result.void");
+  if (/^\?*$/.test(said)) return t("result.unknown");
+  const won = /^([BW])\+(.*)$/i.exec(said);
+  // Words of its own in a record are shown as they are, never read as a win.
+  if (!won) return said;
+  const color = won[1].toUpperCase() === "B" ? t("common.black") : t("common.white");
+  const by = won[2].trim();
+  if (/^r(esign)?$/i.test(by)) return t("result.resign", [color]);
+  if (/^t(ime)?$/i.test(by)) return t("result.time", [color]);
+  if (/^f(orfeit)?$/i.test(by)) return t("result.forfeit", [color]);
+  return /^\d+([.,]\d+)?$/.test(by) ? t("result.points", [color, by]) : t("result.win", [color]);
 }
 
 /** Teaching aids default to on for newer players (about 15 kyu and weaker). */
@@ -171,6 +178,7 @@ function locationNow() {
       lessonIndex: p.lesson?.index ?? null,
       problemId: p.problem?.def?.id || null,
       mistakeId: p.mistake?.m?.id || null,
+      mistakeFrom: p.mistake?.from || null,
       daily: !!p.daily,
       captureFrom: p.capture?.from || null,
     },
