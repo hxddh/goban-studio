@@ -85,12 +85,15 @@ export function replay(moves) {
   return g;
 }
 
-let seed = 20270122;
+// `--batch n`: games beside those of the batches before, with their own numbers and moves.
+const batch = Number(opt.batch || 0);
+const FIRST = batch * 100;
+let seed = 20270122 + batch * 7919;
 const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 
 async function games() {
   const human = engine(["-model", opt.net, "-human-model", opt.human], 4);
-  const jobs = Object.entries(GAMES).flatMap(([rank, n]) => Array.from({ length: n }, () => rank));
+  const jobs = Object.entries(GAMES).flatMap(([rank, n]) => Array.from({ length: batch ? 8 : n }, () => rank));
   const played = await Promise.all(
     jobs.map(async (rank) => {
       const g = new Game({ size: SIZE, komi: KOMI });
@@ -120,12 +123,13 @@ async function games() {
       const g = replay(moves);
       for (const colour of [1, -1])
         for (const m of describeMistakes(g, points, colour, 10).top)
-          if (!m.decided && m.loss >= 4 && m.index > 6) found.push({ id: `g${n}-${m.index}`, rank, moves: moves.slice(0, m.index - 1), played: label(m.move), best: label(m.best), loss: m.loss });
+          if (!m.decided && m.loss >= 4 && m.index > 6) found.push({ id: `g${FIRST + n}-${m.index}`, rank, moves: moves.slice(0, m.index - 1), played: label(m.move), best: label(m.best), loss: m.loss });
       console.log("read", n, found.length);
     }),
   );
   small.stop();
-  fs.writeFileSync(file("found.json"), JSON.stringify(found));
+  const before = batch ? JSON.parse(fs.readFileSync(file("found.json"), "utf8")) : [];
+  fs.writeFileSync(file("found.json"), JSON.stringify([...before, ...found]));
 }
 
 /** The better move, the move played, and up to five points people also play there, none of those beside another. */
@@ -141,19 +145,35 @@ function lettered(q, best, policies) {
   return out.map(label);
 }
 
+/** Kinds are kept level, and no game gives more than this many. */
+const PER_GAME = 9;
+const PER_THEME = 90;
+const kindOf = (q, best) => wholeTheme({ size: SIZE, best: point(best), played: point(q.played), last: point(q.moves.at(-1)[1]) });
+
 async function check() {
   const found = JSON.parse(fs.readFileSync(file("found.json"), "utf8"));
   const log = file("checked.jsonl");
-  const seen = new Set(fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l).id) : []);
-  const keep = (o) => fs.appendFileSync(log, JSON.stringify(o) + "\n");
+  const done = fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+  const seen = new Set(done.map((q) => q.id));
+  const have = {};
+  const count = (q) => !q.no && (have[kindOf(q, q.choices[0])] = (have[kindOf(q, q.choices[0])] || 0) + 1);
+  done.forEach(count);
+  const keep = (o) => {
+    fs.appendFileSync(log, JSON.stringify(o) + "\n");
+    count(o);
+  };
   // One game after another gives its next question, so an early stop still has all ranks.
   const turn = new Map();
   const order = found.map((q) => { const g = q.id.split("-")[0]; const k = turn.get(g) || 0; turn.set(g, k + 1); return [k, q]; }).sort((a, b) => a[0] - b[0]).map(([, q]) => q).filter((q) => !seen.has(q.id));
+  // The commonest kind last, and only until there are enough of it.
+  const local = (q) => kindOf(q, q.best) === "local";
+  order.sort((a, b) => local(a) - local(b));
   const small = engine(["-model", opt.net], 3);
   const human = engine(["-model", opt.net, "-human-model", opt.human], 2);
   const strong = engine(["-model", opt.strong], 4);
   let kept = 0;
   const one = async (q) => {
+    if (have[kindOf(q, q.best)] > PER_THEME + 20) return;
     const c = q.moves.length % 2 ? -1 : 1;
     const colour = c > 0 ? "B" : "W";
     const policies = await Promise.all(FINDERS.map(async (r) => (await human.ask(q.moves, 1, { includePolicy: true, overrideSettings: { humanSLProfile: r } })).humanPolicy));
@@ -198,10 +218,6 @@ async function check() {
   await Promise.all(Array.from({ length: 5 }, async () => { for (let q = queue.shift(); q; q = queue.shift()) await one(q); }));
   for (const e of [small, human, strong]) e.stop();
 }
-
-/** Kinds are kept level, and no game gives more than this many. */
-const PER_GAME = 9;
-const PER_THEME = 90;
 
 /** What a question may say about why, found the same by both networks (moment-why.js), or nothing. */
 function reason(q, game, answer, played) {
