@@ -16,6 +16,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { COURSE } from "../src/web/js/content/course.js";
 import { PROBLEMS, THEMES } from "../src/web/js/content/problems.js";
+import QUESTIONS from "../src/web/js/content/whole-board.json" with { type: "json" };
+import { WHOLE_THEMES } from "../src/web/js/play/whole-board.js";
 import { CLASSICS } from "../src/web/js/content/classics.js";
 import { APP_VERSION } from "../src/web/js/version.js";
 import { engineSource, shellSource } from "./shell-source.mjs";
@@ -51,6 +53,10 @@ for (const f of ["assets/brand.svg", "assets/sounds/place-wood-0.wav", "js/selft
 assert.ok(fs.existsSync(path.join(root, "scripts/patch-sdk.mjs")), "SDK menu patch present");
 assert.ok(fs.existsSync(path.join(root, "docs/glossary.md")), "glossary present");
 assert.ok(fs.existsSync(path.join(root, "docs/usability.md")), "usability protocol present");
+// Whole-board questions (docs/whole-board.md): two networks agree on each, and every kind has enough to practise.
+assert.ok(QUESTIONS.length >= 250, `at least 250 whole-board questions (${QUESTIONS.length})`);
+for (const q of QUESTIONS) assert.ok(q.behind[0] === 0 && q.behind.slice(1).every((v) => v >= 3), `${q.id}: one point is clearly the best`);
+for (const kind of WHOLE_THEMES) assert.ok(QUESTIONS.filter((q) => q.theme === kind).length >= 30, `at least 30 questions of the kind ${kind}`);
 const histogram = [1, 2, 3, 4, 5].map((g) => PROBLEMS.filter((p) => grades[p.id].grade === g).length);
 
 assert.equal(CLASSICS.length, 20, "20 classic games");
@@ -114,12 +120,13 @@ assert.ok(fs.existsSync(path.join(root, notesFile)), "release notes exist");
 // The counts people read are the counts there are. A number in front of one
 // of these words, in the README, docs/QA.md's table or this version's notes, must be
 // the real one (problems: numbers of three digits, so "4 problems" in an
-// example is left alone), and the README must state each of the first five.
+// example is left alone), and the README must state each of the first six.
 const stated = {
   units: [/\b(\d+) units\b/g, COURSE.length],
   lessons: [/\b(\d+) lessons\b/g, lessons.length],
   steps: [/\b(\d+) (?:lesson )?steps\b/g, steps.length],
   problems: [/\b(\d{3,}) (?:solver-proved |verified )?problems\b/g, PROBLEMS.length],
+  questions: [/\b(\d+) whole-board questions\b/g, QUESTIONS.length],
   classics: [/\b(\d+) classics\b/g, CLASSICS.length],
   themes: [/\b(\d+) themes\b/g, THEMES.length],
 };
@@ -132,7 +139,7 @@ function wrongCounts(text, file) {
   return wrong;
 }
 const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
-for (const word of ["units", "lessons", "steps", "problems", "classics"]) {
+for (const word of ["units", "lessons", "steps", "problems", "questions", "classics"]) {
   const [pattern, real] = stated[word];
   assert.ok([...readme.matchAll(pattern)].some((hit) => Number(hit[1]) === real), `README.md states the ${real} ${word}`);
 }
@@ -151,5 +158,5 @@ for (const hit of readme.matchAll(/\bv(\d+\.\d+\.\d+)\b/g)) assert.equal(hit[1],
 assert.doesNotMatch(readme, /^#+ .*\bv\d+\b/m, "no README heading is about a version");
 
 console.log(
-  `release-check: ${COURSE.length} units · ${lessons.length} lessons · ${steps.length} steps · ${PROBLEMS.length} verified problems in ${THEMES.length} themes (grades ${histogram.join("/")}) · 20 classics · 4 languages · Japanese, Chinese and Korean rules · KataGo analysis bridge · licences · v${APP_VERSION}`,
+  `release-check: ${COURSE.length} units · ${lessons.length} lessons · ${steps.length} steps · ${PROBLEMS.length} verified problems in ${THEMES.length} themes (grades ${histogram.join("/")}) · ${QUESTIONS.length} whole-board questions · 20 classics · 4 languages · Japanese, Chinese and Korean rules · KataGo analysis bridge · licences · v${APP_VERSION}`,
 );

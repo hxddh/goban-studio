@@ -3,18 +3,19 @@
  * the game in progress, in the store (data/store.js).
  *
  *   games/<id>.json     { v, id, createdAt, updatedAt, finishedAt, source,
- *                         sgf, meta, analysis?, review? }
+ *                         sgf, meta, analysis?, refined?, review? }
  *   games-index.json    { v, games: { <id>: { id, createdAt, updatedAt,
- *                         finishedAt, source, meta, review, analyzed } } }
+ *                         finishedAt, source, meta, review, analyzed, refined } } }
  *   current.json        the game on the board: { v, sgf, size, rules,
  *                         moves, savedAt, ...its meta }
  *
  * `meta` holds what the history list shows without parsing the SGF (size,
  * moves, result, date, names, thumbnail) and how the game was played
  * (opponent, rank, impl, humanColor, rating …). `analysis` is the
- * whole-game analysis (one point per position, packed: data/pack.js) and
+ * whole-game analysis (one point per position, packed: data/pack.js),
+ * `refined` the closer looks at its key mistakes once they are all done, and
  * `review` the post-game review built from it (play/review-model.js), so
- * both live with their game and go when it goes.
+ * all live with their game and go when it goes.
  *
  * The game files are read only when one is needed (the store opens
  * `games/` lazily); the history, Today and the background analysis read
@@ -37,7 +38,7 @@
 import { cleanMeta } from "./record-meta.js";
 import { store as appStore } from "./store.js";
 import { CURRENT_KEY, GAMES_PREFIX, INDEX_KEY, STORE_V } from "./migrate.js";
-import { packAnalysis } from "./pack.js";
+import { packAnalysis, packCloser } from "./pack.js";
 
 export { CURRENT_KEY, GAMES_PREFIX, INDEX_KEY, packAnalysis };
 const FILE_FIELDS = ["id", "createdAt", "updatedAt", "finishedAt", "source", "sgf"];
@@ -126,6 +127,7 @@ function entryOf(file) {
     meta: cleanMeta(file.meta),
     review: r ? { v: r.v ?? null, confidence: r.confidence ?? null, lineKey: r.lineKey ?? null, swing: swingOf(r) } : null,
     analyzed: Array.isArray(file.analysis) && file.analysis.length > 0,
+    refined: isObject(file.refined),
   };
 }
 
@@ -206,6 +208,7 @@ function toRecord(file) {
   for (const k of FILE_FIELDS) rec[k] = file[k] ?? null;
   rec.report = file.review ?? null;
   rec.analysis = file.analysis ?? null;
+  rec.closer = isObject(file.refined) ? file.refined : null;
   return withInfo(rec, e, true);
 }
 
@@ -216,6 +219,7 @@ function entryRecord(e) {
   rec.sgf = null;
   rec.report = null;
   rec.analysis = null;
+  rec.closer = null;
   return withInfo(rec, e, false);
 }
 
@@ -225,6 +229,7 @@ function withInfo(rec, e, loaded) {
   rec.reviewConfidence = e.review?.confidence ?? null;
   rec.swing = e.review?.swing ?? null;
   rec.analyzed = !!e.analyzed;
+  rec.refined = !!e.refined;
   rec.loaded = loaded;
   return rec;
 }
@@ -251,7 +256,7 @@ const unread = (id) => store.has(gameKey(id)) && !store.isLoaded(gameKey(id));
 /** A file-shaped stand-in from the index, for a change made before the file is read. */
 function shellOf(id) {
   const e = index().get(id);
-  return e ? { id, createdAt: e.createdAt, updatedAt: e.updatedAt, finishedAt: e.finishedAt, source: e.source, sgf: "", meta: { ...e.meta }, review: e.review, analysis: e.analyzed ? [] : undefined } : null;
+  return e ? { id, createdAt: e.createdAt, updatedAt: e.updatedAt, finishedAt: e.finishedAt, source: e.source, sgf: "", meta: { ...e.meta }, review: e.review, analysis: e.analyzed ? [] : undefined, refined: e.refined ? {} : undefined } : null;
 }
 
 /**
@@ -273,7 +278,7 @@ function change(id, fn) {
     const e = entryOf({ ...preview, sgf: preview.sgf || "" });
     if (e) {
       // What the index knows until the file is read (the review and analysis stay as they were).
-      index().set(id, { ...e, review: shell?.review ?? null, analyzed: !!index().get(id)?.analyzed });
+      index().set(id, { ...e, review: shell?.review ?? null, analyzed: !!index().get(id)?.analyzed, refined: !!index().get(id)?.refined });
       saveIndex();
     }
   }
@@ -365,8 +370,8 @@ export function saveGame(game, { id = null, name = "", source = "game", keepPlac
 }
 
 /**
- * Merge fields into a game without moving it in the history. `report` and
- * `analysis` go to the file's review and analysis (null removes them); the
+ * Merge fields into a game without moving it in the history. `report`,
+ * `analysis` and `closer` go to the file's review, analysis and refined (null removes them); the
  * file's times and source to the file; everything else to its meta. The id
  * and the moves (saveGame) are not patched.
  */
@@ -374,12 +379,13 @@ export function patchGame(id, patch) {
   if (!id || !ID.test(String(id)) || trashed(id) || !store.has(gameKey(id))) return null;
   const packed = { ...(patch || {}) };
   if (packed.analysis != null) packed.analysis = packAnalysis(packed.analysis);
+  if (packed.closer != null) packed.closer = packCloser(packed.closer);
   return change(id, (f) => {
     if (!f) return null;
     const file = { ...f, meta: { ...(f.meta || {}) } };
     for (const [k, v] of Object.entries(packed)) {
-      if (k === "report" || k === "review" || k === "analysis") {
-        const field = k === "analysis" ? "analysis" : "review";
+      if (k === "report" || k === "review" || k === "analysis" || k === "closer") {
+        const field = k === "analysis" ? "analysis" : k === "closer" ? "refined" : "review";
         if (v == null) delete file[field];
         else file[field] = v;
       } else if (k === "createdAt" || k === "updatedAt" || k === "finishedAt" || k === "source") file[k] = v;

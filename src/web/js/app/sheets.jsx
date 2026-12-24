@@ -15,9 +15,10 @@ import { LevelSheet, SettingsSheet } from "./settings-sheet.jsx";
 import { Onboarding } from "./onboarding.jsx";
 import { ShortcutsSheet } from "./shortcuts-sheet.jsx";
 import { Modal } from "./modal.jsx";
+import { HumanAskSheet } from "./human-hint.jsx";
 
 /** Every kind of sheet: `state.sheet.kind` → its component. */
-const SHEETS = { newGame: NewGameSheet, settings: SettingsSheet, level: LevelSheet, onboarding: Onboarding, shortcuts: ShortcutsSheet, confirm: ConfirmSheet, rename: RenameSheet, sgfGames: SgfGamesSheet, importReport: ImportReportSheet };
+const SHEETS = { newGame: NewGameSheet, settings: SettingsSheet, level: LevelSheet, onboarding: Onboarding, shortcuts: ShortcutsSheet, confirm: ConfirmSheet, rename: RenameSheet, sgfGames: SgfGamesSheet, importReport: ImportReportSheet, humanAsk: HumanAskSheet };
 export const SHEET_KINDS = Object.keys(SHEETS);
 
 /** A sheet that cannot render closes itself and says so; the app behind it stays usable. */

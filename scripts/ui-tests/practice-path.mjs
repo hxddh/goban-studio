@@ -89,7 +89,7 @@ export default async function ({ check, assert, fresh, onboard, audit, origin })
     assert((await page.locator(".catalog .unit.open .lesson-row").count()) > 0, "the unit you are in is open");
     await page.click(".catalog-tabs button >> nth=1");
     await page.waitForSelector(".catalog .topic-row");
-    assert((await page.locator(".catalog .topic-row").count()) === 8, "the problem topics as rows");
+    assert((await page.locator(".catalog .topic-row").count()) === 9, "the problem topics as rows");
     assert((await page.locator(".catalog .shape-chips .chip").count()) > 0, "the basic shapes");
     assert((await page.locator(".catalog .btn.primary:visible").count()) === 0, "the catalog has no primary");
     await page.click(".catalog .topic-row >> nth=0");

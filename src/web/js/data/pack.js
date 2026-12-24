@@ -47,6 +47,16 @@ export function keptIndices(points, keep = KEEP_SWINGS) {
   return out;
 }
 
+/**
+ * The closer looks at a game's key mistakes (play/analysis.js lookCloser) →
+ * what its file keeps: { [main-line index]: the look after the move, with
+ * the one before it as `before` }, their maps as plain rounded arrays.
+ */
+export function packCloser(refined) {
+  const one = (p) => (p && isMap(p.ownership) ? { ...p, ownership: Array.from(p.ownership, round3) } : p);
+  return Object.fromEntries(Object.entries(refined || {}).filter(([, a]) => a).map(([i, a]) => [i, { ...one(a), before: one(a.before) ?? null }]));
+}
+
 /** A whole-game analysis (one point per position) → what its file keeps. */
 export function packAnalysis(points, { keep = KEEP_SWINGS } = {}) {
   if (!Array.isArray(points)) return points;

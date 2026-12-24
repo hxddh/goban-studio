@@ -72,16 +72,19 @@ export default async function ({ test, assert, root }) {
   // (empty), on 19×19 another empty point, T1, from move 12 on (the same
   // point missed twice would be one key mistake), and the second candidate
   // B1 is 1 point worse.
+  // `deep(k, visits)`: what a closer look says of the position after move k instead ({ lead, best }).
+  let deep = () => null;
   const info = (size, visits, moves = "") => {
     const n = size * size;
     const k = moves.trim() ? moves.trim().split(/\s+/).length / 2 : 0;
-    const lead = size === 19 ? 0.5 - (k >= 11 ? 6 : 0) - (k >= 21 ? 6 : 0) : 0.5;
+    const seen = deep(k, visits) || {};
+    const lead = seen.lead ?? (size === 19 ? 0.5 - (k >= 11 ? 6 : 0) - (k >= 21 ? 6 : 0) : 0.5);
     const wr = 1 / (1 + Math.exp(-lead / 8));
     // Black to move: B1 is a point worse for Black; White to move: for White.
     const b1 = k % 2 === 0 ? lead - 1 : lead + 1;
     const wr1 = 1 / (1 + Math.exp(-b1 / 8));
     const own = "ownership " + Array(n).fill("0").join(" ");
-    const top = size === 19 && k >= 12 ? "T1" : "A1";
+    const top = seen.best || (size === 19 && k >= 12 ? "T1" : "A1");
     return `info move ${top} visits ${visits} winrate ${wr} scoreLead ${lead} order 0 pv ${top} info move B1 visits ${Math.max(1, visits >> 2)} winrate ${wr1} scoreLead ${b1} order 1 pv B1 ${own}`;
   };
   globalThis.zero = {
@@ -336,6 +339,93 @@ export default async function ({ test, assert, root }) {
       await idle();
     });
 
+    await test("play analysis: the review, the drills and Today say the same, from the closer looks, and it is stored", async () => {
+      await idle();
+      state.profile = PM.newProfile();
+      // Looked at closely, move 11 lost nothing and the better move at 21 is another one.
+      deep = (k, visits) => (visits !== 120 ? null : k === 10 || k === 11 ? { lead: 0.5 } : k === 20 ? { lead: -5.5, best: "S1" } : null);
+      const agree = (r, rec, what) => {
+        const said = r.model.moments.map((m) => [m.index, m.best.x, m.best.y]);
+        assert.deepEqual(said, [[21, 17, 18]], what);
+        assert.deepEqual(rec.report.moments.map((m) => [m.index, m.best.x, m.best.y]), said, what + ": stored");
+        assert.deepEqual(state.profile.mistakes.filter((m) => m.gameId === rec.id).map((m) => [m.index, m.best.x, m.best.y]), said, what + ": the drills");
+        assert.deepEqual([C.lastGameDrill()?.index, C.lastGameDrill()?.best.x], [21, 17], what + ": Today");
+        assert.equal(r.focus, 21, what + ": the board is on it");
+        assert.deepEqual([r.variation.moves[0].x, r.variation.moves[0].y], [17, 18], what + ": with the line the text names");
+      };
+      try {
+        const g = finishRatedGame(40);
+        let r = state.review;
+        await until(() => !r.analyzing, 15000, "the first look");
+        assert.equal(state.profile.mistakes.length, 0, "no drill from the first look alone");
+        await until(() => !r.refining, 15000, "the closer looks");
+        agree(r, Lib.getGame(g.recordId), "at first");
+        C.dropReview();
+        // Opened again: the same at once, without a search.
+        const seen = requests.length;
+        C.openRecord(g.recordId);
+        r = state.review;
+        assert.equal(r.refining, false);
+        assert.equal(requests.length, seen, "no search");
+        agree(r, Lib.getGame(g.recordId), "opened again");
+        C.dropReview();
+        // Without KataGo here too.
+        state.engine = { kind: "offline", name: "", available: false };
+        C.openRecord(g.recordId);
+        assert.deepEqual(state.review.model.moments.map((m) => m.index), [21], "and without KataGo");
+        C.dropReview();
+        state.engine = { kind: "katago", name: "KataGo test", available: true };
+        // A game left while its closer looks run: they go on in the background, and teach the same.
+        state.profile = PM.newProfile();
+        const g2 = finishRatedGame(40);
+        r = state.review;
+        await until(() => r.refining, 15000, "the closer looks begin");
+        C.dropReview();
+        await until(() => Lib.getGame(g2.recordId).learned, 15000, "the background");
+        assert.deepEqual(state.profile.mistakes.map((m) => [m.gameId, m.index, m.best.x]), [[g2.recordId, 21, 17]]);
+        await idle();
+        // Drills an older version made from the first look alone: the untried one is put right, a tried one is the player's.
+        const old = (index, tries) => ({ id: `${g2.recordId}-${index}`, gameId: g2.recordId, index, sgf: g2.game.toSGF(), size: 19, color: 1, played: { x: 4, y: 4 }, best: { x: 0, y: 18 }, accept: [{ x: 0, y: 18 }], loss: 6, tries });
+        const base = PM.newProfile();
+        state.profile = { ...base, mistakes: [old(11, 0), old(21, 0)] };
+        Lib.patchGame(g2.recordId, { closer: null });
+        await C.queueAnalysis(g2.recordId, { closer: true }).promise;
+        assert.deepEqual(state.profile.mistakes.map((m) => [m.index, m.best.x]), [[21, 17]]);
+        state.profile = { ...base, mistakes: [old(11, 2)] };
+        Lib.patchGame(g2.recordId, { closer: null });
+        await C.queueAnalysis(g2.recordId, { closer: true }).promise;
+        assert.deepEqual(state.profile.mistakes.map((m) => m.index), [11], "a drill that was tried stays, and an old game brings no new one");
+      } finally {
+        deep = () => null;
+        state.engine = { kind: "katago", name: "KataGo test", available: true };
+      }
+      await idle();
+    });
+
+    await test("play analysis: a stone after the last move of a finished game is a line being tried, never part of the game", async () => {
+      await idle();
+      state.profile = PM.newProfile();
+      const g = finishRatedGame(40);
+      const r = state.review;
+      await until(() => !r.analyzing && !r.refining, 15000, "the analysis");
+      const line = r.game.mainLine();
+      r.game.goto(line.at(-1).id);
+      const sgf = r.game.toSGF();
+      const said = state.toasts.length;
+      C.reviewPlay(9, 9);
+      assert.ok(r.draft, "a line being tried");
+      assert.equal(state.toasts.length, said, "no error");
+      assert.equal(r.game.mainLine().length, line.length, "the game has the same moves");
+      assert.equal(C.onMainLine(), false);
+      assert.equal(C.draftKeepable(), false, "it cannot be made part of the record");
+      C.discardDraft();
+      assert.equal(r.game.toSGF(), sgf);
+      C.reviewPlay(9, 9);
+      C.dropReview();
+      assert.equal(loadSGF(Lib.getGame(g.recordId).sgf).game.mainLine().length, line.length);
+      await idle();
+    });
+
     await test("play analysis: a stored analysis is used only for its own moves; only a finished game teaches the player model", async () => {
       await idle();
       const g = finishRatedGame(40);
@@ -369,6 +459,8 @@ export default async function ({ test, assert, root }) {
       live.setResult("W+R");
       Lib.saveGame(live, { id: saved.id, keepPlace: true });
       assert.ok(Analysis.storeAnalysis(saved.id, live, points, { humanColor: BLACK }));
+      assert.notEqual(Lib.getGame(saved.id).learned, true, "not before its key moves had their closer look");
+      assert.ok(Analysis.storeAnalysis(saved.id, live, points, { humanColor: BLACK, closer: true }));
       assert.equal(Lib.getGame(saved.id).learned, true, "the finished game teaches it, once");
       await idle();
     });

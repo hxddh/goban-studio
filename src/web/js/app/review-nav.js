@@ -90,8 +90,9 @@ export function discardDraft() {
 /**
  * Whether the line being tried can be kept. Not from the last move of a
  * game still in play: the game goes on from there, and a move tried at
- * that point never becomes part of it (settleLive).
+ * that point never becomes part of it (settleLive). Nor from the end of a
+ * finished one: a record goes no further than its result.
  */
 export function draftKeepable(r = state.review) {
-  return !!r?.draft && !(r.live0 && r.draft.from === r.live0.end);
+  return !!r?.draft && !(r.live0 && r.draft.from === r.live0.end) && !r.draft.from.result;
 }

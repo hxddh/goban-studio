@@ -53,6 +53,14 @@ so the store never lists them.
 A launch while the update helper is replacing the app exits at once
 (`src/install_apply.zig ownUpdateInProgress`).
 
+## v22
+
+Nothing has to be converted. `games/<id>.json` may hold `refined`, the closer
+looks at its key moves, packed like `analysis`: the review, the drills and
+Today read the same ones. A review stored by an older version is written
+again in the background from the stored analysis. `settings.json` gained
+`humanAsked` and `againSkipped`. An older app ignores all of them.
+
 ## Files
 
 Desktop: files under `<app data>/data`. Browser preview: `localStorage`

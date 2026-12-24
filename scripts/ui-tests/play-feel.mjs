@@ -77,7 +77,7 @@ export default async function ({ check, assert, fresh, onboard, origin }) {
     assert(!js.includes(JSON.stringify(someProblem.hint.en)), "a problem's hint is in the bundle");
     assert(!js.includes(someClassic.sgf.slice(40, 120)), "a classic's record is in the bundle");
     assert(Object.values(part("course")).every((steps) => Array.isArray(steps) && steps.length), "content/course.json");
-    assert(Object.values(part("problems")).every((p) => Array.isArray(p.diagram)), "content/problems.json");
+    assert(Object.values(part("problems")).every((p) => Array.isArray(p.diagram) || (typeof p.moves === "string" && Array.isArray(p.choices))), "content/problems.json");
     assert(Object.values(part("classics")).every((c) => typeof c.sgf === "string"), "content/classics.json");
     return `${(bytes / 1024).toFixed(0)} KB`;
   });

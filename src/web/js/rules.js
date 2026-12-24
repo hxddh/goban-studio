@@ -721,9 +721,10 @@ export class Game {
   /**
    * Play a stone. `setup` (SGF import only) is a mid-game AB / AW / AE
    * applied to the board just before the move; it is stored on the new node.
+   * `after`: from a position the game ended on too (a line tried in review).
    */
-  play(x, y, { color = null, force = false, setup = null } = {}) {
-    if (!force && this.current.phase !== "playing") return { ok: false, reason: "phase" };
+  play(x, y, { color = null, force = false, setup = null, after = false } = {}) {
+    if (!force && !after && this.current.phase !== "playing") return { ok: false, reason: "phase" };
     const sign = color || this.current.turn;
     if (!force && sign !== this.current.turn) return { ok: false, reason: "turn" };
     if (x < 0 || y < 0 || x >= this.size || y >= this.size) return { ok: false, reason: "outside" };
@@ -891,7 +892,7 @@ export class Game {
   /** Is `node` on the main line? */
   isMainLine(node) {
     if (!node) return false;
-    for (let c = node; c.parent; c = c.parent) if (c.parent.children[0] !== c) return false;
+    for (let c = node; c.parent; c = c.parent) if (c.parent.children[0] !== c || c.parent.result) return false;
     return true;
   }
 
@@ -1031,7 +1032,8 @@ export class Game {
     let n = this.root;
     while (n) {
       out.push(n);
-      n = n.children[0] || null;
+      // A game goes no further than its result: a line tried after it is not the game.
+      n = n.result ? null : n.children[0] || null;
     }
     return out;
   }

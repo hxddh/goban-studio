@@ -59,8 +59,7 @@ export function indexModules(index) {
   const J = (v) => JSON.stringify(v);
   return {
     "content/course.js": `export const COURSE = ${J(index.course)};`,
-    "content/problems.js": `export const PROBLEMS = ${J(index.problems)};\nexport const THEMES = ${J(index.themes)};\nexport const SHAPES = ${J(index.shapes)};`,
-    "content/problem-grades.json": `export default ${J(index.grades)};`,
+    "content/bank.js": `export const PROBLEMS = ${J(index.problems)};\nexport const THEMES = ${J(index.themes)};\nexport const SHAPES = ${J(index.shapes)};\nexport const GRADES = ${J(index.grades)};`,
     "content/classics.js": `export const CLASSICS = ${J(index.classics)};`,
     "content/lazy.js": "export const LAZY = true;",
   };

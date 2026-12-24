@@ -38,6 +38,18 @@ export function triable(r = state.review) {
 /** Searches per judgement, by board size. */
 const judgeVisits = (size) => (size === 19 ? 160 : size === 13 ? 200 : 240);
 
+/** What a move costs from the position `game` stands at, judged as Try again judges: { good, loss }, or null without an answer. */
+export async function judgeAt(game, tried, color, signal) {
+  const pos = gameAt(game, game.current);
+  const look = () => Engine.analyzeNode(pos, pos.current, judgeVisits(pos.size), { signal, lane: "interactive" }).catch(() => null);
+  const before = await look();
+  if (!before || signal?.aborted) return null;
+  const known = judgeTry({ tried, color, before });
+  if (known) return known;
+  if (!pos.play(tried.x, tried.y).ok) return null;
+  return judgeTry({ tried, color, before, after: await look() });
+}
+
 /** The position of a node as a game of its own (root stones, then the moves to it; play-ctl playFromHere too). */
 export function gameAt(src, node) {
   // The root stones are copied, not placed again from the handicap, and

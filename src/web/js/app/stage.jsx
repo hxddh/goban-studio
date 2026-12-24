@@ -18,6 +18,7 @@
 import * as S from "../solver.js";
 import { BLACK } from "../rules.js";
 import { loadSGF } from "../sgf.js";
+import { lettered, questionGame, toPlay } from "../play/whole-board.js";
 import { state } from "./store.js";
 import * as C from "./controller.js";
 import { Board } from "./parts.jsx";
@@ -69,6 +70,11 @@ export function recordBoard(thumb, size, lastMove = null) {
 
 /** A problem's window and stones, with its key stones marked, exactly as it opens. */
 export function problemBoard(def, playable = false) {
+  if (def?.topic === "whole" && def.moves) {
+    const game = questionGame(def);
+    const marks = lettered(def, state.profile.problems?.[def.id]?.tries || 0).map((c) => ({ x: c.x, y: c.y, type: "label", label: c.letter, tone: "accent" }));
+    return still(19, game.current.board.signMap, { lastMove: game.current.move, marks, ...(playable ? { interactive: true, hoverColor: toPlay(def) } : {}) });
+  }
   if (!Array.isArray(def?.diagram)) return null;
   const pz = S.createPuzzle(C.shownDef(def));
   const board = S.signMap(pz, S.initialState(pz));

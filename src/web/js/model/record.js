@@ -145,6 +145,27 @@ export function addMistake(profile, m, now = 0) {
   return { ...p, mistakes: [drill, ...p.mistakes].slice(0, MAX_MISTAKES) };
 }
 
+/**
+ * The drills of game `gameId` are `drills`: new ones are added, one nobody
+ * has tried yet is brought up to date, or goes when it is no longer among
+ * them. A drill that was tried stays as it is, its reviews are the
+ * player's; it only gains its kind when it had none.
+ * `add: false` (a game that taught before) adds one only in the place of one
+ * that goes, so a drill removed or long forgotten does not come back.
+ */
+export function keepDrills(profile, gameId, drills, now = 0, { add = true } = {}) {
+  let p = normalizeProfile(profile);
+  const next = new Map(drills.map((d) => [d.index, d]));
+  p = { ...p, mistakes: p.mistakes.filter((m) => m.gameId !== gameId || m.tries > 0 || next.has(m.index)).map((m) => (m.gameId !== gameId || !next.has(m.index) ? m : m.tries > 0 ? { ...m, theme: m.theme || next.get(m.index).theme } : { ...m, ...next.get(m.index) })) };
+  let places = add ? drills.length : normalizeProfile(profile).mistakes.length - p.mistakes.length;
+  for (const d of drills) {
+    const n = p.mistakes.length;
+    if (places > 0) p = addMistake(p, d, now);
+    if (p.mistakes.length > n) places--;
+  }
+  return p;
+}
+
 /** One attempt at a drill, scheduled by the same memory model as problems (found: good, else again). */
 export function recordMistake(profile, id, { solved = false } = {}, now = 0) {
   const p = normalizeProfile(profile);

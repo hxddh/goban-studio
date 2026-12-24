@@ -13,7 +13,10 @@ player model, `src/web/js/model/player.js` (`evidence`, `focus`,
 `profile.games`. Each rated game against the computer gets one, and the
 post-game analysis completes it. A record keeps the themes of up to ten
 explained mistakes (`describeMistakes`: ladder, snapback, double atari, cut,
-vital point, eye space, ko, races). It also keeps the points each
+vital point, eye space, ko, races; a mistake on 13×13 or 19×19 with no
+tactic in it has one of the four whole-board kinds: the right point nearby,
+when to answer, when to play elsewhere, big points and direction;
+`src/web/js/play/whole-board.js`). It also keeps the points each
 theme cost (`themeLoss`). The report and the review explain the same
 mistakes, so they agree with the record. Only records with an analysis count.
 
@@ -54,6 +57,9 @@ keeps its latest attempt, so reviewing last week's misses would otherwise
 erase the evidence the focus came from.
 
 ## Solving level
+
+Whole-board questions are left out of it, and of the placement quiz: with
+three or four points to choose from, a guess is right too often.
 
 The grades (shown as Level 1–5) estimate how hard a problem is for a
 person (theme, reading that branches, plausible wrong moves;

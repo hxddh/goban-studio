@@ -52,7 +52,10 @@ text is about.
   your level; 3, 5 or 10 items), and beneath it a quiet switch between the
   course (23 units, 104 lessons, 377 steps) and the 543 problems by topic,
   classic shape and your own game mistakes, as numbers that show their
-  status; the one you point at is on the board. A problem's name appears once you solve it. Reviews are spaced
+  status; the one you point at is on the board. 304 whole-board questions
+  ask which of three or four points is the biggest, and then say how many
+  points each one is behind. Every mistake kept from your games is on one
+  page, game by game, with a way back to the game. A problem's name appears once you solve it. Reviews are spaced
   by a memory model and come back turned, mirrored or in the other colour.
   Difficulty is Level 1–5.
 - **Library** (⌘4) — your games (the one in progress and unfinished ones
@@ -179,6 +182,11 @@ The course and the problems are proved, not just counted.
   have seki as their best result. Bent four in the corner is never life.
 - The 34 endgame problems are proved by exact counting of a sealed
   region, with sente, gote and every follow-up read out.
+- The 304 whole-board questions come from games KataGo played against
+  itself at 12 kyu to 1 dan. Two networks looked at every point, and a
+  question is kept only when both put the same one at least three points
+  ahead (`docs/whole-board.md`). They give the points; a reason only where
+  both networks give the same one.
 - Every problem shown again in a review is turned, mirrored or
   colour-swapped, and proved in that form too
   (`scripts/check-transforms.mjs`).
@@ -298,8 +306,8 @@ three packages on the CPUs they ship for, and only then creates the tag
 and the GitHub release:
 
 ```bash
-gh workflow run release.yml --ref main -f tag=v21.0.0
-gh workflow run release.yml -f tag=v21.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
+gh workflow run release.yml --ref main -f tag=v22.0.0
+gh workflow run release.yml -f tag=v22.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
 ```
 
 The tag must be `v` + the version in `package.json`, its notes must exist

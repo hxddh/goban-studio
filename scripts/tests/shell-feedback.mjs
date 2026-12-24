@@ -590,7 +590,7 @@ try {
   });
 
   await test("sheets: the kinds a test must open are the kinds the app has", () => {
-    assert.deepEqual([...A.SHEET_KINDS].sort(), ["confirm", "importReport", "level", "newGame", "onboarding", "rename", "settings", "sgfGames", "shortcuts"]);
+    assert.deepEqual([...A.SHEET_KINDS].sort(), ["confirm", "humanAsk", "importReport", "level", "newGame", "onboarding", "rename", "settings", "sgfGames", "shortcuts"]);
   });
 } finally {
   mock.timers.reset();

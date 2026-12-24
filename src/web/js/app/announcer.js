@@ -35,7 +35,7 @@ function boardContext() {
   if (state.space === "play" && state.game) return { kind: "play", game: state.game.game };
   if (state.space !== "practice") return null;
   const pr = state.practice;
-  if (pr.view === "problem" && pr.problem) return { kind: "problem", P: pr.problem };
+  if (pr.view === "problem" && pr.problem) return { kind: "problem", P: pr.problem, ...(pr.problem.whole ? { game: pr.problem.whole.game } : {}) };
   if (pr.view === "mistake" && pr.mistake) return { kind: "drill", D: pr.mistake, game: pr.mistake.game };
   if (pr.view === "lesson" && pr.lesson?.cur) {
     const cur = pr.lesson.cur;
@@ -57,7 +57,7 @@ function stepText(L) {
 function turnSentence(ctx, model) {
   if (!ctx) return model.hoverColor ? A.turnText(model.hoverColor) : "";
   if (ctx.kind === "problem") {
-    const goal = C.goalText(ctx.P.pz);
+    const goal = C.problemGoal(ctx.P);
     return ctx.lesson ? [stepText(ctx.lesson), goal].join(t("a11y.sentence")) : goal;
   }
   if (ctx.kind === "lesson") return stepText(ctx.lesson);
@@ -224,6 +224,10 @@ export function watch() {
 
 function watchProblem(P, now, standalone) {
   now.problem = P;
+  if (P.whole) {
+    if (seen.problem !== P) announce([t("a11y.problem", [C.problemGoal(P)]), P.whole.choices.map((c) => `${c.letter} ${C.choicePoint(c)}`).join(", ")].join(t("a11y.sentence")));
+    return;
+  }
   now.last = P.last;
   now.feedback = P.feedback;
   now.answer = P.answer;

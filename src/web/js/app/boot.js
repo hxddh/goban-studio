@@ -14,7 +14,7 @@ import { detectLang, loadLang, preloadLangs, setLang, t } from "../i18n.js";
 import * as Audio from "../audio.js";
 import { hasNative, isPackaged } from "../host.js";
 import { onContentWait, preload as preloadContent, withContent } from "../content.js";
-import { state, update, toast, runTask } from "./store.js";
+import { state, update, updateSlice, toast, runTask } from "./store.js";
 import { PROFILE_KEY, applyAppearance, changeProfile, setRestorer, setSetting } from "./ctl-core.js";
 import { unfinishedGame } from "./game-session.js";
 import { maybeComputerMove, ponder } from "./game-turn.js";
@@ -128,9 +128,10 @@ export async function boot() {
   const note = takeNote();
   if (note) toast(t("backup.note." + note), note === "restorePartial" ? "warning" : "success", 7000);
   // Lesson steps, problem bodies and classic records follow on idle
-  // (content.js). Nothing on screen reads them before it is opened, and
-  // what opens them waits for them, so their arrival renders nothing.
-  preloadContent(() => update());
+  // (content.js). What opens them waits for them. When one arrives, a page
+  // that lists content is drawn again; a game or a review shows none, and
+  // is not drawn again in the middle of its analysis.
+  preloadContent(() => state.space !== "play" && !state.review && updateSlice("practice"));
   // The other languages too, so choosing one in Settings shows it at once.
   setTimeout(preloadLangs, 1500);
   checkEngine();

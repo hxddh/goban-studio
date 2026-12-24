@@ -90,6 +90,9 @@ function AgainHero({ m, eyebrow }) {
           {t("try.again")}
         </Button>
         <Button onClick={() => C.openNewGame()}>{t("common.newGame")}</Button>
+        <Button kind="ghost" onClick={C.skipAgain}>
+          {t("today.againSkip")}
+        </Button>
       </div>
     </section>
   );

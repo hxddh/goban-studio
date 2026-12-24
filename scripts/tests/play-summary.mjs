@@ -51,6 +51,12 @@ await test("play summary: summarizeGame counts losses, mistakes, blunders and ac
   assert.deepEqual(s.takeaways[0].params.slice(0, 3), [{ key: "phaseIn.middle" }, "8", 59]);
   assert.equal(s.takeaways[1].index, 25);
   assert.equal(s.takeaways[2].phase, "opening");
+  // Never "steady in the opening" right after "most was lost in the opening".
+  for (const losses of [{ 5: 3 }, { 25: 8 }, { 79: 2.5 }, { 5: 2, 25: 2 }]) {
+    const take = summarizeGame(v5Review({ losses })).takeaways;
+    const named = take.find((t) => t.kind === "phase")?.phase;
+    assert.ok(!named || take.every((t) => t.kind !== "steady" || t.phase !== named), JSON.stringify(losses));
+  }
   // Without a player's colour both sides are described, with *Of keys.
   const both = summarizeGame({ ...review, meta: {} });
   assert.ok(both.takeaways.length === 3 && both.takeaways.every((t) => /Of$/.test(t.key)));

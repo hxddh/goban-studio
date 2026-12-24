@@ -12,7 +12,7 @@ import { Dots, Icon, Segmented } from "../app/parts.jsx";
 import { Toolbar } from "../app/chrome.jsx";
 import { StageBoard, bareBoard } from "../app/stage.jsx";
 
-export const TOPICS = ["capture", "escape", "connect", "life", "kill", "race", "technique", "endgame"];
+export const TOPICS = ["capture", "escape", "connect", "life", "kill", "race", "technique", "endgame", "whole"];
 
 export function CatalogView() {
   return (
@@ -118,6 +118,8 @@ export function CatalogSections({ first = true } = {}) {
 }
 
 /** Personal game mistakes drilled from reviews — shown only once the player has some, giving higher-dan players a living drill bank. */
+const FEW = 4;
+
 function MistakesSection({ mistakes }) {
   if (!mistakes?.length) return null;
   const now = Date.now();
@@ -127,13 +129,13 @@ function MistakesSection({ mistakes }) {
     .sort((a, b) => {
       if (isDue(a) !== isDue(b)) return isDue(a) ? -1 : 1;
       return (b.at || 0) - (a.at || 0);
-    })
-    .slice(0, 6);
+    });
+  const listed = ordered.slice(0, FEW);
   return (
     <section class="section first" aria-label={t("practice.mistakes.title")}>
       <h2 class="section-title">{t("practice.mistakes.title")}</h2>
       <ul class="group mistakes-list">
-        {ordered.map((m) => {
+        {listed.map((m) => {
           const due = isDue(m);
           return (
             <li key={m.id}>
@@ -148,6 +150,9 @@ function MistakesSection({ mistakes }) {
           );
         })}
       </ul>
+      <button type="button" class="link mistakes-all" onClick={() => C.openMistakes()}>
+        {t("mistakes.all", [mistakes.length])}
+      </button>
     </section>
   );
 }
