@@ -59,8 +59,8 @@ const STANDARD_DARK = {
   dark: true,
   wood: true,
   // The light board's wood, multiplied by this: the same board in less light.
-  woodTint: "#DDD2C3",
-  base: "#C79F68",
+  woodTint: "#E1D6C7",
+  base: "#CCA36B",
   line: "rgba(26, 17, 6, 0.8)",
   edge: "rgba(26, 17, 6, 0.9)",
   star: "rgba(26, 17, 6, 0.9)",

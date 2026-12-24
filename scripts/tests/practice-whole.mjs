@@ -37,7 +37,7 @@ await test("whole-board: every question is a legal position with a clear answer,
     assert.ok(!ids.has(q.id), q.id);
     ids.add(q.id);
     assert.ok(W.isWholeTheme(q.theme), `${q.id}: ${q.theme}`);
-    assert.ok(q.grade >= 3 && q.grade <= 5, `${q.id}: grade ${q.grade}`);
+    assert.ok(q.grade >= 1 && q.grade <= 5, `${q.id}: grade ${q.grade}`);
     const game = W.questionGame(q);
     assert.equal(game.moveNumber, q.moves.length / 2, `${q.id}: every move is legal`);
     assert.equal(game.turn, W.toPlay(q), `${q.id}: whose turn`);

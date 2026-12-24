@@ -195,7 +195,7 @@ force; the table gives the light standard palette.
   the way half the lines do, and what shows between the lines takes the eye
   from the stones (`scripts/tests/play-board-quiet.mjs` bounds both). The board is a block: its near side shows
   below it, 10 px, in its own shade. In the dark theme it is the same wood
-  in less light (multiplied, mean `#C79F68`): black stones stand at ≥ 7:1 on
+  in less light (multiplied, mean `#CCA36B`): black stones stand at ≥ 7:1 on
   it as by day, lines and coordinates at ≥ 4.5:1 on both, white stones are
   toned down 3 %. The stones, slate and shell, are shaded per pixel at the
   size they are drawn (`src/web/js/board-material.js`), lit by one large soft

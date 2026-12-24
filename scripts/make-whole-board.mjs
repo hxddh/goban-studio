@@ -19,6 +19,9 @@
  *           rank), reason (only when both networks give the same kind) and
  *           the file.
  *
+ * `--easy yes` makes questions for beginners (EASY below); `--batch n` adds
+ * games to those before. A released question keeps its id and its points.
+ *
  * The networks are not in the repository (docs/whole-board.md names them).
  */
 import { spawn } from "node:child_process";
@@ -39,7 +42,9 @@ export const MARGIN = 3;
 const NEAR_BEST = 1.5;
 const GAMES = { rank_12k: 8, rank_8k: 10, rank_5k: 10, rank_2k: 10, rank_1d: 10 };
 const LENGTH = 130;
-const FINDERS = ["rank_15k", "rank_10k", "rank_5k", "rank_1k", "rank_3d"];
+const FINDERS = ["rank_15k", "rank_10k", "rank_5k", "rank_1k", "rank_3d", "rank_20k"];
+// `--easy yes`: questions for beginners. Games of beginners, a wider lead, and only those whose answer they more often than not see.
+const EASY = { games: { rank_20k: 10, rank_18k: 8, rank_15k: 8 }, margin: 5, sees: 0.5 };
 const VISITS = { look: 24, small: 150, strong: 40 };
 
 const [step, ...rest] = process.argv.slice(2);
@@ -86,6 +91,8 @@ export function replay(moves) {
 }
 
 // `--batch n`: games beside those of the batches before, with their own numbers and moves.
+const easy = opt.easy === "yes";
+const margin = easy ? EASY.margin : MARGIN;
 const batch = Number(opt.batch || 0);
 const FIRST = batch * 100;
 let seed = 20270122 + batch * 7919;
@@ -93,7 +100,7 @@ const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 
 async function games() {
   const human = engine(["-model", opt.net, "-human-model", opt.human], 4);
-  const jobs = Object.entries(GAMES).flatMap(([rank, n]) => Array.from({ length: batch ? 8 : n }, () => rank));
+  const jobs = Object.entries(easy ? EASY.games : GAMES).flatMap(([rank, n]) => Array.from({ length: batch && !easy ? 8 : n }, () => rank));
   const played = await Promise.all(
     jobs.map(async (rank) => {
       const g = new Game({ size: SIZE, komi: KOMI });
@@ -128,7 +135,7 @@ async function games() {
     }),
   );
   small.stop();
-  const before = batch ? JSON.parse(fs.readFileSync(file("found.json"), "utf8")) : [];
+  const before = batch && fs.existsSync(file("found.json")) ? JSON.parse(fs.readFileSync(file("found.json"), "utf8")) : [];
   fs.writeFileSync(file("found.json"), JSON.stringify([...before, ...found]));
 }
 
@@ -182,22 +189,25 @@ async function check() {
     if (smallRoot.best.pass) return keep({ id: q.id, no: "pass" });
     let choices = lettered(q, smallRoot.best, policies);
     if (!choices) return keep({ id: q.id, no: "same" });
+    // Whether a beginner sees it can be asked before anything is searched.
+    const share = (k, list) => { const p = list.map((v) => Math.max(0, policies[k][point(v).y * SIZE + point(v).x])); return p[0] / (p.reduce((x, y) => x + y, 0) || 1); };
+    if (easy && share(0, choices.slice(0, 4)) < EASY.sees) return keep({ id: q.id, no: "hard" });
     const after = async (e, visits, list) => Promise.all(list.map(async (v) => read(await e.ask([...q.moves, [colour, v]], visits, { includeOwnership: true }))));
     const s = await after(small, VISITS.small, choices);
     // A point people play that is nearly as good as the answer is no wrong choice: it is left out.
     let room = 4;
-    const fits = choices.map((_, i) => (i === 0 || c * (s[0].scoreLead - s[i].scoreLead) >= MARGIN) && room-- > 0);
+    const fits = choices.map((_, i) => (i === 0 || c * (s[0].scoreLead - s[i].scoreLead) >= margin) && room-- > 0);
     if (!fits[1] || fits.filter(Boolean).length < 3) return keep({ id: q.id, no: "small" });
     choices = choices.filter((_, i) => fits[i]);
     const sm = s.filter((_, i) => fits[i]);
     // The answer and the move played first: most that fail, fail here.
     const two = await after(strong, VISITS.strong, choices.slice(0, 2));
-    if (c * (two[0].scoreLead - two[1].scoreLead) < MARGIN) return keep({ id: q.id, no: "strong" });
+    if (c * (two[0].scoreLead - two[1].scoreLead) < margin) return keep({ id: q.id, no: "strong" });
     const root = read(await strong.ask(q.moves, VISITS.strong, { includeOwnership: true }));
     if (c * (root.scoreLead - two[0].scoreLead) > NEAR_BEST) return keep({ id: q.id, no: "better" });
     const st = [...two, ...(await after(strong, VISITS.strong, choices.slice(2)))];
     const behind = st.map((a) => c * (st[0].scoreLead - a.scoreLead));
-    const good = choices.map((_, i) => i === 0 || behind[i] >= MARGIN);
+    const good = choices.map((_, i) => i === 0 || behind[i] >= margin);
     if (!good[1] || good.filter(Boolean).length < 3) return keep({ id: q.id, no: "strong" });
     const pick = (a) => a.filter((_, i) => good[i]);
     const slim = (a) => ({ ...a, moves: a.moves.slice(0, 3) });
@@ -232,36 +242,55 @@ function reason(q, game, answer, played) {
   return w.clear ? { why: w.stake, ...(w.goal ? { aim: w.goal } : {}), ...(w.rule ? { rule: w.rule } : {}) } : {};
 }
 
+/**
+ * How often the human-style network finds the answer among the points: the
+ * first level whose players mostly do. 20 kyu was not asked for the first
+ * 304, so none of them is called level 1.
+ */
+const gradeOf = ([k15, k10, k5, , , k20]) => (k20 >= 0.7 ? 1 : k15 >= 0.7 ? 2 : k10 >= 0.5 ? 3 : k5 >= 0.5 ? 4 : 5);
+const PER_THEME_EASY = 40;
+const FILE = new URL("../src/web/js/content/whole-board.json", import.meta.url);
+const checkedIn = (dir) => fs.readFileSync(path.join(dir, "checked.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).filter((q) => !q.no);
+const lead = (q) => Math.min(...q.behind.slice(1), ...q.behindSmall.slice(1));
+
+/**
+ * Questions once released keep their id and what they ask; only their level
+ * may change (`--graded <folder>`: where they were checked). New ones come after them.
+ */
 function write() {
-  const kept = fs.readFileSync(file("checked.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).filter((q) => !q.no);
+  const released = JSON.parse(fs.readFileSync(FILE, "utf8"));
+  if (opt.graded) {
+    const finds = new Map(checkedIn(opt.graded).map((q) => [packMoves(q.moves.map(([, v]) => point(v))), q.finds]));
+    for (const q of released) if (finds.has(q.moves)) q.grade = gradeOf(finds.get(q.moves));
+  }
+  const asked = new Set(released.map((q) => q.moves));
+  const kept = checkedIn(opt.work);
   const out = [];
   const perGame = {};
   const perTheme = {};
   const seen = new Set();
   // The clearest first: where the answer leads by most of what both networks say.
-  for (const q of kept.sort((a, b) => Math.min(...b.behind.slice(1), ...b.behindSmall.slice(1)) - Math.min(...a.behind.slice(1), ...a.behindSmall.slice(1)))) {
+  for (const q of kept.sort((a, b) => lead(b) - lead(a))) {
     const g = q.id.split("-")[0];
     const game = replay(q.moves);
     const answer = point(q.choices[0]);
-    const played = point(q.played);
-    const theme = wholeTheme({ size: SIZE, best: answer, played, last: game.current.move });
+    const theme = wholeTheme({ size: SIZE, best: answer, played: point(q.played), last: game.current.move });
+    const moves = packMoves(q.moves.map(([, v]) => point(v)));
     // The same place asked a few moves later is the same question.
     const n = q.moves.length;
-    if ([...seen].some((k) => { const [kg, kb, kn] = k.split(" "); return kg === g && kb === q.choices[0] && Math.abs(kn - n) < 30; })) continue;
-    if ((perGame[g] || 0) >= PER_GAME || (perTheme[theme] || 0) >= PER_THEME) continue;
+    if (asked.has(moves) || [...seen].some((k) => { const [kg, kb, kn] = k.split(" "); return kg === g && kb === q.choices[0] && Math.abs(kn - n) < 30; })) continue;
+    if ((perGame[g] || 0) >= PER_GAME || (perTheme[theme] || 0) >= (easy ? PER_THEME_EASY : PER_THEME)) continue;
     seen.add(`${g} ${q.choices[0]} ${n}`);
     perGame[g] = (perGame[g] || 0) + 1;
     perTheme[theme] = (perTheme[theme] || 0) + 1;
-    // How often the human-style network finds it among these points: 10 kyu, 5 kyu, stronger.
-    const grade = q.finds[1] >= 0.5 ? 3 : q.finds[2] >= 0.5 ? 4 : 5;
-    out.push({ theme, grade, moves: packMoves(q.moves.map(([, v]) => point(v))), choices: q.choices, behind: q.behind, lines: q.lines, ...reason(q, game, answer, played), finds: q.finds });
+    out.push({ theme, grade: gradeOf(q.finds), moves, choices: q.choices, behind: q.behind, lines: q.lines, ...reason(q, game, answer, point(q.played)), finds: q.finds });
   }
   // From the easiest found to the hardest; the ids are the player's records' names, so they never change once released.
   out.sort((a, b) => a.grade - b.grade || b.finds[2] - a.finds[2]);
-  const list = out.map(({ finds: _, ...q }, i) => ({ id: `whole-${String(i + 1).padStart(3, "0")}`, ...q }));
-  fs.writeFileSync(new URL("../src/web/js/content/whole-board.json", import.meta.url), `[\n${list.map((q) => JSON.stringify(q)).join(",\n")}\n]\n`);
+  const list = [...released, ...out.map(({ finds: _, ...q }, i) => ({ id: `whole-${String(released.length + i + 1).padStart(3, "0")}`, ...q }))];
+  fs.writeFileSync(opt.out || FILE, `[\n${list.map((q) => JSON.stringify(q)).join(",\n")}\n]\n`);
   const count = (k) => JSON.stringify(list.reduce((n, q) => ({ ...n, [q[k]]: (n[q[k]] || 0) + 1 }), {}));
-  console.log(`whole-board questions: ${list.length} of ${kept.length} kept · grades ${count("grade")} · kinds ${count("theme")} · with a reason ${list.filter((q) => q.why).length}`);
+  console.log(`whole-board questions: ${list.length} (${out.length} new of ${kept.length} kept) · grades ${count("grade")} · kinds ${count("theme")} · with a reason ${list.filter((q) => q.why).length}`);
 }
 
 if (step === "games") await games();

@@ -7,6 +7,7 @@
  * shown before the problem is solved.
  */
 import { test, assert, bundle, PROBLEMS, S, setLang, t, pinDate } from "./helpers.mjs";
+import { PROBLEMS as BANK } from "../../src/web/js/content/bank.js";
 
 // The path is drawn from the day: the same day whenever the tests run.
 pinDate();
@@ -249,7 +250,7 @@ await test("practice progress: the path's rows — problems of one theme as one 
   const probs = rows.filter((r) => r.kind === "problem");
   assert.ok(probs.length > 0);
   for (const r of probs) {
-    const defs = r.items.map((it) => PROBLEMS.find((d) => d.id === it.id));
+    const defs = r.items.map((it) => BANK.find((d) => d.id === it.id));
     assert.equal(new Set(defs.map((d) => d.theme)).size, 1, "one theme a row");
     assert.ok(r.title.includes(C.themeName(defs[0].theme)), r.title);
     assert.ok(r.title.includes(defs.length === 1 ? "1 problem" : `${defs.length} problems`), r.title);
@@ -258,13 +259,13 @@ await test("practice progress: the path's rows — problems of one theme as one 
     // The theme's own name is the row's label ("Cutting"); a problem named by a
     // part of it ("Cut") is in the row only if it appears outside that label.
     const unlabelled = r.title.replace(C.themeName(defs[0].theme), "");
-    for (const d of defs) if (d.title.en !== C.themeName(d.theme)) assert.ok(!unlabelled.includes(d.title.en), `${r.title} names ${d.title.en}`);
+    for (const d of defs) if (d.title && d.title.en !== C.themeName(d.theme)) assert.ok(!unlabelled.includes(d.title.en), `${r.title} names ${d.title.en}`);
   }
   // No two neighbouring problem rows could have been one.
   for (let i = 1; i < rows.length; i++) {
     const a = rows[i - 1];
     const b = rows[i];
-    if (a.kind === "problem" && b.kind === "problem") assert.ok(a.role !== b.role || a.focus !== b.focus || PROBLEMS.find((d) => d.id === a.items[0].id).theme !== PROBLEMS.find((d) => d.id === b.items[0].id).theme);
+    if (a.kind === "problem" && b.kind === "problem") assert.ok(a.role !== b.role || a.focus !== b.focus || BANK.find((d) => d.id === a.items[0].id).theme !== BANK.find((d) => d.id === b.items[0].id).theme);
   }
   // A review that is due says so; the load line counts it and leaves zero parts out.
   let p = state.profile;
