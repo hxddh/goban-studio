@@ -26,6 +26,15 @@ Content: `src/web/js/content/whole-board.json`; made by
 
 The four kinds are kept level: at most 90 of one, at most nine from a game.
 
+### For beginners (v23)
+
+The first 304 were mistakes of 12 kyu and better, so none was easy. Another
+80 come from games at 20, 18 and 15 kyu, by the same rules and two more: the
+network imitating 15 kyu finds the answer at least half the time, and the
+answer leads by **five points** or more for both networks. At most 40 are of
+one kind. Most are nearby points or answers to the last move: that is what
+a beginner sees.
+
 ## What a question says
 
 - **Points**: the strong network's difference, to the half point. They are
@@ -35,8 +44,11 @@ The four kinds are kept level: at most 90 of one, at most nine from a game.
 - **Kind**: where the best point was compared with the last move and the
   move played (`play/whole-board.js wholeTheme`). The same rule sorts the
   mistakes of your own games, so practice after a mistake is of its kind.
-- **Level** (3 to 5): how often the human-style network, imitating players
-  of 10 and 5 kyu, chooses the best among the lettered points.
+- **Level** (1 to 5): the first of 20, 15, 10 and 5 kyu at which the
+  human-style network, imitating such players, mostly chooses the best among
+  the lettered points (70 % for the first two, half for the others). The
+  first 304 were not asked at 20 kyu, so none of them is level 1; 38 of
+  them changed level in v23, nothing else about them did.
 
 ## Rules for changing them
 
@@ -55,3 +67,8 @@ imitates people, not from people.
 Twenty questions picked at random were searched again by the stronger
 network with four times the visits (160 after every point). All twenty kept
 their answer, and no difference moved by more than two points.
+
+In v23 every new question got this second look, 83 of them. The best point
+stayed the best in all. In three its lead fell below five points, so they
+were left out, which leaves 80. In five of those kept a difference moved by
+more than four points; the page shows the first figures.

@@ -57,6 +57,7 @@ assert.ok(fs.existsSync(path.join(root, "docs/usability.md")), "usability protoc
 assert.ok(QUESTIONS.length >= 250, `at least 250 whole-board questions (${QUESTIONS.length})`);
 for (const q of QUESTIONS) assert.ok(q.behind[0] === 0 && q.behind.slice(1).every((v) => v >= 3), `${q.id}: one point is clearly the best`);
 for (const kind of WHOLE_THEMES) assert.ok(QUESTIONS.filter((q) => q.theme === kind).length >= 30, `at least 30 questions of the kind ${kind}`);
+for (const g of [1, 2]) assert.ok(QUESTIONS.filter((q) => q.grade === g).length >= 40, `at least 40 whole-board questions of level ${g}, for beginners`);
 const histogram = [1, 2, 3, 4, 5].map((g) => PROBLEMS.filter((p) => grades[p.id].grade === g).length);
 
 assert.equal(CLASSICS.length, 20, "20 classic games");

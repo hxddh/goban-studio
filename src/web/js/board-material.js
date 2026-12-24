@@ -206,7 +206,8 @@ export function loadWood() {
  * pixel. The picture is made for two to a css pixel, so the grain has the
  * same width on every screen; a board larger than it stretches it.
  * At night it is the same board in less light: the palette's `woodTint`
- * multiplies it.
+ * multiplies it. The light is even: the same point looks the same in every
+ * corner.
  */
 export function drawWood(g, w, h, theme, picture, scale) {
   if (picture) {
@@ -220,11 +221,4 @@ export function drawWood(g, w, h, theme, picture, scale) {
       g.globalCompositeOperation = "source-over";
     }
   }
-  // One broad light from the upper left.
-  const light = g.createRadialGradient(0, 0, 0, 0, 0, Math.hypot(w, h));
-  light.addColorStop(0, "rgba(255, 246, 224, 0.10)");
-  light.addColorStop(0.45, "rgba(255, 246, 224, 0)");
-  light.addColorStop(1, "rgba(60, 32, 6, 0.07)");
-  g.fillStyle = light;
-  g.fillRect(0, 0, w, h);
 }
