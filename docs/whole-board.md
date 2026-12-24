@@ -9,19 +9,22 @@ Content: `src/web/js/content/whole-board.json`; made by
 
 ## Where they come from
 
-1. **Games.** 48 games of 130 moves that KataGo's human-style network
+1. **Games.** 88 games of 130 moves that KataGo's human-style network
    played against itself at 12, 8, 5 and 2 kyu and 1 dan. The mistakes in
    them are ones people of that level make.
-2. **Mistakes.** The app's own review (`describeMistakes`) picks them. One
-   that turns on a tactic is left out: the problem bank teaches those.
+2. **Mistakes.** The app's own review (`describeMistakes`) picks those of
+   four points or more in a game not yet decided. Some also hold a tactic;
+   they are asked as a choice on the whole board all the same.
 3. **The points.** The best move, the move that was played, and up to two
    others the human-style network finds likely for players of 15 kyu to
    3 dan.
 4. **Two networks.** The network the app ships (b6c96) and a much stronger
-   one (b18c384nbt) each search the position after every point. A question
+   one (b18c384nbt) each search the position after every point (150 and 40 visits). A question
    is kept only when both put the same point at least **three points** ahead
    of every other, and the strong one finds nothing more than 1.5 points
    better.
+
+The four kinds are kept level: at most 90 of one, at most nine from a game.
 
 ## What a question says
 
@@ -46,3 +49,9 @@ Content: `src/web/js/content/whole-board.json`; made by
 
 No dan player has gone through them. The levels come from a network that
 imitates people, not from people.
+
+## A second look
+
+Twenty questions picked at random were searched again by the stronger
+network with four times the visits (160 after every point). All twenty kept
+their answer, and no difference moved by more than two points.

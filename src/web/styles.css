@@ -936,6 +936,7 @@ button.progress-row:hover { background: var(--fill); }
 .whole-choice strong { font: var(--t-label); }
 .whole-choice .row-count { font-variant-numeric: tabular-nums; }
 .whole-choice.best :is(.whole-letter, strong, .row-count) { color: var(--good); }
+.whole-why > .fine { margin-bottom: var(--s-1); }
 button.whole-choice.on { background: var(--fill); }
 .units { margin: var(--s-2) calc(var(--s-3) * -1) 0; }
 .unit { position: relative; }

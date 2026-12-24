@@ -107,6 +107,7 @@ export const PRACTICE = {
   "whole.right": m("对了，{0} 最大。", "Right: {0} is the biggest.", "맞습니다. {0}이(가) 가장 큽니다.", "正解です。{0}が一番大きい手です。"),
   "whole.wrong": m("最大的是 {0}。你选的这一手少约 {1} 目。", "The biggest is {0}. Your choice is about {1} points less.", "가장 큰 곳은 {0}입니다. 고른 수는 약 {1}집 손해입니다.", "一番大きいのは{0}です。選んだ手は約{1}目の損です。"),
   "whole.answer": m("最大的是 {0}。", "The biggest is {0}.", "가장 큰 곳은 {0}입니다.", "一番大きいのは{0}です。"),
+  "whole.about": m("关于 {0} 这一手：", "About {0}:", "{0}에 대해:", "{0}について："),
   "whole.how": m("点每个候选点，看它之后的变化。目数是 KataGo 的估计。", "Choose a point to see what follows it. The points are KataGo's estimate.", "후보를 누르면 이후의 진행을 볼 수 있습니다. 집 수는 KataGo의 추정입니다.", "候補を選ぶと、その後の進行が見られます。目数はKataGoの推定です。"),
   "practice.mistakes.title": m("实战错题", "From your games", "실전 오답", "実戦の課題"),
   "practice.mistakes.move": m("{0}×{0} · 第 {1} 手", "{0}×{0} · Move {1}", "{0}×{0} · {1}수", "{0}×{0} · {1}手目"),

@@ -51,6 +51,10 @@ export default async function ({ check, assert, fresh, clickPoint, origin }) {
     assert(after.status === "answer" && after.tries.tries === 1 && !after.tries.solved, "one attempt, not solved");
     assert(after.line >= 1, "the best point's line is on the board");
     assert(after.rows.every((r, i) => (i === q.best ? /Best/ : /points less/).test(r)), `each point's worth: ${after.rows}`);
+    // The next step is in sight, and the reason says which move it is about.
+    assert(await page.locator(".btn.primary:visible").evaluate((b) => b.getBoundingClientRect().bottom <= innerHeight - 50), "Next is on the screen");
+    const about = await page.evaluate(() => [window.__state.practice.problem.def, document.querySelector(".whole-why")?.innerText || ""]);
+    assert(!about[0].why || about[1].includes("About " + about[0].choices[1]), about[1]);
     // The line of another point, without another attempt.
     await page.locator(".whole-choice").nth(q.best === 0 ? 1 : 0).click();
     const again = await page.evaluate(() => ({ shown: window.__state.practice.problem.shown, tries: window.__state.profile.problems[window.__state.practice.problem.def.id].tries }));

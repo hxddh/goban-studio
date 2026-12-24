@@ -52,7 +52,7 @@ text is about.
   your level; 3, 5 or 10 items), and beneath it a quiet switch between the
   course (23 units, 104 lessons, 377 steps) and the 543 problems by topic,
   classic shape and your own game mistakes, as numbers that show their
-  status; the one you point at is on the board. NQ whole-board questions
+  status; the one you point at is on the board. 304 whole-board questions
   ask which of three or four points is the biggest, and then say how many
   points each one is behind. Every mistake kept from your games is on one
   page, game by game, with a way back to the game. A problem's name appears once you solve it. Reviews are spaced
@@ -182,7 +182,7 @@ The course and the problems are proved, not just counted.
   have seki as their best result. Bent four in the corner is never life.
 - The 34 endgame problems are proved by exact counting of a sealed
   region, with sente, gote and every follow-up read out.
-- The NQ whole-board questions come from games KataGo played against
+- The 304 whole-board questions come from games KataGo played against
   itself at 12 kyu to 1 dan. Two networks looked at every point, and a
   question is kept only when both put the same one at least three points
   ahead (`docs/whole-board.md`). They give the points; a reason only where

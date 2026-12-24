@@ -54,6 +54,7 @@ await test("whole-board: every question is a legal position with a clear answer,
     assert.ok(p?.topic === "whole" && p.theme === q.theme && GRADES[q.id].grade === q.grade, `${q.id} is in the bank`);
     if (q.rule) assert.ok(MESSAGES[q.rule.key], q.rule.key);
     if (q.why) assert.ok(MESSAGES[q.why.key], q.why.key);
+    if (q.aim) assert.ok(q.aim.params[0] === q.choices[0], `${q.id}: the reason names the best point`);
   }
   assert.ok(QUESTIONS.length > 0);
 });

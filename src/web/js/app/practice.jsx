@@ -335,7 +335,8 @@ function ProblemFacts({ def, grade, named }) {
  * the placement quiz, which is not a review).
  */
 function ProblemResult({ P, placing }) {
-  const named = C.problemNamed(P);
+  // A whole-board question has no name.
+  const named = !P.whole && C.problemNamed(P);
   const back = !placing && P.missed ? comesBackIn(state.profile.problems[P.def.id], Date.now()) : null;
   if (!named && back == null) return null;
   return (
@@ -346,15 +347,32 @@ function ProblemResult({ P, placing }) {
   );
 }
 
-/** A whole-board question's choices, what the answer says and, where the board carries one, the reason. */
+/** A whole-board question's choices and what the answer says. */
 function WholeAnswer({ P }) {
   const done = P.status !== "open";
   return (
     <>
       <WholeChoices P={P} />
       {done && <p class={`feedback ${P.status === "won" ? "good" : P.picked == null ? "info" : "bad"}`}>{C.wholeVerdict(P)}</p>}
-      {done && P.def.why && <WhyText stake={P.def.why} goal={P.def.aim} rule={P.def.rule} />}
-      {done && <p class="fine">{t("whole.how")}</p>}
+    </>
+  );
+}
+
+/**
+ * The reason, where the board carries one, after the buttons (it can be
+ * long). It is about the move people played there, the second of the
+ * content's choices, whichever one was picked: it says which.
+ */
+function WholeWhy({ def }) {
+  return (
+    <>
+      {def.why && (
+        <div class="whole-why">
+          <p class="fine">{t("whole.about", [def.choices[1]])}</p>
+          <WhyText stake={def.why} goal={def.aim} rule={def.rule} />
+        </div>
+      )}
+      <p class="fine">{t("whole.how")}</p>
     </>
   );
 }
@@ -396,6 +414,7 @@ function ProblemView() {
         <ProblemResult P={P} placing={!!placing} />
         {P.ghost && <p class="fine">{t("play.confirmHint")}</p>}
         <ProblemControls P={P} onNext={C.nextProblem} nextLabel={daily ? t("common.continue") : t("practice.nextProblem")} />
+        {whole && done && <WholeWhy def={def} />}
         <ProblemFacts def={def} grade={grade} named={named} />
         {!daily && (
           <footer class="panel-foot">
