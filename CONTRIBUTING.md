@@ -141,10 +141,12 @@ that search source text. `docs/QA.md` lists what each gate covers.
   not mix refactors with behaviour changes.
 - **Semantic versioning.** A **major** version only for a data-format or
   compatibility break (saved games, settings, backups, the bridge between
-  page and shell) or a redesign of the whole interface, one that people
-  who know the app have to learn again; a **minor** version for features; a
-  **patch** for fixes. Moving parts of the interface around is not a reason
-  for a major version.
+  page and shell), a redesign of the whole interface, or a change to what
+  one of the app's main jobs (playing, the review, practice) gives the
+  player, which the release notes can state in one sentence; a **minor**
+  version for other features; a **patch** for fixes. Moving parts of the
+  interface around, or many small features together, is not a reason for a
+  major version.
 - The version lives in `package.json`, `app.zon`, `build.zig.zon`,
   `src/web/js/version.js` and `src/web/index.html`; `release-check` fails
   if they disagree. Release notes go in `.github/release-notes/v<version>.md`.

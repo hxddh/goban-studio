@@ -5,7 +5,7 @@ play a computer opponent of the rank you choose, and review every game
 with KataGo.
 
 **Languages:** 中文 · English · 한국어 · 日本語  
-**Boards:** 9×9, 13×13, 19×19 · Japanese, Chinese or Korean rules · komi and handicap up to nine stones
+**Boards:** 9×9, 13×13, 19×19 · Japanese, Chinese or Korean rules · komi and handicap up to nine stones (five on 9×9)
 
 ## What you can do
 
@@ -14,10 +14,11 @@ same place, at the same size, in all of them, with one column of text
 beside it: what is on the board is the game, the problem or the record the
 text is about.
 
-- **Today** (⌘1) — the game in progress or a suggested game behind one
-  button, today's practice, and your progress: your level with its
+- **Today** (⌘1) — the game in progress; else the costliest move of your
+  last game, on the board to play again, and then problems like it; else a
+  suggested game, behind one button. Today's practice, and your progress: your level with its
   history, the problems you have mastered, the last four weeks as dots
-  (no streaks), recent milestones and your last three games.
+  (no streaks) and recent milestones.
 - **Play** (⌘2) — the board. The opponent is one choice: a rank from
   30 kyu to 7 dan (including calibrated 1 dan and 5 dan rungs, plus
   Modern or Classical style with the human-style network), played by the
@@ -33,12 +34,16 @@ text is about.
   and says so. A beginner is offered 9×9, then 13×13, then 19×19.
 - **The review** — when a game ends, the same board transitions smoothly
   into its review (reusing KataGo evaluations cached during play): the
-  result, a win-rate and score-lead balance chart with its moments numbered, live
-  analysis where hovering any candidate previews its principal variation
-  on the board, up to three key moments with their explained lines, the
-  game in three phases (with KataGo), comments, marks and a variation
-  tree with undo. A key moment of your own game can be tried again from
-  the position; a miss comes back in Practice. A stone tried on the board
+  result, then up to three key moves. The board plays the better line by
+  itself; the text says what the move was about, what the better move does,
+  and one habit to take to the next game, or that there is no simple reason
+  to give. The same thing missed twice is told once, and moves of a game
+  already decided give way to those that mattered. One tab behind are the
+  balance chart (score lead or win rate) and the game in three phases; the
+  third holds comments, marks and a variation tree with undo. In live
+  analysis, hovering a candidate previews its line on the board. A key move
+  of your own game can be tried again from the position; a miss comes back
+  in Practice. A stone tried on the board
   is a trial line with optional **AI reply** that you keep or discard,
   and **Play from here** lets you pick opponent, colour, strength and
   clock to play out any branch. A counted game can be counted again.
@@ -293,8 +298,8 @@ three packages on the CPUs they ship for, and only then creates the tag
 and the GitHub release:
 
 ```bash
-gh workflow run release.yml --ref main -f tag=v20.0.0
-gh workflow run release.yml -f tag=v20.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
+gh workflow run release.yml --ref main -f tag=v21.0.0
+gh workflow run release.yml -f tag=v21.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
 ```
 
 The tag must be `v` + the version in `package.json`, its notes must exist
