@@ -84,6 +84,11 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
       const meta = { opponent: "ai", rank: 12, impl: "L:10k", humanColor: 1, size: 19, moves: 150, result: "W+R", name: "Seed", thumb: "" };
       localStorage.setItem("goban9:games/seed.json", JSON.stringify({ id: "seed", createdAt: at, updatedAt: at, finishedAt: at, source: "game", sgf: sgf + ")", meta }));
     });
+    // The content parts arrive while the analysis runs: they are no reason to draw the review again.
+    await page.route("**/content/*.json", async (r) => {
+      await new Promise((done) => setTimeout(done, 900));
+      await r.continue().catch(() => {});
+    });
     await page.reload();
     await page.waitForSelector(".page, canvas.board");
     await page.keyboard.press("Control+4");
