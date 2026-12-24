@@ -36,7 +36,7 @@ import * as A11y from "../../src/web/js/a11y.js";
 import { newClock, tick, moveMade, formatClock } from "../../src/web/js/app/clock.js";
 import { ataris, lossSource, classifyMistake, settled, complexity, attributeLoss } from "../../src/web/js/app/insight.js";
 import { describe, narrate, simulate, storyText } from "../../src/web/js/app/story.js";
-import { describeMistakes, summaryOf } from "../../src/web/js/app/explain.js";
+import { describeMistakes } from "../../src/web/js/app/explain.js";
 import { PHASES, gameRecord, phaseBoundaries, phaseThresholds, recordAnalysis, settledShare, summarizeGame, themeCounts, trends } from "../../src/web/js/app/summary.js";
 
 export { assert, fs, path, execFileSync, PNG };
@@ -46,7 +46,7 @@ export { HUMAN_VISITS, STRENGTHS, STRONG_VISIT_SCALE, analysisEngine, beginnerMo
 export { analyse, anchorMap, egfExpected, egfNats, fitBT, goRLabel, humanStyleParams, mulberry32, profileGoR, wilson };
 export { enginePayload, parseInfo, parseVertex, positionPayload, katagoRules };
 export { M, S, CLASSICS, PROBLEMS, COURSE, MESSAGES, LANG_IDS, setLang, t, DEFAULT_SETTINGS, loadSettings, normalizeSettings, createStore, localBackend, U, Host, APP_VERSION, Sign, Shots, A11y };
-export { newClock, tick, moveMade, formatClock, ataris, lossSource, classifyMistake, settled, complexity, attributeLoss, describe, narrate, simulate, storyText, describeMistakes, summaryOf };
+export { newClock, tick, moveMade, formatClock, ataris, lossSource, classifyMistake, settled, complexity, attributeLoss, describe, narrate, simulate, storyText, describeMistakes };
 export { PHASES, gameRecord, phaseBoundaries, phaseThresholds, recordAnalysis, settledShare, summarizeGame, themeCounts, trends };
 
 export const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");

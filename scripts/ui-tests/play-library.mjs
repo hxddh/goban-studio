@@ -332,4 +332,31 @@ export default async function ({ check, assert, fresh, clickPoint, origin }) {
       await page.close();
     }
   });
+
+  await check("play library: a classic opened without KataGo has its curve and notes, and nothing says it is too short", async () => {
+    const page = await open(library());
+    await page.click("[data-tab=classics]");
+    await page.click(".collection-row >> nth=0");
+    await page.waitForSelector(".review-layer .classic-moments");
+    const text = await page.innerText(".review-panel");
+    assert(!/too short/i.test(text), text);
+    noErrors(page);
+    await page.close();
+  });
+
+  await check("play library: the buttons under the list stay inside the column in every language", async () => {
+    for (const lang of ["zh", "en", "ko", "ja"]) {
+      const files = library({ finished: 2 });
+      files["settings.json"].lang = lang;
+      const page = await open(files);
+      await page.setViewportSize({ width: 1024, height: 680 });
+      const over = await page.evaluate(() => {
+        const foot = document.querySelector(".page-foot").getBoundingClientRect();
+        return [...document.querySelectorAll(".page-foot button")].filter((b) => b.getBoundingClientRect().right > foot.right + 1).map((b) => b.innerText);
+      });
+      assert(over.length === 0, `${lang}: ${over.join(", ")}`);
+      noErrors(page);
+      await page.close();
+    }
+  });
 }

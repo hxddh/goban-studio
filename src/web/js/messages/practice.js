@@ -12,6 +12,8 @@ export const PRACTICE = {
   "today.moveTheirs": m("第 {0} 手，轮到对手。", "Move {0}. Your opponent’s turn.", "{0}수째, 상대 차례입니다.", "{0}手目、相手の番です。"),
   "today.moveOf": m("第 {0} 手，轮到{1}方。", "Move {0}. {1} to play.", "{0}수째, {1} 차례입니다.", "{0}手目、{1}番です。"),
   "today.counting": m("两人都停了，等你点目。", "Both passed. Count the board.", "둘 다 패스했습니다. 계가하세요.", "両者パス。地を数えましょう。"),
+  "today.again": m("先重下上一盘的第 {0} 手。", "First, play move {0} of your last game again.", "먼저 지난 대국의 {0}수를 다시 두어 보세요.", "まず前の対局の{0}手目を打ち直しましょう。"),
+  "today.againLost": m("当时这一手约损 {0} 目。换一手，你会下在哪里？", "It cost about {0} points. Where would you play now?", "그때 이 수로 약 {0}집 손해였습니다. 지금이라면 어디에 두겠습니까?", "そのときは約{0}目の損でした。今ならどこに打ちますか？"),
   "today.practice": m("今天的练习", "Today's practice", "오늘의 연습", "今日の練習"),
   "today.next": m("下一项", "Next", "다음", "次"),
   "today.week": m("本周", "This week", "이번 주", "今週"),

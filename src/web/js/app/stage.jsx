@@ -46,6 +46,11 @@ function still(size, board, more = {}) {
   };
 }
 
+/** A window of a board has no coordinates; a whole one has them as every board has, so its lines stay where they are from page to page. */
+export function windowed(view) {
+  return { view, showCoords: !view && state.settings.coords, coordsAround: state.settings.coordsAround, tall: state.settings.tallBoard };
+}
+
 export function bareBoard(size) {
   return still(size, Array.from({ length: size }, () => new Array(size).fill(0)));
 }
@@ -68,7 +73,7 @@ export function problemBoard(def, playable = false) {
   const pz = S.createPuzzle(C.shownDef(def));
   const board = S.signMap(pz, S.initialState(pz));
   const marks = pz.keys.filter((k) => board[k.y][k.x] === pz.keyColor).map((k) => ({ x: k.x, y: k.y, type: "triangle" }));
-  return still(pz.size, board, { marks, view: pz.view, showCoords: false, ...(playable ? { interactive: true, hoverColor: pz.userColor } : {}) });
+  return still(pz.size, board, { marks, ...windowed(pz.view), ...(playable ? { interactive: true, hoverColor: pz.userColor } : {}) });
 }
 
 /** (Null for a lesson that opens on words alone.) */
@@ -77,7 +82,7 @@ export function lessonBoard(lesson) {
   const cur = step && C.buildStep(step);
   if (!cur?.pz) return null;
   const board = cur.kind === "problem" ? S.signMap(cur.pz, S.initialState(cur.pz)) : cur.pz.board;
-  return still(cur.pz.size, board, { view: cur.pz.view, showCoords: false });
+  return still(cur.pz.size, board, windowed(cur.pz.view));
 }
 
 export function mistakeBoard(m) {

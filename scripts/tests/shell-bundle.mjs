@@ -45,7 +45,7 @@ await test("shell bundle: the script holds English; each other language is a fil
   const text = fs.readFileSync(path.join(root, "src/web/js/bundle.js"), "utf8");
   const sync = fs.readFileSync(path.join(root, "scripts/sync-dist.mjs"), "utf8");
   // Strings of the interface (not of the content, whose names stay in the script in four languages).
-  const probes = ["settings.diagnostics", "library.import", "review.tab.summary", "backup.undoRestore.body", "play.engineFailed"];
+  const probes = ["settings.diagnostics", "library.import", "review.noKeyMoves", "backup.undoRestore.body", "play.engineFailed"];
   for (const key of probes) assert.ok(MESSAGES[key], key);
   // As the script writes a string: ASCII, everything else as \uXXXX.
   const written = (s) => JSON.stringify(s).slice(1, -1).replace(/[^\x20-\x7e]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0"));

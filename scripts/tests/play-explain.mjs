@@ -1,7 +1,9 @@
 /**
  * Play: reading a game — atari, what a mistake cost and where, its kind, and the stories told about it.
  */
-import { test, MESSAGES, assert, ataris, attributeLoss, classifyMistake, complexity, describe, describeMistakes, empty, keyOf, lossSource, mv, narrate, parse, setLang, settled, simulate, storyText, summaryOf, syntheticReview } from "./helpers.mjs";
+import { test, MESSAGES, assert, ataris, attributeLoss, classifyMistake, complexity, describe, describeMistakes, empty, keyOf, lossSource, mv, narrate, parse, setLang, settled, simulate, storyText, syntheticReview, t } from "./helpers.mjs";
+import { reportGame } from "./helpers.mjs";
+import { agreed, whyOf } from "../../src/web/js/app/moment-why.js";
 import { REVIEW } from "../../src/web/js/messages/review.js";
 
 await test("atari detection finds chains with one liberty", () => {
@@ -152,7 +154,6 @@ await test("loss attribution: a group that died, a lost race, territory, tempo, 
   assert.equal(a.regions[0].lost.length, 3);
   assert.equal(a.regions[0].area, "top-left");
   assert.equal(a.regions[0].pts, 8.5);
-  assert.equal(summaryOf(a, { x: 1, y: 2 }, 9).key, "story.sum.groupDied");
 
   // A capturing race: black and white chains side by side, white lives.
   const race = parse(["XXO", "OOO", "..."]);
@@ -186,11 +187,9 @@ await test("loss attribution: a group that died, a lost race, territory, tempo, 
   a = attributeLoss({ signMapBefore: terr, ownBefore: before, ownAfter: after, mover: 1, move: { x: 1, y: 1 }, best: { x: 6, y: 6 }, loss: 6 });
   assert.equal(a.kind, "tempo");
   assert.equal(a.slow, true);
-  assert.equal(summaryOf(a, { x: 6, y: 6 }, 9).key, "story.sum.slow");
   a = attributeLoss({ signMapBefore: terr, ownBefore: before, ownAfter: after, mover: 1, move: { x: 4, y: 0 }, best: { x: 6, y: 6 }, loss: 6 });
   assert.equal(a.kind, "tempo");
   assert.equal(a.slow, false);
-  assert.deepEqual(summaryOf(a, { x: 6, y: 6 }, 9), { key: "story.sum.bigPoint", params: [{ key: "area.bottom-right" }, "6"] });
 
   // Ko: the punishing line takes a ko in the area that flipped.
   a = attributeLoss({ signMapBefore: terr, ownBefore: before, ownAfter: after, mover: 1, move: { x: 5, y: 4 }, best: { x: 6, y: 5 }, loss: 6, refutation: [{ ko: true, move: { x: 6, y: 6 } }] });
@@ -204,7 +203,6 @@ await test("loss attribution: a group that died, a lost race, territory, tempo, 
   // No ownership (offline estimate): only the score is known.
   a = attributeLoss({ signMapBefore: terr, ownBefore: null, ownAfter: null, mover: 1, loss: 3 });
   assert.deepEqual(a, { kind: "loss", points: 3, regions: [], slow: false });
-  assert.deepEqual(summaryOf(a, null, 9), { key: "story.sum.loss", params: ["3"] });
 });
 
 await test("classifying a mistake reads the punishing line: ladder, vital point, cut", () => {
@@ -266,7 +264,11 @@ await test("describeMistakes: attribution, theme and both stories for each key m
   assert.equal(km.move.color, 1);
   assert.equal(km.attribution.kind, "group-died");
   assert.ok(km.source && km.source.kind === "group", "the source is kept for the views");
-  assert.equal(km.story.summary.key, "story.sum.groupDied");
+  // What it was about: the corner could be saved, and was not; the better move saves it; and one thing to remember.
+  assert.deepEqual(km.why.stake, { key: "why.stake.group", params: [{ key: "common.black" }, "B9"] });
+  assert.equal(km.why.goal.params[0], "C9");
+  assert.equal(km.why.rule.key, "why.rule.ladder", "the tactic in the punishing line is the lesson");
+  assert.equal(km.why.clear, true);
   assert.ok(km.story.better.length >= 3 && km.story.better.length <= 6);
   assert.deepEqual(km.story.better[0].move, { x: 2, y: 0 });
   assert.equal(km.story.better[0].color, 1);
@@ -283,6 +285,15 @@ await test("describeMistakes: attribution, theme and both stories for each key m
   const again = describeMistakes(game, points, null, 3, refined).top[0];
   assert.equal(again.refined, true);
   assert.deepEqual(again.story.played[1].move, { x: 1, y: 2 });
+  // With the position before the move looked at as closely, its better move, line and lead count …
+  const before = { ...points[2], scoreLead: points[2].scoreLead + 1, best: { x: 4, y: 4 }, pv: mv([[4, 4], [2, 1]]) };
+  const both = describeMistakes(game, points, null, 3, { 3: { ...refined[3], before } }).top[0];
+  assert.deepEqual([both.best.x, both.best.y], [4, 4]);
+  assert.deepEqual(both.story.better[0].move, { x: 4, y: 4 });
+  assert.equal(Math.round((both.loss - again.loss) * 10), 10);
+  // … and a move it does not find costly is no key move any more.
+  const fine = { ...points[2], scoreLead: points[3].scoreLead + 1 };
+  assert.equal(describeMistakes(game, points, null, 3, { 3: { ...points[3], before: fine } }).top.length, 0);
 });
 
 await test("describeMistakes degrades without KataGo: game continuation, score-only summary", () => {
@@ -294,7 +305,8 @@ await test("describeMistakes degrades without KataGo: game continuation, score-o
   assert.equal(km.story.playedFrom, "game");
   assert.deepEqual(km.story.played[0].move, { x: 6, y: 2 });
   assert.ok(km.story.played.length >= 3);
-  assert.equal(km.story.summary.key, "story.sum.loss");
+  assert.equal(km.why.clear, false, "the estimate gives no reason");
+  assert.equal(km.why.rule, null);
   // Missing points entirely: nothing to explain, nothing thrown.
   assert.deepEqual(describeMistakes(game, points.map(() => null)).top, []);
 });
@@ -302,19 +314,82 @@ await test("describeMistakes degrades without KataGo: game continuation, score-o
 await test("story text is complete in all four languages", () => {
   const { game, points } = syntheticReview();
   const km = describeMistakes(game, points).top[0];
-  const entries = [km.story.summary, ...km.story.better, ...km.story.played];
-  const keys = Object.keys(MESSAGES).filter((k) => k.startsWith("story.") && !k.startsWith("story.sum.") && !["story.title", "story.better", "story.played", "story.playedGame", "story.step", "story.refining"].includes(k));
-  for (const k of keys) entries.push({ key: k, params: [{ key: "common.black" }, { key: "area.top" }] });
+  const entries = [km.why.stake, km.why.goal, km.why.rule, ...km.story.better, ...km.story.played];
+  const keys = Object.keys(MESSAGES).filter((k) => (k.startsWith("story.") || /^why\.(stake|goal|rule)\./.test(k)) && !["story.title", "story.better", "story.played", "story.playedGame", "story.step", "story.refining"].includes(k));
+  for (const k of keys) entries.push({ key: k, params: [{ key: "common.black" }, { key: "area.top" }, { key: "common.white" }, "D4"] });
   for (const lang of ["zh", "en", "ko", "ja"]) {
     setLang(lang);
     for (const e of entries) {
       const s = storyText(e);
-      assert.ok(s && !/\{\d\}/.test(s) && !s.includes("story."), `${lang} ${e.key}: ${s}`);
+      assert.ok(s && !/\{\d\}/.test(s) && !s.includes("story.") && !s.includes("why."), `${lang} ${e.key}: ${s}`);
     }
   }
   setLang("en");
   assert.equal(storyText({ key: "story.capture", params: [{ key: "common.white" }, 3] }), "White captures 3 stones");
   assert.equal(storyText(null), "");
   // The story's strings sit with the review's.
-  for (const k of Object.keys(MESSAGES).filter((k) => k.startsWith("story.") || k.startsWith("lossKind."))) assert.ok(REVIEW[k], k);
+  for (const k of Object.keys(MESSAGES).filter((k) => k.startsWith("story."))) assert.ok(REVIEW[k], k);
+});
+
+await test("key moves: the same thing missed twice is told once, and a decided game gives way", () => {
+  const { game, points } = reportGame({ losses: { 5: 3, 25: 8, 41: 5, 79: 2.5 } });
+  // reportGame's better move is always the same point: far apart it is another mistake, near it is the same.
+  const { top } = describeMistakes(game, points, 1);
+  assert.deepEqual(top.map((k) => [k.index, k.again]), [[25, [5, 41]], [79, []]]);
+  assert.deepEqual(describeMistakes(game, points, 1, 10, null, { every: true }).top.map((k) => k.index), [5, 25, 41, 79], "counting takes each for itself");
+  // Another better point: another mistake.
+  points[4].best = { x: 2, y: 9 };
+  assert.deepEqual(describeMistakes(game, points, 1).top.map((k) => k.index), [5, 25, 79]);
+  // The game was decided (on 13x13 from 22 points) when the big loss came: the small one that mattered is told.
+  const late = reportGame({ losses: { 5: 4, 7: 40, 41: 12 } });
+  assert.deepEqual(describeMistakes(late.game, late.points, 1).top.map((k) => k.index), [7]);
+  late.points[4].best = { x: 2, y: 9 };
+  assert.deepEqual(describeMistakes(late.game, late.points, 1).top.map((k) => k.index), [5, 7], "move 41 changed nothing");
+  // Decided from the start to the end: its costliest move is still shown.
+  const lost = reportGame({ losses: { 41: 12 } });
+  lost.points.forEach((p) => (p.scoreLead -= 60));
+  assert.deepEqual(describeMistakes(lost.game, lost.points, 1).top.map((k) => k.index), [41]);
+});
+
+await test("why a move was a mistake: each reason needs its fact, and without one it is said that there is none", () => {
+  const n = 9;
+  const map = (v) => new Float32Array(n * n).fill(v);
+  const pts = [{ x: 6, y: 6 }, { x: 7, y: 6 }];
+  const region = (more) => ({ area: "bottom-right", share: 0.8, center: { x: 6, y: 6 }, points: pts, lost: [], lived: [], ...more });
+  const say = (r, before, after, more = {}) =>
+    whyOf({ mover: 1, move: { x: 1, y: 1 }, best: { x: 6, y: 5 }, size: n, attribution: { kind: "territory", regions: [region(r)], slow: false }, theme: null, ownBefore: map(before), ownAfter: map(after), better: [], punish: [], ...more });
+  assert.deepEqual([say({}, 0.7, -0.5).stake.key, say({}, 0.7, -0.5).rule.key], ["why.stake.mine", "why.rule.keep"]);
+  assert.equal(say({}, 0.7, 0.2).stake.key, "why.stake.thin");
+  assert.equal(say({}, 0, -0.6).stake.key, "why.stake.open");
+  assert.equal(say({}, 0.1, -0.1).stake.key, "why.stake.tilt");
+  assert.equal(say({}, -0.4, -0.9).stake.key, "why.stake.theirs");
+  // White's own side is read the other way round.
+  assert.equal(say({}, -0.7, 0.5, { mover: -1 }).stake.key, "why.stake.mine");
+  // The better move is elsewhere, or the region is a small part of the loss: no reason is made up.
+  for (const w of [say({}, 0, -0.6, { best: { x: 1, y: 7 } }), say({ share: 0.2 }, 0.7, -0.5)]) {
+    assert.deepEqual([w.stake.key, w.goal, w.rule, w.clear], ["why.unclear", null, null, false]);
+  }
+  // Stones that could be saved and cannot any more; stones that were weak before.
+  assert.equal(say({ lost: [{ x: 6, y: 6 }] }, 0.8, -0.9).stake.key, "why.stake.group");
+  assert.equal(say({ lost: [{ x: 6, y: 6 }] }, 0.1, -0.4).stake.key, "why.stake.weak");
+  assert.equal(say({ lived: [{ x: 6, y: 6 }] }, 0.8, -0.9).stake.key, "why.stake.lived");
+  // Stones as good as lost before the move were not what it decided.
+  assert.equal(say({ lost: [{ x: 6, y: 6 }] }, -0.5, -0.9).stake.key, "why.unclear");
+  // Played where nothing was left: the better move is told by where it is, in words all the way down.
+  const settled = say({}, 0, -0.6, { attribution: { kind: "territory", regions: [region({})], slow: true } });
+  assert.equal(settled.stake.key, "why.stake.settled");
+  assert.doesNotMatch(storyText(settled.goal), /object/);
+  assert.match(storyText(settled.goal), new RegExp(t("area.bottom-right")));
+  // Nobody to name when there is no better move at all.
+  assert.equal(say({ share: 0.1 }, 0, 0, { best: null }).stake, null);
+});
+
+await test("why a move was a mistake: a closer look that finds another kind of reason leaves none", () => {
+  const why = (kind, clear = true) => ({ stake: { key: "why.stake." + kind, params: [] }, goal: null, rule: { key: "why.rule.open", params: [] }, clear });
+  const best = { x: 4, y: 4 };
+  const open = why("open");
+  assert.equal(agreed(open, why("tilt"), best, 9), open, "the same ground, seen a little differently");
+  for (const first of [why("weak"), why("shared"), { ...why("open", false), stake: { key: "why.unclear", params: [] } }]) {
+    assert.deepEqual(agreed(open, first, best, 9), { stake: { key: "why.unclear", params: ["E5"] }, goal: null, rule: null, clear: false });
+  }
 });

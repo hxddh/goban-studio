@@ -128,6 +128,11 @@ function warnWhy({ signMapBefore, move, mover, loss, before, after }) {
   }
   if (theme === "cut" && realCut(reply)) return { key: "why.warn.cut", params: [opp, coordLabel(reply.move.x, reply.move.y, size)] };
   if (attribution.kind === "tempo" && attribution.slow) return { key: "why.warn.slow", params: [] };
+  // What the move was about, as the review will say it (moment-why.js), without giving the better point away.
+  const about = ex.why.stake?.key.slice("why.stake.".length);
+  if (about === "weak") return { key: "why.warn.weak", params: [ex.why.stake.params[1]] };
+  if (about === "mine" || about === "thin") return { key: "why.warn.leak", params: [ex.why.stake.params[0]] };
+  if (about === "open" || about === "tilt" || about === "theirs") return { key: "why.warn.bigger", params: [ex.why.stake.params[0]] };
   return null;
 }
 

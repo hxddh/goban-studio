@@ -386,11 +386,13 @@ await check("a classic opens in review within budget", async () => {
     const t0 = Date.now();
     await page.click("[data-tab=classics]");
     await page.click(".home-classics .collection-row >> nth=0");
-    await page.waitForSelector(".review-layer .chart");
+    await page.waitForSelector(".review-layer .classic-moments");
     const ms = Date.now() - t0;
+    await page.click(".review-tabs button >> nth=1");
+    await page.waitForSelector(".review-layer .chart");
     // The curve is KataGo's own, there at once and complete, in points: no offline estimate over it.
-    const shown = await page.evaluate(() => ({ leads: window.__state.review.leads?.length, moves: window.__state.review.game.mainLine().length, pass: window.__state.review.analyzing, mode: document.querySelector(".chart figcaption").innerText, status: document.querySelector(".review-status").innerText, bar: document.querySelector(".eval-bar").innerText }));
-    assert(shown.leads === shown.moves && !shown.pass && /Score/.test(shown.mode) && !/stimate/.test(shown.status) && /White/.test(shown.bar), `a classic's own curve: ${JSON.stringify(shown)}`);
+    const shown = await page.evaluate(() => ({ leads: window.__state.review.leads?.length, moves: window.__state.review.game.mainLine().length, pass: window.__state.review.analyzing, mode: document.querySelector(".chart figcaption").innerText, status: document.querySelector(".review-panel").innerText.replace(/The position after|Estimate/g, ""), bar: document.querySelector(".eval-bar").innerText }));
+    assert(shown.leads === shown.moves && !shown.pass && /Score/.test(shown.mode) && !/stimate/.test(shown.status) && /Black ahead by about 1/.test(shown.bar), `a classic's own curve: ${JSON.stringify(shown)}`);
     await page.close();
     return ms;
   });
@@ -624,8 +626,11 @@ for (const [locale, scheme] of [["en-US", "light"], ["ja-JP", "dark"]]) {
     await page.keyboard.press("Escape");
     await page.click("[data-tab=classics]");
     await page.click(".home-classics .collection-row >> nth=0");
-    await page.waitForSelector(".review-layer .chart");
+    await page.waitForSelector(".review-layer .classic-moments");
     await audit(page, "review");
+    await page.click(".review-tabs button >> nth=1");
+    await page.waitForSelector(".review-layer .chart");
+    await audit(page, "review, the whole game");
     await page.keyboard.press("Control+3");
     await page.click(".lesson-row >> nth=0");
     await page.waitForSelector(".steps");
@@ -672,7 +677,7 @@ await check("a11y: every Tab stop shows a focus ring (§10)", async () => {
   await page.keyboard.press("Control+4");
   await page.click("[data-tab=classics]");
   await page.click(".home-classics .collection-row >> nth=0");
-  await page.waitForSelector(".review-layer .chart");
+  await page.waitForSelector(".review-layer .classic-moments");
   total += await stops("review");
   assert(!missing.length, missing.join("; "));
   await page.close();

@@ -28,7 +28,8 @@ import { practicePath as pathOf } from "../model/path.js";
 import { COURSE, GRADES, PROBLEMS, withContent } from "../content.js";
 import { store } from "../data/store.js";
 import { onFlow } from "./flow.js";
-import { allLessons, openLesson, openMistakeDrill, openProblem, themeName } from "../app/practice-ctl.js";
+import { allLessons, openLesson, openProblem, themeName } from "../app/practice-ctl.js";
+import { openMistakeDrill } from "../app/mistake-ctl.js";
 import { startCapture, startFirstGame } from "../app/capture-ctl.js";
 
 /** The model's list for this player now, each item with its key. */

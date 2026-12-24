@@ -28,10 +28,6 @@ export const REVIEW = {
   "review.classicMoments": m("名局看点", "Moments to study", "명국의 장면", "見どころ"),
   "review.moveLabel": m("第 {0} 手 · {1} {2}", "Move {0} · {1} {2}", "{0}수 · {1} {2}", "{0}手目 · {1} {2}"),
   "review.lossN": m("约损 {0} 目", "−{0} pts", "약 {0}집 손해", "約{0}目損"),
-  "review.sentence": m("这里应下在{0}的 {1}。", "Better: {1}, {0}.", "{0} {1} 자리가 더 좋았습니다.", "{0}の{1}が良かったです。"),
-  "review.sentenceNoBest": m("这一手让局面明显变差。", "This move clearly worsened the position.", "이 수로 형세가 눈에 띄게 나빠졌습니다.", "この手で形勢がはっきり悪くなりました。"),
-  "review.showPlayed": m("实战进行", "As played", "실전", "実戦"),
-  "review.showBetter": m("推荐变化", "Better line", "더 나은 수", "より良い手順"),
   "review.ownership": m("形势判断", "Show territory estimate", "형세 판단", "形勢判断"),
   "review.playFromHere": m("从这里继续下", "Play from here", "여기서 이어 두기", "ここから打つ"),
   "review.close": m("关闭复盘", "Close review", "복기 닫기", "検討を閉じる"),
@@ -51,8 +47,8 @@ export const REVIEW = {
   "review.noKeyMovesNeutral": m("这盘棋没有超过 2 目的单手损失。", "No single move in this game lost more than 2 points.", "이 대국에서 2집 넘게 손해 본 수는 없습니다.", "この対局で2目以上損をした手はありません。"),
   "review.estimateAt": m("第 {0} 手的形势", "At move {0}", "{0}수째 형세", "{0}手目の形勢"),
   "review.tabs": m("复盘内容", "Review sections", "복기 항목", "検討の項目"),
-  "review.tab.analysis": m("分析", "Analysis", "분석", "分析"),
-  "review.tab.summary": m("总结", "Summary", "요약", "まとめ"),
+  "review.tab.analysis": m("关键手", "Key moves", "핵심 수", "勝負どころ"),
+  "review.tab.summary": m("整盘", "Whole game", "전체", "全体"),
   "review.tab.notes": m("注释", "Notes", "메모", "メモ"),
   "review.noTurningPoints": m("粗略估计里看不出明显的转折点。", "The rough estimate shows no clear turning point.", "대략적인 추정으로는 뚜렷한 전환점이 보이지 않습니다.", "大まかな推定では、はっきりした分かれ目は見えません。"),
   // Review: a line being tried, the edit history, counting again.
@@ -81,9 +77,6 @@ export const REVIEW = {
   "area.bottom-left": m("左下角", "in the bottom-left corner", "좌하귀", "左下隅"),
   "area.bottom-right": m("右下角", "in the bottom-right corner", "우하귀", "右下隅"),
 
-  "explain.group": m("{0}的 {1} 颗子因此变弱，很可能被吃。", "Your {1} stones {0} became weak and may be captured.", "{0}의 {1}점이 약해져 잡힐 수 있습니다.", "{0}の{1}子が弱くなり、取られそうです。"),
-  "explain.area": m("对方在{0}多得了约 {1} 目。", "The opponent gained about {1} points {0}.", "상대가 {0}에서 약 {1}집을 더 얻었습니다.", "相手が{0}で約{1}目得しました。"),
-  "explain.looksLike": m("类型：{0}", "Looks like: {0}", "유형: {0}", "種類：{0}"),
 
   // Story steps: {0} is the colour (common.black / common.white); {1} a count or an area.* string.
   "story.pass": m("{0}停一手", "{0} passes", "{0}이 패스", "{0}がパス"),
@@ -114,14 +107,6 @@ export const REVIEW = {
   "story.bigPoint": m("{0}占{1}的大场", "{0} takes the big point {1}", "{0}이 {1}의 큰 자리를 차지", "{0}が{1}の大場に打つ"),
   "story.play": m("{0}下在{1}", "{0} plays {1}", "{0}이 {1}에 둠", "{0}が{1}に打つ"),
   // Summary of a key mistake: {0} an area.* string, then counts; the last value is the loss in points.
-  "story.sum.groupDied": m("{0}的 {1} 颗子死了，约损 {2} 目。", "The {1} stones {0} died: about {2} points.", "{0}의 {1}점이 죽어 약 {2}집 손해입니다.", "{0}の{1}子が死に、約{2}目の損です。"),
-  "story.sum.semeai": m("{0}的对杀输了，约损 {1} 目。", "The capturing race {0} was lost: about {1} points.", "{0}의 수상전에서 져 약 {1}집 손해입니다.", "{0}の攻め合いに負け、約{1}目の損です。"),
-  "story.sum.ko": m("{0}的战斗变成了劫，约损 {1} 目。", "The fight {0} turned into a ko: about {1} points.", "{0}의 싸움이 패가 되어 약 {1}집 손해입니다.", "{0}の戦いがコウになり、約{1}目の損です。"),
-  "story.sum.groupLived": m("对方{0}的 {1} 颗子活了出来，约损 {2} 目。", "The opponent's {1} stones {0} got away: about {2} points.", "상대의 {0} {1}점이 살아나 약 {2}집 손해입니다.", "相手の{0}の{1}子が助かり、約{2}目の損です。"),
-  "story.sum.territory": m("{0}的地被破，约损 {1} 目。", "Territory {0} was lost: about {1} points.", "{0}의 집이 줄어 약 {1}집 손해입니다.", "{0}の地が減り、約{1}目の損です。"),
-  "story.sum.slow": m("这一手下在已经定型的地方，落了后手，约损 {0} 目。", "A slow move where nothing was left to gain: losing the tempo cost about {0} points.", "이미 정리된 곳에 둔 느린 수로, 약 {0}집 손해입니다.", "もう決まった所への緩手で、約{0}目の損です。"),
-  "story.sum.bigPoint": m("更大的地方在{0}，下在别处约损 {1} 目。", "The bigger point was {0}; playing elsewhere cost about {1} points.", "{0} 쪽이 더 컸습니다. 다른 곳에 두어 약 {1}집 손해입니다.", "{0}の方が大きく、他に打って約{1}目の損です。"),
-  "story.sum.loss": m("这一手约损 {0} 目。", "This move cost about {0} points.", "이 수로 약 {0}집 손해입니다.", "この手で約{0}目の損です。"),
   // Labels for the story panel.
   "story.title": m("手顺讲解", "How it plays out", "수순 해설", "手順の解説"),
   "story.better": m("推荐变化", "Better line", "더 나은 수순", "より良い手順"),
@@ -129,13 +114,6 @@ export const REVIEW = {
   "story.playedGame": m("（实战的后续手顺，没有引擎变化）", "(the game's own moves; no engine line)", "(실전 수순, 엔진 변화 없음)", "（実戦の手順。エンジンの変化はありません）"),
   "story.refining": m("正在深入分析关键失误…", "Taking a closer look at the key mistakes…", "결정적 실수를 더 깊이 분석하는 중…", "大きな悪手を詳しく解析中…"),
 
-  "lossKind.group-died": m("棋子被吃", "Group died", "돌이 죽음", "石が死んだ"),
-  "lossKind.semeai": m("对杀", "Capturing race", "수상전", "攻め合い"),
-  "lossKind.ko": m("劫", "Ko", "패", "コウ"),
-  "lossKind.group-lived": m("让对方做活", "Let a group live", "상대 돌이 살아남", "相手の石が助かった"),
-  "lossKind.territory": m("损地", "Territory", "집 손해", "地の損"),
-  "lossKind.tempo": m("大场 / 先手", "Big point / tempo", "큰 자리 / 선수", "大場 / 先手"),
-  "lossKind.loss": m("损目", "Points", "손해", "損"),
 
   // Phases of a game: headings (phase.*) and the same inside a sentence (phaseIn.*).
   "phase.opening": m("布局", "Opening", "포석", "布石"),
@@ -180,7 +158,7 @@ export const REVIEW = {
     "KataGo なしの大まかな形勢判断です。対局の分かれ目は示せますが、局面ごとに何目損したかまでは分かりません。",
   ),
   "report.noAnalysis": m("这盘棋太短，没有什么可分析的。", "The game is too short to analyse.", "대국이 너무 짧아 분석할 내용이 없습니다.", "対局が短すぎて解析できません。"),
-  "report.moments": m("关键的三手", "Key moments", "결정적인 순간", "勝負どころ"),
+  "report.moments": m("关键手", "Key moves", "결정적인 순간", "勝負どころ"),
   "report.turningPoints": m("转折点", "Turning points", "전환점", "分かれ目"),
   "report.move": m("第 {0} 手", "Move {0}", "{0}수째", "{0}手目"),
   "report.played": m("实战 {0}", "Played {0}", "실전 {0}", "実戦 {0}"),
@@ -193,13 +171,14 @@ export const REVIEW = {
   "report.phasesOf": m("{0}的三个阶段", "The three phases for {0}", "{0}의 세 단계", "{0}の三つの局面"),
   "report.lost.one": m("约损 {0} 目", "≈ {0} point lost", "약 {0}집 손해", "約{0}目の損"),
 
+  "mistakes.similar": m("做几道同类题", "Practise problems like this", "비슷한 문제 풀기", "似た問題を解く"),
   "mistakes.title": m("我的错题", "My mistakes", "나의 실수", "自分の悪手"),
   "mistakes.item": m("第 {0} 手 · {1} 路", "Move {0} · {1}×{1}", "{0}수째 · {1}줄", "{0}手目 · {1}路"),
   "mistakes.goal": m("找到更好的一手", "Find a better move", "더 좋은 수를 찾으세요", "より良い手を探してください"),
   "mistakes.prompt": m("实战这里损失了约 {0} 目。你会下在哪里？", "The game move here lost about {0} points. Where would you play?", "실전에서 약 {0}집을 손해 봤습니다. 어디에 두겠습니까?", "実戦では約{0}目損しました。どこに打ちますか？"),
   "mistakes.right": m("对了，这一手好得多。", "Yes — that's much better.", "맞습니다. 훨씬 좋습니다.", "正解です。ずっと良い手です。"),
   "mistakes.same": m("这就是实战下的那一手。再想想。", "That's the move you played. Think again.", "실전에서 둔 수입니다. 다시 생각해 보세요.", "それは実戦の手です。もう一度。"),
-  "mistakes.wrong": m("这一手也不够好。再试一次。", "Not quite good enough. Try again.", "이 수도 충분하지 않습니다. 다시 해 보세요.", "それも十分ではありません。もう一度。"),
+  "mistakes.wrong": m("这一手不在 KataGo 认可的几手里。再试一次。", "Not one of the moves KataGo approves. Try again.", "KataGo가 인정한 수가 아닙니다. 다시 해 보세요.", "KataGoが認める手ではありません。もう一度どうぞ。"),
   "mistakes.revealed": m("绿色圆圈是 KataGo 认可的下法，红叉是实战。", "Green circles are what KataGo approves; the red cross is the game move.", "초록 원은 KataGo가 인정한 수, 빨간 X는 실전 수입니다.", "緑の丸はKataGoが認める手、赤い×は実戦の手です。"),
 
   // Trying a key moment again, on the board, judged by KataGo.

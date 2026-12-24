@@ -5,11 +5,10 @@
  * recorded in the one player model (model/player.js) through changeProfile.
  */
 import { BLACK } from "../rules.js";
-import { loadSGF } from "../sgf.js";
 import * as S from "../solver.js";
 import { MEMORY } from "../model/memory.js";
 import { gradeForRank, nextLesson as pickNextLesson } from "../model/plan.js";
-import { recordLesson, recordMistake, recordProblem } from "../model/record.js";
+import { recordLesson, recordProblem } from "../model/record.js";
 import { t } from "../i18n.js";
 import * as Audio from "../audio.js";
 import { COURSE, GRADES, PROBLEMS, SHAPES, THEMES, withContent } from "../content.js";
@@ -361,7 +360,7 @@ function currentProblem() {
 /** The learner clicks a point in practice. */
 export function practicePlay(x, y) {
   const v = state.practice.view;
-  if (v === "mistake") return mistakePlay(x, y);
+  if (v === "mistake") return flow.mistakePlay(x, y);
   if (v === "lesson" && state.practice.lesson?.cur?.kind === "place") return placePlay(x, y);
   const P = currentProblem();
   if (!P || P.busy || P.status !== "open" || P.answer) return;
@@ -723,64 +722,4 @@ export function stepGoalText(cur) {
   if (cur.step?.goal) return tx(cur.step.goal);
   if (cur.kind === "problem") return goalText(cur.pz);
   return t("goal.place", [t((cur.toMove ?? BLACK) === BLACK ? "common.black" : "common.white")]);
-}
-
-/* ------------------------------------------------------ mistake drills */
-
-/** Open one of your own mistakes as a "find the better move" drill. */
-export function openMistakeDrill(id, { daily = null } = {}) {
-  const m = state.profile.mistakes.find((x) => x.id === id);
-  if (!m) return;
-  let game;
-  try {
-    game = loadSGF(m.sgf).game;
-  } catch (_) {
-    toast(t("library.importError"), "error");
-    return;
-  }
-  const line = game.mainLine();
-  game.goto(line[Math.max(0, Math.min(line.length - 1, m.index - 1))].id);
-  if (!isRestoring() && !daily) remember();
-  update((s) => {
-    s.space = "practice";
-    s.practice = { ...s.practice, view: "mistake", mistake: { m, game, status: "open", tries: 0, last: null, revealed: false }, problem: null, daily: daily || null };
-  });
-}
-
-function mistakePlay(x, y) {
-  const D = state.practice.mistake;
-  if (!D || D.status === "right") return;
-  if (!D.game.canPlay(x, y).ok) {
-    toast(t("error.illegal"), "warn");
-    return;
-  }
-  D.tries++;
-  D.last = { x, y };
-  const ok = (D.m.accept || [D.m.best]).some((a) => a.x === x && a.y === y);
-  if (ok) {
-    D.status = "right";
-    Audio.stone(false);
-    Audio.correct?.();
-    changeProfile((p) => recordMistake(p, D.m.id, { solved: D.tries === 1 && !D.revealed }, Date.now()));
-    flow.itemDone("mistake", D.m.id);
-  } else {
-    D.status = x === D.m.played.x && y === D.m.played.y ? "same" : "wrong";
-    Audio.wrong?.();
-  }
-  update();
-}
-
-export function revealMistake() {
-  const D = state.practice.mistake;
-  if (!D) return;
-  D.revealed = true;
-  D.status = "revealed";
-  changeProfile((p) => recordMistake(p, D.m.id, { solved: false }, Date.now()));
-  flow.itemDone("mistake", D.m.id);
-  update();
-}
-
-export function nextAfterMistake() {
-  if (state.practice.daily) return flow.continuePath();
-  practiceHome();
 }

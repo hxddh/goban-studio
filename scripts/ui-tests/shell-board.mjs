@@ -277,7 +277,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.close();
   });
 
-  await check("shell board: every place shows the board in the same rectangle, at three sizes of window, and New game's size cards take its colours", async () => {
+  await check("shell board: every place shows the board in the same rectangle, at three sizes of window, and New game names the sizes in words", async () => {
     const out = [];
     for (const [width, height] of [[1200, 800], [1440, 900], [800, 760]]) {
       const page = await seededPage({}, { viewport: { width, height }, scheme: "dark" });
@@ -309,9 +309,8 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       assert(moved.length === 0, `${width}×${height}: ${rects[0][1]}, but ${moved.map((x) => x.join(": ")).join("; ")}`);
       if (width === 1200) {
         await page.keyboard.press("Control+n");
-        await page.waitForSelector(".mini-grid rect");
-        const fill = await page.evaluate(() => getComputedStyle(document.querySelector(".mini-grid rect")).fill);
-        assert(hex(fill.match(/\d+/g).slice(0, 3).map(Number)).toLowerCase() === boardPalette({ dark: true }).base.toLowerCase(), `mini board fill ${fill}`);
+        await page.waitForSelector(".preset.on");
+        assert((await page.locator(".preset svg").count()) === 0, "the sizes are words");
       }
       assert(page.errors.length === 0, page.errors.join("; "));
       await page.close();
@@ -462,6 +461,40 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.waitForSelector(".panel .goal");
     const problem = await inView(page, ["canvas.board", ".panel .goal", ".panel .actions .btn"]);
     assert(allIn(problem).length === 0, `problem: ${allIn(problem).join("; ")}`);
+    assert(page.errors.length === 0, page.errors.join("; "));
+    await page.close();
+  });
+
+  await check("shell board: a whole 19×19 board has its lines in the same place in the Library, a review, a game and Today", async () => {
+    const page = await seededPage({ defaultSize: 19 });
+    const seen = {};
+    const look = async (name) => {
+      await page.waitForFunction(() => window.__board?.model.size === 19 && window.__board.geom?.cell > 10);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      seen[name] = await page.evaluate(() => {
+        const g = window.__board.geom;
+        const r = window.__board.canvas.getBoundingClientRect();
+        return [r.left + g.ox, r.top + g.oy, g.cell].map((v) => Math.round(v * 10) / 10).join(" ");
+      });
+    };
+    await page.keyboard.press("Control+4");
+    await page.click("[data-tab=classics]");
+    await look("library");
+    await page.click(".collection-row >> nth=0");
+    await page.waitForFunction(() => window.__state.review);
+    await look("review");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Control+n");
+    await page.click(".preset >> nth=0");
+    await page.click(".sheet .segmented button >> nth=1");
+    await page.click(".sheet-foot .btn.primary");
+    await page.waitForFunction(() => window.__state.play.view === "game" && window.__state.game?.game.size === 19);
+    await look("game");
+    await page.keyboard.press("Control+1");
+    await page.waitForSelector(".today");
+    await look("today");
+    const at = Object.entries(seen);
+    assert(new Set(at.map(([, v]) => v)).size === 1, JSON.stringify(seen));
     assert(page.errors.length === 0, page.errors.join("; "));
     await page.close();
   });

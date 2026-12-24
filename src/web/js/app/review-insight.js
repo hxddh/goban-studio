@@ -73,10 +73,34 @@ export function storyStep(delta) {
   if (km) showStory(km, v.kind, v.step + delta);
 }
 
+/** Between two stones of a line the board plays by itself. */
+const DEMO_MS = 600;
+
 /**
- * Open a key moment: the board shows the recommended line at once, as
- * numbered see-through stones (1 … PV_SHOWN), so the better way can be
- * seen rather than read as coordinates. Without one (no analysis line,
+ * Play a line on the board by itself, a stone at a time, up to PV_SHOWN.
+ * It stops as soon as anything else changes the board, and shows the whole
+ * line at once when motion is reduced.
+ */
+export function playStory(km, line) {
+  const last = Math.min(PV_SHOWN, km.story[line].length) - 1;
+  const still = typeof matchMedia !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  showStory(km, line, still ? last : 0);
+  const r = state.review;
+  const next = (v) => {
+    if (!v || v.step >= last) return;
+    setTimeout(() => {
+      if (state.review !== r || r.variation !== v) return;
+      showStory(km, line, v.step + 1);
+      next(r.variation);
+    }, DEMO_MS);
+  };
+  if (r) next(r.variation);
+}
+
+/**
+ * Open a key moment: the board plays the recommended line, as numbered
+ * see-through stones (1 … PV_SHOWN), so the better way can be seen rather
+ * than read as coordinates. Without one (no analysis line,
  * or the best move was a pass) it shows what was played next.
  */
 export function focusMistake(km) {
@@ -84,10 +108,10 @@ export function focusMistake(km) {
   if (!r) return;
   r.focus = km.index;
   // With a story, its first PV_SHOWN steps: the same stones, and ← → still step through it.
-  const better = km.story?.better?.length || 0;
-  if (better) showStory(km, "better", Math.min(PV_SHOWN, better) - 1);
+  const better = km.story?.better?.length;
+  if (better) playStory(km, "better");
   else if (km.best && !km.best.pass && km.pv?.some((v) => !v.pass)) showVariation(km, "better");
-  else if (km.story?.played?.length) showStory(km, "played", 0);
+  else if (km.story?.played?.length) playStory(km, "played");
   else showVariation(km, "played");
 }
 

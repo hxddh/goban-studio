@@ -11,6 +11,7 @@ import { state, update, updateSlice } from "./store.js";
 import { persistLive } from "./ctl-core.js";
 import { buildReview, keyMovesOf as keyMistakes, reviewFits } from "../play/review-model.js";
 import { analyzeLine, storeAnalysis, visitsFor } from "../play/analysis.js";
+import { focusMistake } from "./review-insight.js";
 import { recordIdOf, reviewIndex, startLive } from "./review-position.js";
 
 /* --------------------------------------------------------- analysis */
@@ -29,17 +30,24 @@ export function persist(review) {
   if (id) storeAnalysis(id, review.game, review.points, { humanColor: review.meta.humanColor ?? null, refined: review.refined, keyMoves: review.keyMoves });
 }
 
+/** The most key mistakes one review looks at closely (three are shown). */
+const REFINE_MOST = 6;
+
 /**
- * One deeper KataGo search of the position after each of the top three
- * mistakes (never more), for a sharper refutation line and ownership. Runs
+ * One deeper KataGo search of the position after each key mistake, and one
+ * of the position before it: the loss, the better line and the reason all
+ * come from looks of the same depth. A closer look can find a mistake
+ * smaller than it seemed; the one that takes its place is looked at too, up
+ * to REFINE_MOST in all. Runs
  * after the whole-game pass; skipped without KataGo. Results are kept in
  * `review.refined[index]` and the key mistakes are explained again.
  */
 export async function refineKeyMoves(review) {
   if (!state.engine.available || review.engine !== "katago" || review.refining) return;
   const line = review.game.mainLine();
-  const todo = review.keyMoves.filter((km) => !review.refined[km.index] && line[km.index]).slice(0, 3);
-  if (!todo.length) return;
+  const tried = new Set();
+  const next = () => (tried.size < REFINE_MOST ? review.keyMoves.find((km) => !review.refined[km.index] && !tried.has(km.index) && line[km.index]) : null);
+  if (!next()) return;
   // This pass owns the signal it started with: a main-line change cancels
   // it (results are stored by main-line index) and hands out a new one.
   const signal = review.ctl.signal;
@@ -48,12 +56,14 @@ export async function refineKeyMoves(review) {
   const size = review.game.size;
   const visits = size === 19 ? 120 : size === 13 ? 160 : 200;
   let changed = false;
-  for (const km of todo) {
-    if (signal.aborted) break;
+  for (let km = next(); km && !signal.aborted; km = next()) {
+    tried.add(km.index);
     let a = null;
     try {
       // Part of the whole-game pass: background lane.
-      a = await Engine.analyzeNode(review.game, line[km.index], visits, { signal, lane: "background" });
+      const look = (i) => Engine.analyzeNode(review.game, line[i], visits, { signal, lane: "background" });
+      a = await look(km.index);
+      if (a && !signal.aborted) a = { ...a, before: await look(km.index - 1).catch(() => null) };
     } catch (_) {
       a = null;
     }
@@ -62,6 +72,11 @@ export async function refineKeyMoves(review) {
       review.refined[km.index] = a;
       review.keyMoves = keyMovesOf(review);
       refreshModel(review);
+      // A closer look can clear the move on show: then its line leaves the board too.
+      if (review.focus != null && !review.keyMoves.some((k) => k.index === review.focus)) {
+        review.focus = null;
+        if (review.variation) review.variation = null;
+      }
       changed = true;
       update();
     }
@@ -77,14 +92,16 @@ export function stopReviewWork(r) {
   r?.ctl?.abort();
 }
 
-/** The first key moment, once the analysis is there (autoJump). */
+/** The move that cost the most, shown on the board once the analysis is there (autoJump). */
 export function jumpToFirst(review) {
   review.autoJump = false;
-  const first = review.keyMoves.reduce((a, k) => (a == null || k.index < a ? k.index : a), null);
-  const line = review.game.mainLine();
-  if (first != null && line[first]) {
-    review.game.goto(line[first].id);
-    review.focus = first;
+  const top = review.keyMoves.reduce((a, k) => (a == null || k.loss > a.loss ? k : a), null);
+  if (!top || state.review !== review) return;
+  if (review.model?.confidence === "high") focusMistake(top);
+  else {
+    // The estimate only knows where, not what was better.
+    review.game.goto(review.game.mainLine()[top.index].id);
+    review.focus = top.index;
   }
 }
 
@@ -212,7 +229,6 @@ export function edited(r, { mainBefore = null } = {}) {
 function saveRecord(id, game) {
   const rec = Games.saveGame(game, { id, keepPlace: true });
   if ((rec.report && !reviewFits(rec.report, game)) || (rec.analysis && rec.analysis.length !== game.mainLine().length)) Games.patchGame(id, { review: null, analysis: null });
-  return true;
 }
 
 /**

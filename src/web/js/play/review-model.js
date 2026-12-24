@@ -19,7 +19,7 @@
  *     phases: [{ id, from, to, players: { black, white } }] | null,
  *     totals: { black, white } | null,     per player { loss, mistakes, blunders, accuracy, measured }
  *     takeaways: [{ kind, key, params, tone, index?, theme?, topic? }],
- *     moments: [{ index, color, played, best, loss, theme, why, thumb, accept }] }
+ *     moments: [{ index, color, played, best, loss, theme, why, rule, thumb, accept }] }
  *
  * Honesty rules:
  *   - With the low-confidence offline estimate the per-phase numbers, the
@@ -60,6 +60,9 @@ export function lineKey(game) {
   }
   return line.length - 1 + "-" + h.toString(36);
 }
+
+/** The reason and the rule a drill or a stored moment keeps: { why, rule }, null where there is none. */
+export const lessonOf = (km) => ({ why: km?.why?.clear ? km.why.stake : null, rule: km?.why?.clear ? km.why.rule : null });
 
 /** A position as one character per point (b, w or .), like the history's thumbnails. */
 export function thumbOf(signMap) {
@@ -136,8 +139,8 @@ export function buildReview({ game, points, humanColor = null, refined = null, k
     best: high && km.best && !km.best.pass ? { x: km.best.x, y: km.best.y } : null,
     loss: high ? r1(km.loss) : null,
     theme: high ? km.theme || null : null,
-    // The one-line reason, unless it would only repeat the loss.
-    why: high && km.story?.summary && km.story.summary.key !== "story.sum.loss" ? km.story.summary : null,
+    // What it was about and what to remember (app/moment-why.js), when the board carries a reason.
+    ...lessonOf(high ? km : null),
     thumb: thumbOf(km.before.board.signMap),
     accept: high ? (km.accept || []).map((p) => ({ x: p.x, y: p.y })) : [],
   }));
@@ -206,6 +209,8 @@ export function drillOf(mo, { sgf, gameId, size }) {
     accept: mo.accept?.length ? mo.accept.map((p) => ({ ...p })) : [{ ...mo.best }],
     loss: mo.loss,
     theme: mo.theme || null,
+    why: mo.why || null,
+    rule: mo.rule || null,
     size,
   };
 }

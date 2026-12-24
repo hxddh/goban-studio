@@ -69,9 +69,14 @@ export function NewGameSheet({ prefill }) {
       {!fromReview && (
         <div class="preset-row" role="radiogroup" aria-label={t("newGame.board")}>
           {PRESETS.map((p) => (
-            <button type="button" role="radio" aria-checked={size === p.size} class={`preset ${size === p.size ? "on" : ""}`} onClick={() => setSize(p.size)}>
-              <MiniGrid size={p.size} />
-              <strong>{t("newGame.size", [p.size])}</strong>
+            <button type="button" role="radio" aria-checked={size === p.size} class={`preset ${size === p.size ? "on" : ""}`} onClick={() => {
+                setSize(p.size);
+                setHandicap(null);
+                setKomi(null);
+              }}>
+              <strong>
+                {p.size} × {p.size}
+              </strong>
               <span>{t("newGame." + p.key)}</span>
             </button>
           ))}
@@ -218,20 +223,5 @@ export function NewGameSheet({ prefill }) {
         )}
       </div>
     </Modal>
-  );
-}
-
-function MiniGrid({ size }) {
-  const n = size === 9 ? 5 : size === 13 ? 7 : 10;
-  const lines = [];
-  for (let i = 0; i < n; i++) {
-    const p = 4 + (i * 32) / (n - 1);
-    lines.push(<line x1="4" x2="36" y1={p} y2={p} />, <line y1="4" y2="36" x1={p} x2={p} />);
-  }
-  return (
-    <svg class="mini-grid" viewBox="0 0 40 40" aria-hidden="true">
-      <rect x="0" y="0" width="40" height="40" rx="5" />
-      {lines}
-    </svg>
   );
 }

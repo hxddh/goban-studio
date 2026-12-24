@@ -48,7 +48,8 @@ export function momentWords(model, mo) {
     played: t("report.played", [coordLabel(mo.played.x, mo.played.y, model.size)]),
     better: mo.best ? t("report.better", [coordLabel(mo.best.x, mo.best.y, model.size)]) : "",
     lost: mo.loss != null ? tn("report.lost", Number(half(mo.loss)), [half(mo.loss)]) : "",
-    why: mo.why ? storyText(mo.why) : "",
+    // (An older stored review names its reason by a text that is gone.)
+    why: mo.why?.key.startsWith("why.") ? storyText(mo.why) : "",
   };
 }
 

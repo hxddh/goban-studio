@@ -389,7 +389,6 @@ a.btn { text-decoration: none; }
 }
 .chip:hover { color: var(--text); }
 .chip.on { background: var(--fill-2); border-color: transparent; color: var(--text); }
-.theme-chip { cursor: default; height: 22px; border-color: var(--line); font-size: 13px; }
 .switch { cursor: pointer; }
 .switch input {
   appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 34px; height: 20px; margin: 0; border-radius: var(--r-pill);
@@ -667,6 +666,8 @@ button.group-row:hover { background: var(--fill); }
 .note { display: flex; gap: var(--s-15); align-items: flex-start; font: var(--t-body); color: var(--text-2); }
 .note .icon { margin-top: var(--s-05); color: var(--accent); }
 .eval-bar { display: flex; flex-direction: column; gap: var(--s-15); }
+.panel-foot .eval-bar { flex-flow: row wrap; align-items: center; gap: var(--s-1) var(--s-3); }
+.panel-foot .eval-track { flex: 1; min-width: 90px; }
 .eval-track { position: relative; height: 4px; border-radius: var(--r-pill); background: var(--eval-white); box-shadow: var(--ring-track); overflow: hidden; }
 .eval-track::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--line-2); pointer-events: none; }
 .eval-track i { display: block; height: 100%; background: var(--eval-black); transition: width var(--dur-3) var(--ease-out); }
@@ -801,22 +802,15 @@ button.group-row:hover { background: var(--fill); }
 }
 .seg-mini button:hover { color: var(--text); }
 .seg-mini button.on { background: var(--text); border-color: var(--text); color: var(--on-primary); }
-.story { display: flex; flex-direction: column; gap: var(--s-05); margin: 0; padding: 0; counter-reset: step; }
-.story button {
-  display: flex; align-items: baseline; gap: var(--s-2); width: 100%; padding: var(--s-1) var(--s-15); border: 0; border-radius: var(--r-0);
-  background: none; cursor: pointer; text-align: left; font: var(--t-small); color: var(--text-2);
-}
+.why-text { font: var(--t-read); color: var(--text); }
+.why-rule { padding-left: var(--s-3); border-left: 2px solid var(--accent); font: var(--t-read); color: var(--text-2); }
+.key-move p.why-rule { color: var(--text-2); }
+.story { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
+.key-moves .story ol { display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--s-05); margin: 0; padding: 0; }
+.story button { min-width: 24px; height: 24px; padding: 0 var(--s-1); border: 0; border-radius: var(--r-pill); background: none; color: var(--text-3); cursor: pointer; font: var(--t-caption); font-variant-numeric: tabular-nums; }
 .story button:hover { background: var(--fill-2); color: var(--text); }
 .story button.on { color: var(--text); background: var(--fill-2); }
-.story .sn { flex: none; min-width: 18px; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.variations { display: flex; flex-direction: column; gap: var(--s-2); }
-.var-bar {
-  display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; padding: var(--s-2) var(--s-3); border-radius: var(--r-1);
-  background: var(--accent-soft); color: var(--text);
-}
-.var-bar .icon { color: var(--accent); }
-.branch-list { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-/* The review panel in three tabs under the chart. */
+.key-move p.fine { font: var(--t-small); color: var(--text-2); }
 .review-tabs { align-self: flex-start; }
 .review-tab { display: flex; flex-direction: column; gap: var(--s-5); min-height: 0; }
 .review-result { display: flex; flex-direction: column; gap: var(--s-05); }
@@ -1060,19 +1054,16 @@ button.progress-row:hover { background: var(--fill); }
 
 /* ===================================================== Settings and New game */
 
-.preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
+/* The board first: three sizes in the face of the headings, the chosen one underlined in ink. */
+.preset-row { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
 .preset {
-  display: flex; flex-direction: column; align-items: center; gap: var(--s-15); padding: var(--s-4) var(--s-2) var(--s-3);
-  border: 1px solid var(--line-2); border-radius: var(--r-2); background: var(--surface); cursor: pointer;
-  transition: border-color var(--dur-1), box-shadow var(--dur-1);
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-05); padding: var(--s-2) 0 var(--s-4);
+  border: 0; background: none; color: var(--text-3); cursor: pointer; text-align: left; transition: color var(--dur-1);
 }
-.preset:hover { border-color: var(--text-3); }
-.preset.on { border-color: var(--text); box-shadow: var(--ring-selected); }
-.preset strong { font: 600 14px/18px var(--font); font-variant-numeric: tabular-nums; }
+.preset:hover, .preset.on { color: var(--text); }
+.preset.on::after { content: ""; position: absolute; left: 0; right: var(--s-4); bottom: -1px; height: 2px; background: var(--text); }
+.preset strong { font: var(--t-title); font-variant-numeric: lining-nums; }
 .preset span { font: var(--t-small); color: var(--text-3); }
-.mini-grid { width: 48px; height: 48px; }
-.mini-grid rect { fill: var(--thumb-board); }
-.mini-grid line { stroke: var(--thumb-line); stroke-width: 0.6; }
 .settings-group { display: flex; flex-direction: column; gap: var(--s-3); }
 .settings-group + .settings-group { padding-top: var(--s-4); border-top: 1px solid var(--line); }
 .settings-group h3 { font: var(--t-caption); color: var(--text-3); letter-spacing: 0.02em; }
@@ -1201,7 +1192,7 @@ button.progress-row:hover { background: var(--fill); }
   .clock { font: 400 24px/28px var(--serif); }
   .hero h1, .page-head h1, .panel-title h1.goal { font: var(--t-title); }
   .page-foot { padding-top: var(--s-4); }
-  .panel > .chart svg { height: 84px; }
+  .review-panel .chart svg { height: 84px; }
   .review-panel .panel-foot, .explorer-panel .panel-foot { flex-direction: row; align-items: center; }
   .review-panel .panel-foot .actions { flex-wrap: nowrap; }
   .narrow-fold { display: flex; flex-direction: column; gap: var(--s-2); }

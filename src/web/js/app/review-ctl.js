@@ -29,7 +29,7 @@ export { recordIdOf, ownGame, reviewIndex, reviewDepth, onMainLine, stopLive, st
 export { reviewModel, reviewRating, saveEdits } from "./review-analysis.js";
 export { reviewGoto, gotoNode, reviewStep, backToMainLine, branchPoints, discardDraft, draftKeepable } from "./review-nav.js";
 export { keepDraft, canUndoEdit, canRedoEdit, reviewUndo, reviewRedo, deleteVariation, setComment, commitComment, toggleMark, setMarkTool, clearMarks, deleteBranch, promoteVariation, treeLayout } from "./review-edit.js";
-export { showVariation, showStory, storyStep, focusMistake, momentAt } from "./review-insight.js";
+export { showVariation, showStory, playStory, storyStep, focusMistake, momentAt } from "./review-insight.js";
 export { canTry, triable, gameAt, tryAgain, tryMove, tryRetry, tryNext, closeTrial, canRecount, startRecount, recountToggle, cancelRecount, confirmRecount } from "./review-try.js";
 export { openReview, closeReview, dropReview, reviewPlay } from "./review-session.js";
 export { reviewHover, toggleReviewReply } from "./review-reply.js";
