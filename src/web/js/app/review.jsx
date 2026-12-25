@@ -14,6 +14,7 @@ import { storyText } from "./story.js";
 import { Board, Button, Icon, IconButton, MoreMenu, Segmented, Stone, MOD, SHIFT } from "./parts.jsx";
 import { ScoreCard } from "./score-card.jsx";
 import { HumanHint } from "./human-hint.jsx";
+import { NextLevel, RematchButtons } from "./next-game.jsx";
 import { BLUNDER, MISTAKE } from "./summary.js";
 import { accuracyText, lossText, momentWords, ratingChangeText, reviewFacts, reviewHeadline } from "../play/review-image.js";
 import { Toolbar } from "./chrome.jsx";
@@ -416,13 +417,18 @@ function ReviewFoot() {
     return (
       <>
       {state.game.opponent === "ai" && <HumanHint />}
+      <NextLevel />
       <div class="actions">
-        <Button kind="primary" onClick={() => C.openNewGame()}>
-          {t("common.newGame")}
-        </Button>
-        <Button kind="ghost" onClick={C.openPlayFromHere}>
-          {t("review.playFromHere")}
-        </Button>
+        <RematchButtons />
+        <MoreMenu
+          id="review-next"
+          icon={null}
+          text={t("common.more")}
+          items={[
+            { icon: "plus", label: t("play.otherGame"), kbd: `${MOD}N`, onClick: () => C.openNewGame() },
+            { icon: "play", label: t("review.playFromHere"), onClick: C.openPlayFromHere },
+          ]}
+        />
       </div>
       </>
     );
@@ -576,7 +582,6 @@ function Moments() {
   }
   return (
     <section class="key-moves">
-      {r.refining && <p class="fine">{t("story.refining")}</p>}
       {r.keyMoves.length ? (
         <>
           <ol aria-label={t("report.moments")}>
@@ -660,10 +665,19 @@ function TryCard() {
 function ReviewStatus() {
   useSlice("analysis");
   const r = state.review;
-  const progress = r.analyzing ? Math.round((r.analyzed / r.game.mainLine().length) * 100) : 100;
+  const progress = Math.round((r.analyzed / r.game.mainLine().length) * 100);
+  const line = r.analyzing
+    ? t(r.engine === "estimate" ? "review.estimating" : "review.analyzing", [progress])
+    : r.finer
+      ? t("review.finer", [progress])
+      : r.refining
+        ? t("story.refining")
+        : r.engine !== "katago" && !r.leads
+          ? t("review.estimateNote")
+          : "";
   return (
     <p class="fine review-status" aria-live="polite">
-      {(r.analyzing || (r.engine !== "katago" && !r.leads)) && <span>{r.analyzing ? t(r.engine === "estimate" ? "review.estimating" : "review.analyzing", [progress]) : t("review.estimateNote")}</span>}
+      {line && <span>{line}</span>}
     </p>
   );
 }

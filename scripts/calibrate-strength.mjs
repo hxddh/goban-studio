@@ -325,9 +325,12 @@ async function humanLadderMove(proc, game, strength, rnd) {
     await proc.send(`kata-set-param humanSLProfile ${req.profile}`);
     proc.profile = req.profile;
   }
-  if (proc.style !== req.humanStyle) {
+  const temp = req.humanTemp || 0;
+  if (proc.style !== `${req.humanStyle}|${temp}`) {
     for (const [name, value] of styles[req.humanStyle]) await proc.send(`kata-set-param ${name} ${value}`);
-    proc.style = req.humanStyle;
+    // As src/engine.zig styleValue: a temperature of the level's own.
+    if (temp) for (const [name, value] of [["chosenMoveTemperatureEarly", temp.toFixed(2)], ["chosenMoveTemperature", temp.toFixed(2)], ["chosenMoveTemperatureOnlyBelowProb", "1.0"]]) await proc.send(`kata-set-param ${name} ${value}`);
+    proc.style = `${req.humanStyle}|${temp}`;
   }
   await proc.send(`kata-set-param maxVisits ${req.visits}`);
   await proc.send("kata-set-param maxTime 60");

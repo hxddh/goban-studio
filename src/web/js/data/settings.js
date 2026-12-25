@@ -9,6 +9,7 @@
  * outside its range is brought into it. The file carries the store's
  * format version `v` (data/migrate.js); the settings themselves do not.
  */
+import { isTimeControl } from "../model/clock.js";
 import { SETTINGS_KEY, STORE_V } from "./migrate.js";
 
 export { SETTINGS_KEY };
@@ -33,7 +34,7 @@ export const DEFAULT_SETTINGS = {
   confirmMove: false, // two-click placement
   confirmProblemMove: false, // Two-click placement in problems
   showEval: true, // the balance while playing, and the verdict on each move (play/verdict.js); new players see it from the start
-  timeControl: "none", // none | move30 | byoyomi
+  timeControl: "none", // a time control of model/clock.js: none, move30, byo600+3x30, fis600+10
   liveAnalysis: true, // candidate overlay in review
   autoStrength: true, // follow the estimate when suggesting an opponent
   boardSize: 19, // the size last chosen for a new game
@@ -70,7 +71,6 @@ const ONE_OF = {
   volume: ["off", "quiet", "normal", "loud"],
   numbers: ["off", "last5", "all"],
   boardStyle: ["standard", "paper", "contrast"],
-  timeControl: ["none", "move30", "byoyomi"],
   experience: [null, "new", "rules", "player"],
   dailySize: [3, 5, 10],
   lang: [null, "zh", "en", "ko", "ja"], // i18n.js LANG_IDS (null: detect)
@@ -104,6 +104,7 @@ export function normalizeSettings(raw) {
   // carried the rules in use; one of an onboarded player without them
   // (older still) played Japanese rules. Only a new profile has none.
   if (s.defaultRules === undefined && s.onboarded === true) out.defaultRules = "japanese";
+  if (typeof out.timeControl !== "string" || !isTimeControl(out.timeControl)) out.timeControl = DEFAULT_SETTINGS.timeControl;
   for (const [k, allowed] of Object.entries(ONE_OF)) if (!allowed.includes(out[k])) out[k] = DEFAULT_SETTINGS[k];
   for (const k of ["coords", "coordsAround", "tallBoard", "lastMoveMark", "onboarded", "focus", "largeText", "confirmMove", "confirmProblemMove", "showEval", "liveAnalysis", "autoStrength", "autoUpdateCheck", "firstCountSeen", "humanAsked", "humanHintDismissed"]) {
     if (typeof out[k] !== "boolean") out[k] = DEFAULT_SETTINGS[k];

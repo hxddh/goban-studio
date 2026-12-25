@@ -12,7 +12,7 @@ import * as Models from "../models.js";
 import { state, toast } from "./store.js";
 import * as C from "./controller.js";
 import { estimateLabel, rankText } from "./estimate-label.js";
-import { Button, Icon, Segmented, Switch } from "./parts.jsx";
+import { Button, Segmented, Switch } from "./parts.jsx";
 import { Modal } from "./modal.jsx";
 import { EngineRow } from "./engine-row.jsx";
 
@@ -34,9 +34,8 @@ export function resolvePane(id) {
 }
 
 /**
- * Settings (docs/design.md §7): a source list of four panes on the left,
- * one pane at a time on the right — like the system's own settings window.
- * No pane is taller than the sheet (scripts/ui-tests/shell-settings.mjs).
+ * Settings (docs/design.md §7): four panes in words, one at a time, in the
+ * column beside the board, which shows every change to it at once.
  */
 export function SettingsSheet({ pane: open, focus }) {
   const [pane, setPane] = useState(resolvePane(open || state.ui.settingsPane));
@@ -47,7 +46,7 @@ export function SettingsSheet({ pane: open, focus }) {
   };
   const onListKey = (e) => {
     const i = SETTINGS_PANES.findIndex((p) => p.id === pane);
-    const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
     if (!d) return;
     e.preventDefault();
     const next = SETTINGS_PANES[(i + d + SETTINGS_PANES.length) % SETTINGS_PANES.length];
@@ -56,9 +55,9 @@ export function SettingsSheet({ pane: open, focus }) {
   };
   const Pane = PANES[pane];
   return (
-    <Modal title={t("nav.settings")} wide class="settings-sheet">
+    <Modal title={t("nav.settings")} column class="settings-sheet">
       <div class="settings-split">
-        <nav class="settings-nav" aria-label={t("nav.settings")} role="tablist" aria-orientation="vertical" onKeyDown={onListKey}>
+        <nav class="settings-nav" aria-label={t("nav.settings")} role="tablist" aria-orientation="horizontal" onKeyDown={onListKey}>
           {SETTINGS_PANES.map((p) => (
             <button
               type="button"
@@ -69,8 +68,7 @@ export function SettingsSheet({ pane: open, focus }) {
               class={`settings-tab ${pane === p.id ? "on" : ""}`}
               onClick={() => choose(p.id)}
             >
-              <Icon name={p.icon} size={16} />
-              <span>{t(p.key)}</span>
+              {t(p.key)}
             </button>
           ))}
         </nav>
@@ -314,6 +312,7 @@ export function LevelSheet() {
   const text = rankText(rank);
   return (
     <Modal
+      column
       title={t("onboarding.rankQuestion")}
       onClose={back}
       onEscape={back}

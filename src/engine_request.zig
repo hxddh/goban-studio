@@ -137,6 +137,8 @@ pub const Request = struct {
     profile: [engine_mod.max_profile]u8 = undefined,
     profile_len: usize = 0,
     style: engine_mod.HumanStyle = .raw,
+    /// Temperature of the raw style's choice; 0: the style's own.
+    temp: f64 = 0,
     /// Human policy only: the profiles to read (each a `validProfile`), the
     /// first move index to score, and the positions to score at most.
     policy_profiles: [max_policy_profiles][engine_mod.max_profile]u8 = undefined,

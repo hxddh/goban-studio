@@ -64,6 +64,7 @@ const SlotState = struct {
     sent_profile: [engine_mod.max_profile]u8 = undefined,
     sent_profile_len: usize = 0,
     sent_style: engine_mod.HumanStyle = .raw,
+    sent_temp: f64 = 0,
 
     fn invalidate(self: *SlotState) void {
         self.sent_valid = false;
@@ -625,12 +626,14 @@ pub const Worker = struct {
             @memcpy(self.sent_profile[0..profile.len], profile);
             self.sent_profile_len = profile.len;
         }
-        if (!fresh or self.sent_style != req.style) {
+        if (!fresh or self.sent_style != req.style or self.sent_temp != req.temp) {
+            var value_buf: [16]u8 = undefined;
             for (engine_mod.style_params) |p| {
-                const value = if (req.style == .search) p.search else p.raw;
+                const value = engine_mod.styleValue(p, req.style, req.temp, &value_buf) catch return error.InvalidRequest;
                 _ = try engine.command(std.fmt.bufPrint(&buf, "kata-set-param {s} {s}", .{ p.name, value }) catch return error.InvalidRequest);
             }
             self.sent_style = req.style;
+            self.sent_temp = req.temp;
         }
         self.human_valid = true;
     }

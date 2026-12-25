@@ -10,8 +10,9 @@ import * as C from "./controller.js";
 import { rankLabel } from "./play.jsx";
 import { Button, Icon, Segmented, Stepper } from "./parts.jsx";
 import { Modal } from "./modal.jsx";
+import { StageBoard, openingBoard } from "./stage.jsx";
 import { HumanHint } from "./human-hint.jsx";
-import { byoyomiMain } from "./clock.js";
+import { TimeField } from "./time-field.jsx";
 
 /* --------------------------------------------------------------- new game */
 
@@ -44,6 +45,7 @@ export function NewGameSheet({ prefill }) {
   const [handicap, setHandicap] = useState(null);
   const [komi, setKomi] = useState(null);
   const [rules, setRules] = useState(prefill?.rules || C.defaultRules());
+  // The board beside the sheet shows the game as it will start.
   const h = handicap ?? (color === BLACK ? suggested : 0);
   const k = komi ?? defaultKomi(rules, h);
   const showStyle = opponent === "ai" && !!inst.human;
@@ -54,7 +56,8 @@ export function NewGameSheet({ prefill }) {
   return (
     <Modal
       title={t(fromReview ? "review.playFromHere" : "common.newGame")}
-      wide
+      column
+      stage={fromReview ? null : <StageBoard model={openingBoard(size, h)} label={t("newGame.board")} />}
       footer={
         <>
           <Button kind="ghost" onClick={C.closeSheet}>
@@ -138,19 +141,7 @@ export function NewGameSheet({ prefill }) {
           </>
         )}
         {/* The clock: the most-used choice after the board and the strength, so not behind More options. */}
-        <div class="row">
-          <span>{t("newGame.time")}</span>
-          <Segmented
-            label={t("newGame.time")}
-            value={tc}
-            onChange={setTc}
-            options={[
-              { value: "none", label: t("time.none") },
-              { value: "move30", label: t("time.move30") },
-              { value: "byoyomi", label: t("time.byoyomi", [byoyomiMain(size) / 60]) },
-            ]}
-          />
-        </div>
+        <TimeField value={tc} size={size} onChange={setTc} />
         {!state.engine.available && opponent === "ai" && <p class="fine">{t("newGame.offline")}</p>}
         {/* A kyu opponent is where the human-style model shows most: offer it here, once, quietly. */}
         {opponent === "ai" && choice.rank > 0 && <HumanHint />}

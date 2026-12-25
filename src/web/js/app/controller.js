@@ -20,7 +20,7 @@ export { t } from "../i18n.js";
 export { opponentOf, freshGameState, persistCurrent, saveToLibrary, unfinishedGame, parkCurrent, playReviewing, boardShown, hiddenAway, playShowsBoard, isComputerTurn } from "./game-session.js";
 export { clockTick, togglePause, toggleDead, confirmScore, unratedReason, openPostGame, showFinished, ratingChange, reviewUnrated, resultHeadline, reviewCurrentGame, exportSGF, saveText } from "./game-end.js";
 export { canPlayHere, humanPlay, clearGhost, ponder, moveSources, maybeComputerMove, retryComputerMove, teachTakeBack, teachKeep, teachShowBest, undo, canRedo, redo, requestPass, passAskText, passNow, cancelPass, acceptCount, dismissProposal, requestResign, askHint, resumePlay } from "./game-turn.js";
-export { restoreCurrent, resumeRecord, suggestedOpponent, BEGINNER_RANK, firstRunOffer, recommendedGame, maxHandicap, newGame, answerHumanAsk, continueCurrent, openNewGame, openPlayFromHere, playFromHere } from "./game-start.js";
+export { restoreCurrent, resumeRecord, suggestedOpponent, BEGINNER_RANK, firstRunOffer, recommendedGame, maxHandicap, newGame, canRematch, rematch, nextOpponent, answerHumanAsk, continueCurrent, openNewGame, openPlayFromHere, playFromHere } from "./game-start.js";
 export { thinkTime } from "./feel.js";
 
 // Review

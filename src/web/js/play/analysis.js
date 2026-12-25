@@ -37,6 +37,14 @@ import { changeProfile } from "../app/ctl-core.js";
 export const visitsFor = (size) => (size === 19 ? 40 : size === 13 ? 56 : 80);
 
 /**
+ * Searches per position of the quick look a review opens with while the
+ * stronger network is installed: a few seconds for the whole game with the
+ * shipped network, so the curve and the key moves are there at once. It is
+ * never stored; the stronger network's own pass replaces it.
+ */
+export const QUICK_VISITS = 16;
+
+/**
  * Analyse every position of the main line. Returns an array aligned with
  * game.mainLine(); null when cancelled (a search too). Falls back to the offline estimate
  * per position when KataGo is not there. Every search is one job of the
@@ -44,9 +52,9 @@ export const visitsFor = (size) => (size === 19 ? 40 : size === 13 ? 56 : 80);
  * what the player looks at always go first; `signal` cancels the pass, and
  * a search still queued then never runs. `existing` positions are kept.
  * @param {any} game
- * @param {{ visits?: number, signal?: AbortSignal, lane?: string, onProgress?: (done: number, total: number) => void, onPoint?: (i: number, point: any) => void, existing?: any[] }} [opts]
+ * @param {{ visits?: number, signal?: AbortSignal, lane?: string, quick?: boolean, onProgress?: (done: number, total: number) => void, onPoint?: (i: number, point: any) => void, existing?: any[] }} [opts]
  */
-export async function analyzeLine(game, { visits = 40, signal = null, lane = "background", onProgress, onPoint, existing = null } = {}) {
+export async function analyzeLine(game, { visits = 40, signal = null, lane = "background", quick = false, onProgress, onPoint, existing = null } = {}) {
   const line = game.mainLine();
   const points = new Array(line.length).fill(null);
   for (let i = 0; i < line.length; i++) {
@@ -59,7 +67,7 @@ export async function analyzeLine(game, { visits = 40, signal = null, lane = "ba
     let p = null;
     const status = { stopped: false };
     try {
-      p = await Engine.analyzeNode(game, line[i], visits, { signal, lane, status });
+      p = await Engine.analyzeNode(game, line[i], visits, { signal, lane, status, quick });
     } catch (_) {
       p = null;
     }

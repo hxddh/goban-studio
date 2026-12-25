@@ -14,7 +14,7 @@ import * as Audio from "../audio.js";
 import { hasFileDialogs, hasNative, normalizePaths, revealPath, saveFileDialog, writeTextFile } from "../host.js";
 import { state, update, toast, dismissToastKey, announce, clockChanged } from "./store.js";
 import { changeProfile, resultText, resumeLive } from "./ctl-core.js";
-import { tick } from "./clock.js";
+import { tick } from "../model/clock.js";
 import { openBoundaries } from "../play/scoring-check.js";
 import { dropReview, openReview } from "./review-session.js";
 import { recordIdOf } from "./review-position.js";

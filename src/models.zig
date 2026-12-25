@@ -32,6 +32,15 @@
 //!     (net_proxy.zig), and follow redirects only over HTTPS to `download_hosts`.
 //!   * Free space is checked before the transfer starts (macOS, Windows).
 //!
+//! Networks that came with the installer: the .dmg and the .msi carry
+//! both files beside the engine (`engine/networks`); the .zip the in-app
+//! updater installs does not. At launch `importBundled` copies what is there
+//! and not yet here into the models directory, through the same `.part`,
+//! hash and rename as a download, so an update that replaces the app keeps
+//! them. A network the player removed is not brought back by a launch (a
+//! `<file>.removed` note says so); asking for it again takes the
+//! installer's copy when there is one, and the network otherwise.
+//!
 //! Threads: one short-lived thread per download. The UI thread reads the
 //! state with `snapshot` (the page polls `studio.modelStatus`), and
 //! `cancel` / `remove` take effect at once: a cancelled thread is
@@ -136,6 +145,10 @@ const Slot = struct {
     /// The thread of generation `gen` is alive.
     active: bool = false,
     last_progress_ms: i64 = 0,
+    /// The bytes come from the installer's copy, not from the network.
+    bundled: bool = false,
+    /// The installer's copy could not be used; the next start downloads.
+    bundled_bad: bool = false,
 };
 
 pub const Manager = struct {
@@ -146,6 +159,11 @@ pub const Manager = struct {
     /// Where the proxy settings are read from (net_proxy.zig); set once by
     /// `main`. Null: always connect directly.
     env: ?*const std.process.Environ.Map = null,
+    /// Where the installer put the networks (`engine/networks`), or empty.
+    bundled_buf: [std.Io.Dir.max_path_bytes]u8 = undefined,
+    bundled_len: usize = 0,
+    /// The pinned files (the tests bring small ones).
+    table: *const [kind_count]Spec = &specs,
 
     // --- guarded by `lock`
     slots: [kind_count]Slot = [_]Slot{.{}} ** kind_count,
@@ -176,15 +194,54 @@ pub const Manager = struct {
         self.wake_fn = wake_fn;
     }
 
+    fn specOf(self: *const Manager, kind: Kind) *const Spec {
+        return &self.table[@intFromEnum(kind)];
+    }
+
+    /// The installer's own copies, if any. UI thread, once, before the first start.
+    pub fn setBundledDir(self: *Manager, dir: []const u8) void {
+        if (dir.len > self.bundled_buf.len) return;
+        @memcpy(self.bundled_buf[0..dir.len], dir);
+        self.bundled_len = dir.len;
+    }
+
+    /// The installer's copy of `kind`, when it is there in full size.
+    fn bundledPath(self: *const Manager, kind: Kind, out: []u8) ?[]const u8 {
+        if (self.bundled_len == 0) return null;
+        const path = std.fmt.bufPrint(out, "{s}{c}{s}", .{ self.bundled_buf[0..self.bundled_len], std.fs.path.sep, self.specOf(kind).file }) catch return null;
+        const size = fileSize(self.io, path) orelse return null;
+        return if (size == self.specOf(kind).size) path else null;
+    }
+
+    fn removedPath(self: *const Manager, kind: Kind, out: []u8) ?[]const u8 {
+        if (self.dir_len == 0) return null;
+        return std.fmt.bufPrint(out, "{s}{c}{s}.removed", .{ self.dirPath(), std.fs.path.sep, self.specOf(kind).file }) catch null;
+    }
+
+    /// Launch: bring in what the installer carries and is not here yet,
+    /// except what the player removed. Never uses the network. UI thread.
+    pub fn importBundled(self: *Manager) void {
+        if (self.dir_len == 0) return;
+        for (0..kind_count) |i| {
+            const kind: Kind = @enumFromInt(i);
+            var buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+            if (self.isReady(kind) or self.bundledPath(kind, &buf) == null) continue;
+            if (self.removedPath(kind, &buf)) |note| {
+                if (fileSize(self.io, note) != null) continue;
+            }
+            self.begin(kind) catch {};
+        }
+    }
+
     /// Absolute path of `kind`'s file (whether or not it exists).
     pub fn modelPath(self: *const Manager, kind: Kind, out: []u8) ?[]const u8 {
         if (self.dir_len == 0) return null;
-        return std.fmt.bufPrint(out, "{s}{c}{s}", .{ self.dirPath(), std.fs.path.sep, spec(kind).file }) catch null;
+        return std.fmt.bufPrint(out, "{s}{c}{s}", .{ self.dirPath(), std.fs.path.sep, self.specOf(kind).file }) catch null;
     }
 
     fn partPath(self: *const Manager, kind: Kind, out: []u8) ?[]const u8 {
         if (self.dir_len == 0) return null;
-        return std.fmt.bufPrint(out, "{s}{c}{s}.part", .{ self.dirPath(), std.fs.path.sep, spec(kind).file }) catch null;
+        return std.fmt.bufPrint(out, "{s}{c}{s}.part", .{ self.dirPath(), std.fs.path.sep, self.specOf(kind).file }) catch null;
     }
 
     /// What is on disk for `kind`: a complete file of the pinned size is
@@ -195,13 +252,13 @@ pub const Manager = struct {
         var buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
         if (self.modelPath(kind, &buf)) |path| {
             if (fileSize(self.io, path)) |size| {
-                if (size == spec(kind).size) return .{ .status = .ready, .bytes = size };
+                if (size == self.specOf(kind).size) return .{ .status = .ready, .bytes = size };
                 return .{ .status = .failed, .error_name = "Corrupt" };
             }
         }
         if (self.partPath(kind, &buf)) |path| {
             if (fileSize(self.io, path)) |size| {
-                if (size > 0 and size <= spec(kind).size) return .{ .status = .partial, .bytes = size };
+                if (size > 0 and size <= self.specOf(kind).size) return .{ .status = .partial, .bytes = size };
             }
         }
         return .{};
@@ -221,6 +278,7 @@ pub const Manager = struct {
         detail: []const u8,
         needed: u64,
         idle_ms: i64,
+        bundled: bool,
     };
 
     pub fn snapshot(self: *Manager, kind: Kind) Snapshot {
@@ -231,11 +289,12 @@ pub const Manager = struct {
         return .{
             .status = s.status,
             .bytes = s.bytes,
-            .total = spec(kind).size,
+            .total = self.specOf(kind).size,
             .error_name = s.error_name,
             .detail = s.detail,
             .needed = s.needed,
             .idle_ms = if (s.status == .downloading and s.last_progress_ms > 0) now - s.last_progress_ms else 0,
+            .bundled = s.bundled,
         };
     }
 
@@ -243,6 +302,15 @@ pub const Manager = struct {
     /// already ready or downloading is left alone.
     pub fn start(self: *Manager, kind: Kind) !void {
         if (self.dir_len == 0) return error.NoDataDir;
+        // Asked for: a launch may bring it in again.
+        var note_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+        if (self.removedPath(kind, &note_buf)) |note| deleteIfExists(self.io, note) catch {};
+        return self.begin(kind);
+    }
+
+    fn begin(self: *Manager, kind: Kind) !void {
+        var bundled_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+        const has_bundled = self.bundledPath(kind, &bundled_buf) != null;
         self.lock.lockUncancelable(self.io);
         defer self.lock.unlock(self.io);
         const slot = &self.slots[@intFromEnum(kind)];
@@ -257,6 +325,7 @@ pub const Manager = struct {
         slot.detail = "";
         slot.needed = 0;
         slot.active = true;
+        slot.bundled = has_bundled and !slot.bundled_bad;
         slot.last_progress_ms = nowMs(self.io);
         const thread = std.Thread.spawn(.{ .stack_size = 4 * 1024 * 1024 }, run, .{ self, kind, slot.gen }) catch |err| {
             slot.active = false;
@@ -304,7 +373,16 @@ pub const Manager = struct {
             slot.error_name = "RemoveFailed";
             return error.RemoveFailed;
         }
-        slot.* = .{ .gen = slot.gen };
+        slot.* = .{ .gen = slot.gen, .bundled_bad = slot.bundled_bad };
+        // The installer still carries it: note that it is not wanted.
+        if (self.bundledPath(kind, &buf) != null) {
+            if (self.removedPath(kind, &buf)) |note| {
+                if (std.Io.Dir.createFileAbsolute(self.io, note, .{})) |made| {
+                    var file = made;
+                    file.close(self.io);
+                } else |_| {}
+            }
+        }
     }
 
     // ------------------------------------------------------ download thread
@@ -344,7 +422,7 @@ pub const Manager = struct {
             switch (outcome) {
                 .ready => {
                     slot.status = .ready;
-                    slot.bytes = spec(kind).size;
+                    slot.bytes = self.specOf(kind).size;
                     slot.error_name = "";
                 },
                 .failed => |f| {
@@ -389,7 +467,7 @@ pub const Manager = struct {
     }
 
     fn download(self: *Manager, kind: Kind, gen: u64) Outcome {
-        const s = spec(kind);
+        const s = self.specOf(kind);
         var part_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
         var final_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
         const part = self.partPath(kind, &part_buf) orelse return Outcome.fail("NoDataDir", 0);
@@ -438,6 +516,13 @@ pub const Manager = struct {
         }
         _ = self.progress(kind, gen, offset);
 
+        const from_installer = self.usesBundled(kind, gen);
+        if (from_installer and offset < s.size) {
+            self.copyBundled(kind, gen, file, chunk, &offset, &hasher) catch |err| {
+                if (err != error.Cancelled) self.rejectBundled(kind, gen);
+                return Outcome.fail(transferErrorName(err), offset);
+            };
+        }
         if (offset < s.size) {
             // Through the proxy the environment or the system names, if any.
             var session: net_tunnel.Session = undefined;
@@ -469,10 +554,41 @@ pub const Manager = struct {
         if (!std.mem.eql(u8, &hex, s.sha256)) {
             // Wrong bytes cannot be resumed into right ones.
             self.truncate(kind, gen, file) catch {};
+            if (from_installer) self.rejectBundled(kind, gen);
             return Outcome.fail("ChecksumMismatch", 0);
         }
         durable.syncFile(self.io, file) catch return Outcome.fail("SyncFailed", offset);
         return self.activate(kind, gen, part, final);
+    }
+
+    fn usesBundled(self: *Manager, kind: Kind, gen: u64) bool {
+        self.lock.lockUncancelable(self.io);
+        defer self.lock.unlock(self.io);
+        return self.currentLocked(kind, gen) and self.slots[@intFromEnum(kind)].bundled;
+    }
+
+    fn rejectBundled(self: *Manager, kind: Kind, gen: u64) void {
+        self.lock.lockUncancelable(self.io);
+        defer self.lock.unlock(self.io);
+        if (self.currentLocked(kind, gen)) self.slots[@intFromEnum(kind)].bundled_bad = true;
+    }
+
+    /// The rest of the installer's copy into the `.part`, from `offset.*`.
+    fn copyBundled(self: *Manager, kind: Kind, gen: u64, file: std.Io.File, chunk: []u8, offset: *u64, hasher: *std.crypto.hash.sha2.Sha256) !void {
+        var buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+        const path = self.bundledPath(kind, &buf) orelse return error.ReadFailed;
+        var source = std.Io.Dir.openFileAbsolute(self.io, path, .{}) catch return error.ReadFailed;
+        defer source.close(self.io);
+        const size = self.specOf(kind).size;
+        while (offset.* < size) {
+            const want: usize = @intCast(@min(@as(u64, chunk.len), size - offset.*));
+            const n = source.readPositionalAll(self.io, chunk[0..want], offset.*) catch return error.ReadFailed;
+            if (n == 0) return error.ReadFailed;
+            try self.writeChunk(kind, gen, file, chunk[0..n], offset.*);
+            hasher.update(chunk[0..n]);
+            offset.* += n;
+            if (!self.progress(kind, gen, offset.*)) return error.Cancelled;
+        }
     }
 
     /// The one step that makes a model usable: rename the verified `.part`.
@@ -480,7 +596,7 @@ pub const Manager = struct {
         self.lock.lockUncancelable(self.io);
         defer self.lock.unlock(self.io);
         if (!self.currentLocked(kind, gen)) return Outcome.fail("Cancelled", 0);
-        durable.renameAbsolute(self.io, part, final) catch return Outcome.fail("RenameFailed", spec(kind).size);
+        durable.renameAbsolute(self.io, part, final) catch return Outcome.fail("RenameFailed", self.specOf(kind).size);
         return .ready;
     }
 
@@ -537,7 +653,7 @@ pub const Manager = struct {
         offset: *u64,
         hasher: *std.crypto.hash.sha2.Sha256,
     ) !void {
-        const s = spec(kind);
+        const s = self.specOf(kind);
         var ctx: PartSink = .{ .manager = self, .kind = kind, .gen = gen, .file = file, .offset = offset, .hasher = hasher };
         const stored = try net.fetch(session, .{
             .url = s.url,
@@ -574,6 +690,7 @@ fn transferErrorName(err: anyerror) []const u8 {
         error.Cancelled => "Cancelled",
         error.DiskFull => "DiskFull",
         error.WriteFailed => "WriteFailed",
+        error.ReadFailed => "ReadFailed",
         error.SizeMismatch => "SizeMismatch",
         error.HttpStatus => "HttpStatus",
         error.BadRedirect, error.NoAsset, error.TooLarge => "HttpStatus",
@@ -677,6 +794,7 @@ pub fn statusJson(self: *Manager, out: []u8) ?[]const u8 {
             json.append(out, &n, ",\"bytes\":") and json.appendInt(out, &n, snap.bytes) and
             json.append(out, &n, ",\"total\":") and json.appendInt(out, &n, snap.total) and
             json.append(out, &n, ",\"idleMs\":") and json.appendInt(out, &n, snap.idle_ms) and
+            json.append(out, &n, ",\"bundled\":") and json.appendBool(out, &n, snap.bundled) and
             json.append(out, &n, ",\"needed\":") and json.appendInt(out, &n, snap.needed) and
             json.append(out, &n, ",\"name\":") and json.appendString(out, &n, s.name) and
             json.append(out, &n, ",\"error\":") and json.appendString(out, &n, snap.error_name) and
@@ -768,4 +886,68 @@ test "no data directory: downloads are refused" {
     try std.testing.expectError(error.NoDataDir, m.start(.human));
     var json_buf: [2048]u8 = undefined;
     try std.testing.expect(std.mem.startsWith(u8, statusJson(m, &json_buf).?, "{\"available\":false"));
+}
+
+test "a network from the installer is copied, checked and kept; a removed one stays away" {
+    const io = std.testing.io;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.createDirPath(io, "networks");
+    try tmp.dir.createDirPath(io, "models");
+    var a: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    var b: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    const networks = a[0..try tmp.dir.realPathFile(io, "networks", &a)];
+    const models = b[0..try tmp.dir.realPathFile(io, "models", &b)];
+
+    const good = "human network" ** 50_000;
+    const bad = "strong network" ** 10;
+    var digest: [32]u8 = undefined;
+    std.crypto.hash.sha2.Sha256.hash(good, &digest, .{});
+    const hex = std.fmt.bytesToHex(digest, .lower);
+    var table = specs;
+    table[0].size = good.len;
+    table[0].sha256 = &hex;
+    // The strong one's bytes are not the pinned ones.
+    table[1].size = bad.len;
+    try tmp.dir.writeFile(io, .{ .sub_path = "networks/" ++ specs[0].file, .data = good });
+    try tmp.dir.writeFile(io, .{ .sub_path = "networks/" ++ specs[1].file, .data = bad });
+
+    const m = try std.testing.allocator.create(Manager);
+    defer std.testing.allocator.destroy(m);
+    m.init(io, models);
+    m.table = &table;
+    m.setBundledDir(networks);
+    m.importBundled();
+    try waitDone(m);
+    try std.testing.expectEqual(Status.ready, m.snapshot(.human).status);
+    try std.testing.expect(m.snapshot(.human).bundled);
+    try std.testing.expectEqual(Status.failed, m.snapshot(.strong).status);
+    try std.testing.expectEqualStrings("ChecksumMismatch", m.snapshot(.strong).error_name);
+    // Its next start would go to the network, not to the bad copy again.
+    try std.testing.expect(m.slots[1].bundled_bad);
+
+    // Removed by the player: the next launch leaves it alone.
+    try m.remove(.human);
+    try m.remove(.strong);
+    m.init(io, models);
+    m.table = &table;
+    m.setBundledDir(networks);
+    m.importBundled();
+    try waitDone(m);
+    try std.testing.expectEqual(Status.absent, m.snapshot(.human).status);
+    // Asked for again: from the installer's copy.
+    try m.start(.human);
+    try waitDone(m);
+    try std.testing.expectEqual(Status.ready, m.snapshot(.human).status);
+}
+
+fn waitDone(m: *Manager) !void {
+    for (0..2000) |_| {
+        m.lock.lockUncancelable(m.io);
+        const running = m.running;
+        m.lock.unlock(m.io);
+        if (running == 0) return;
+        std.Io.sleep(m.io, .fromMilliseconds(5), .awake) catch {};
+    }
+    return error.TestTimedOut;
 }

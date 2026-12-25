@@ -7,7 +7,7 @@ import { BLACK, WHITE } from "../rules.js";
 import { t } from "../i18n.js";
 import { state } from "./store.js";
 import * as C from "./controller.js";
-import { ataris } from "./insight.js";
+import { freshAtari } from "./insight.js";
 import { bridgeAfter } from "../model/plan.js";
 import { Board, Button, Stone } from "./parts.jsx";
 import { Toolbar } from "./chrome.jsx";
@@ -108,9 +108,10 @@ export function CaptureView() {
   const over = K.over;
   const marks = [];
   if (over) for (const p of over.stones) marks.push({ ...p, type: "circle", tone: over.winner === K.human ? "good" : "bad" });
-  // Teaching: stones in atari carry the same small triangle as in a game.
-  else if (C.teachingOn()) {
-    for (const ch of ataris(node.board.signMap)) marks.push({ ...ch.stones[0], type: "triangle", tone: ch.color === K.human ? "bad" : "good" });
+  // Teaching: the stones just put in atari carry the same small triangle as in a game.
+  else if (C.teachingOn() && game.turn === K.human) {
+    const ch = freshAtari(node, K.human);
+    if (ch) marks.push({ ...ch.stones[0], type: "triangle", tone: ch.color === K.human ? "bad" : "good" });
   }
   const myTurn = !over && !K.thinking && game.turn === K.human;
   const model = {

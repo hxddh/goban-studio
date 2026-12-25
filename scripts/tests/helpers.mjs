@@ -33,7 +33,7 @@ import { APP_VERSION } from "../../src/web/js/version.js";
 import * as Sign from "../signing-notes.mjs";
 import * as Shots from "../screenshots.mjs";
 import * as A11y from "../../src/web/js/a11y.js";
-import { newClock, tick, moveMade, formatClock } from "../../src/web/js/app/clock.js";
+import { newClock, tick, moveMade, formatClock } from "../../src/web/js/model/clock.js";
 import { ataris, lossSource, classifyMistake, settled, complexity, attributeLoss } from "../../src/web/js/app/insight.js";
 import { describe, narrate, simulate, storyText } from "../../src/web/js/app/story.js";
 import { describeMistakes } from "../../src/web/js/app/explain.js";

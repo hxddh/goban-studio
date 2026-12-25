@@ -64,6 +64,9 @@ export function openReview(game, meta = {}) {
     leads: classicLeads(meta.classic, line),
     analyzing: false,
     analyzed: 0,
+    // The points are the quick look's (analyzeReview); `finer` holds the stronger network's while it goes over the game.
+    quick: false,
+    finer: null,
     engine: null,
     keyMoves: [],
     ownership: false,
@@ -184,7 +187,8 @@ function handOver(r) {
   if (!r || !(r.analyzing || r.refining)) return;
   const id = recordIdOf(r);
   if (!id) return;
-  if (r.analyzing) notePoints(id, r.game, r.points);
+  if (r.finer) notePoints(id, r.game, r.finer);
+  else if (r.analyzing && !r.quick) notePoints(id, r.game, r.points);
   if (isOwnGame(Games.getGame(id))) queueAnalysis(id);
 }
 

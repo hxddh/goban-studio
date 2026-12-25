@@ -15,7 +15,7 @@ await test("play perf: a timed game's tick wakes the clocks, not the app", async
       'export * as P from "./src/web/js/data/settings.js";',
       'export * as PM from "./src/web/js/model/player.js";',
       'export { state, subscribe, onClockTick } from "./src/web/js/app/store.js";',
-      'export { newClock } from "./src/web/js/app/clock.js";',
+      'export { newClock } from "./src/web/js/model/clock.js";',
       'export { Game, BLACK } from "./src/web/js/rules.js";',
     ]);
     const { Play, P, PM, state, subscribe, onClockTick, newClock, Game, BLACK } = A;

@@ -12,7 +12,7 @@ import { suggestedGame } from "../model/level.js";
 import { t } from "../i18n.js";
 import { state, update, toast, announce } from "./store.js";
 import { defaultRules, openSheet, playerRankNow, remember, setGameHooks, setSetting, syncMenus } from "./ctl-core.js";
-import { newClock } from "./clock.js";
+import { clockTime, newClock, timeWord } from "../model/clock.js";
 import * as M from "../models.js";
 import { levelFor } from "../opponents.js";
 import { downloadModel } from "./models-ctl.js";
@@ -229,6 +229,54 @@ export function newGame(opts = {}) {
   syncMenus();
   maybeComputerMove();
   ponder();
+}
+
+/**
+ * Whether a finished game can be set up again as it was: it began on an
+ * empty board or with the handicap stones, not from a position.
+ */
+export function canRematch(g) {
+  if (!g?.game?.current?.result) return false;
+  let stones = 0;
+  for (const row of g.game.root.board.signMap) for (const v of row) if (v) stones++;
+  return stones === (g.game.handicap >= 2 ? g.game.handicap : 0);
+}
+
+/**
+ * The same game again: its board, rules, komi, handicap, opponent, style
+ * and clock. `swap` changes the colours; `opponentRank` and `handicap`
+ * replace those of the game just played (nextOpponent).
+ */
+export function rematch({ swap = false, opponentRank = null, handicap = null } = {}) {
+  const g = state.game;
+  if (!canRematch(g)) return openNewGame();
+  const { size, rules, komi } = g.game;
+  const same = handicap == null || handicap === (g.game.handicap || 0);
+  const color = (handicap ?? g.game.handicap) > 0 ? BLACK : swap ? -g.humanColor : g.humanColor;
+  newGame({
+    size,
+    rules,
+    komi: same ? komi : null,
+    handicap: handicap ?? g.game.handicap,
+    opponent: g.opponent,
+    color: same && !swap ? g.humanColor : color,
+    opponentRank: g.opponent === "ai" ? (opponentRank ?? g.rank) : undefined,
+    playStyle: g.playStyle,
+    timeControl: timeWord(clockTime(g.clock)),
+  });
+}
+
+/**
+ * The opponent for the next game when the player's level now suggests
+ * another than the one just played (null: the same one, or a game without
+ * the computer, or suggestions are off). { opponentRank, label, handicap }.
+ */
+export function nextOpponent() {
+  const g = state.game;
+  if (g?.opponent !== "ai" || !canRematch(g) || state.settings.autoStrength === false) return null;
+  const next = suggestedOpponent(g.game.size);
+  const now = Engine.nearest(g.rank, Engine.installed());
+  return next.opponentRank === now.rank ? null : next;
 }
 
 export function continueCurrent() {

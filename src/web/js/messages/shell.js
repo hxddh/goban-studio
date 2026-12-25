@@ -262,12 +262,12 @@ export const SHELL = {
   "strength.label": m("{0}（±{1}）", "{0} (±{1})", "{0} (±{1})", "{0}（±{1}）"),
   "strength.about": m("± 是估计的误差范围：你的真实棋力多半在这个区间里。", "± is the margin of the estimate: your real level is most likely within it.", "±는 추정의 오차 범위입니다. 실제 기력은 대개 이 범위 안에 있습니다.", "± は推定の幅です。実際の棋力はたいていこの範囲に入ります。"),
 
-  "models.title": m("可选下载", "Optional downloads", "선택 다운로드", "追加ダウンロード"),
+  "models.title": m("神经网络", "Networks", "신경망", "ニューラルネットワーク"),
   "models.intro": m(
-    "仅在点击下载后获取。",
-    "Downloaded only when you choose.",
-    "선택할 때만 내려받습니다.",
-    "選んだときだけ取得します。",
+    "安装包自带；缺少时在这里下载。",
+    "Included in the installer; missing ones download here.",
+    "설치 파일에 들어 있으며, 없으면 여기서 받습니다.",
+    "インストーラーに同梱。ない場合はここで取得します。",
   ),
   "models.source": m(
     "文件来自 KataGo 官方发布（GitHub、katagotraining.org），使用前核对校验值。",
