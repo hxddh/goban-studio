@@ -6,6 +6,7 @@
  * has no YAML dependency); it reads only the subset these files use and
  * throws on anything else.
  */
+import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import os from "node:os";
 import { test, assert, fs, path, root } from "./helpers.mjs";
@@ -467,6 +468,37 @@ await test("ci: the release is cut from main, at the built commit, for package.j
   for (const n of ["macos", "windows"]) assert.equal(rel.jobs[n].needs, "preflight");
 });
 
+await test("ci: the release's own scripts accept the packages the builds hand over, and only the whole set", () => {
+  // Run, not read: a count or a name left behind when a package comes or
+  // goes would otherwise show only after every platform has been built.
+  if (process.platform !== "linux") return; // the jobs run on ubuntu-latest
+  const rel = wf["release.yml"].jobs;
+  const script = (job, name) => steps(rel[job]).find((s) => s.name === name).run;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "goban-assemble-"));
+  try {
+    const run = (code) => spawnSync("bash", ["-e", "-c", code], { cwd: dir, encoding: "utf8", env: { ...process.env, TAG: "v1.2.3" } });
+    const assets = [...script("publish", "publish").matchAll(/^\s+(dist-(?:macos|windows)\/\S+)$/gm)].map((m) => m[1]);
+    assert.ok(assets.length >= 3, "the packages published");
+    for (const a of assets) {
+      fs.mkdirSync(path.join(dir, path.dirname(a)), { recursive: true });
+      fs.writeFileSync(path.join(dir, a), a);
+    }
+    for (const [job, name] of [["assemble", "verify packages"], ["assemble", "checksums"], ["sign", "the sums are for this tag"], ["publish", "the packages are the ones that were checksummed"]]) {
+      const r = run(script(job, name));
+      assert.equal(r.status, 0, `${job}, ${name}: ${r.stdout}${r.stderr}`);
+    }
+    const listed = fs.readFileSync(path.join(dir, "SHA256SUMS"), "utf8").trim().split("\n").map((l) => l.split("  ")[1]).sort();
+    assert.deepEqual(listed, [...assets.map((a) => path.basename(a)), "VERSION"].sort(), "every published package has its line");
+    // A package that changed or is missing stops it.
+    fs.writeFileSync(path.join(dir, assets[0]), "something else");
+    assert.notEqual(run(script("publish", "the packages are the ones that were checksummed")).status, 0);
+    fs.rmSync(path.join(dir, assets[0]));
+    assert.notEqual(run(script("assemble", "verify packages")).status, 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 await test("ci: SHA256SUMS names its release, is signed when the key exists, and enforced builds cannot ship without it", () => {
   const rel = wf["release.yml"];
   // assemble (no secret) → sign (the key) → publish (the write token).
@@ -477,7 +509,6 @@ await test("ci: SHA256SUMS names its release, is signed when the key exists, and
   // installer, VERSION) binds the signed bytes to the tag (src/install_verify.zig sumsBinding).
   assert.match(sums.run, /^printf '%s\\n' "\$TAG" > VERSION$/m);
   assert.match(sums.run, /^sha256sum VERSION >> SHA256SUMS$/m);
-  assert.match(sums.run, /test "\$\(wc -l < SHA256SUMS\)" -eq 7/);
   assert.ok(sums.run.indexOf("sha256sum VERSION >> SHA256SUMS") > sums.run.indexOf("GobanStudio-Windows-x64.msi"), "after the packages");
   const sign = steps(rel.jobs.sign).find((s) => s.name === "sign SHA256SUMS");
   assert.equal(sign.env.UPDATE_SIGNING_KEY, "${{ secrets.UPDATE_SIGNING_KEY }}");

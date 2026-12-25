@@ -184,7 +184,8 @@ jobs:
           printf '%s\n' "$TAG" > VERSION
           sha256sum VERSION >> SHA256SUMS
           cat SHA256SUMS
-          test "$(wc -l < SHA256SUMS)" -eq 7
+          # The four packages and VERSION.
+          test "$(wc -l < SHA256SUMS)" -eq 5
           sha256sum -c --ignore-missing SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
