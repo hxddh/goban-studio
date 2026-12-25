@@ -255,7 +255,7 @@ export default async function ({ test, assert, root }) {
   test("core calibration: the committed games reproduce the levels without random moves, everything measured before held", () => {
     const dir = path.join(root, "docs/calibration/results");
     const plays = JSON.parse(fs.readFileSync(path.join(root, "docs/calibration/v24-candidates.json"), "utf8"));
-    const names = ["t175", "t125", "t11", "r10k", "r7k", "s1d64", "s3d64", "s4d100"];
+    const names = ["t175", "t125", "t113", "r10k", "r7k", "s1d64", "s3d64", "s4d100"];
     for (const size of [19, 9, 13]) {
       const games = fs.readFileSync(path.join(dir, `v24-${size}.jsonl`), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
       const fixed = fixedImpls(size);

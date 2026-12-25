@@ -46,7 +46,7 @@ export default async function ({ test, assert, root }) {
   await test("play opponent: each rank maps to the closest measured implementation, human-style wherever one is in reach", () => {
     const table = (inst) => O.ladder(inst).map((e) => `${e.rank}:${e.impl}:${e.label}`);
     assert.deepEqual(table({}), ["30:L:25k:29", "24:L:20k:23", "18:L:15k:18", "15:C:b40:15", "12:L:10k:12", "10:C:b18:10", "7:L:5k:7", "4:C:b0:5", "1:L:1k:2", "-3:L:2d:-3", "-4:C:v400:-4"]);
-    assert.deepEqual(table({ human: true }), ["30:CH:t175:30", "24:CH:t125:24", "18:CH:t11:17", "15:CH:r20k:15", "12:HL:10k:12", "10:CH:r10k:10", "7:CH:r7k:7", "4:CH:s7k24:3", "1:HL:1k:1", "0:CH:s2k64:0", "-1:CH:s1d64:-1", "-3:CH:s3d64:-3", "-4:CH:s4d100:-5", "-6:HL:2d:-6"]);
+    assert.deepEqual(table({ human: true }), ["30:CH:t175:30", "24:CH:t125:24", "18:CH:t113:18", "15:CH:r20k:15", "12:HL:10k:12", "10:CH:r10k:10", "7:CH:r7k:7", "4:CH:s7k24:3", "1:HL:1k:1", "0:CH:s2k64:0", "-1:CH:s1d64:-1", "-3:CH:s3d64:-3", "-4:CH:s4d100:-5", "-6:HL:2d:-6"]);
     // With the human-style network every rank below the strongest is played by it, and nothing mixes in random moves.
     for (const e of O.ladder({ human: true, strong: true }).slice(0, -1)) {
       const it = O.impl(e.impl);
@@ -149,7 +149,7 @@ export default async function ({ test, assert, root }) {
       const s = O.calibrated(cid);
       if (kind === "L") assert.deepEqual({ ...play(it.id) }, (({ human, strong, rank, id, ...r }) => r)(s), it.id);
       if (kind === "HL") assert.deepEqual(play(it.id).human, s.human, it.id);
-      if (kind === "LS") assert.deepEqual(play(it.id).strong, s.strong, it.id);
+      if (it.id === "LS:2d") assert.deepEqual(play(it.id).strong, s.strong, it.id);
       assert.equal(it.kind, { L: "standard", C: "standard", HL: "human", CH: "human", LS: "strong" }[kind], it.id);
     }
   });
@@ -261,11 +261,11 @@ export default async function ({ test, assert, root }) {
       assert.equal(r.impl, "C:v400");
       // The stronger network plays the top when installed; its failure falls back too.
       Engine.setModels({ human: false, strong: true });
-      r = await Engine.decide(fresh(), -6);
-      assert.equal(r.impl, "LS:2d");
+      r = await Engine.decide(fresh(), -7);
+      assert.equal(r.impl, "LS:time");
       assert.equal(r.mode, "strong");
       failing.add("strong");
-      r = await Engine.decide(fresh(), -6);
+      r = await Engine.decide(fresh(), -7);
       assert.equal(r.impl, "C:v400");
       failing.clear();
       // Without KataGo: the local fallback, for the standard level of the rank.

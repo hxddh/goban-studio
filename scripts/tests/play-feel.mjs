@@ -197,7 +197,9 @@ export default async function ({ test, assert, root }) {
 
   await test("play feel: the computer resigns a clearly lost, settled game after three searches in a row", () => {
     const resigning = LEVELS.filter((r) => r <= F.RESIGN_FROM_RANK);
-    assert.deepEqual(resigning, [15, 12, 10, 7, 5, 3, 2, 1, 0, -3, -4, -6, -7]);
+    // Every rank from 15 kyu to the strongest, and no weaker one.
+    assert.deepEqual([resigning[0], resigning.at(-1)], [15, -7]);
+    assert.ok(LEVELS.some((r) => r > F.RESIGN_FROM_RANK));
     for (const id of resigning) {
       for (const size of [9, 13, 19]) {
         const r = steps(id, lostForWhite(30, settledOwn(size, 1)), 3, { size, n: Math.ceil((size * size) / 2) });

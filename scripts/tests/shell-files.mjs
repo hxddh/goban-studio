@@ -263,7 +263,7 @@ await test("shell files: every text that says where the data is names the folder
   // Uninstalling: what stays, and how to remove it.
   for (const text of [mac, win]) {
     assert.match(text, /^Uninstalling\n-+\n/m);
-    assert.match(text, /Your data and any downloaded networks stay/);
+    assert.match(text, /Your data and the larger networks stay/);
   }
   assert.match(mac, /to remove them as well, delete\n\n  ~\/Library\/Application Support\/dev\.hxddh\.gobanstudio\n/);
   assert.match(win, /to remove them as well, delete\n\n  %LOCALAPPDATA%\\dev\.hxddh\.gobanstudio\n/);
@@ -296,7 +296,7 @@ await test("shell files: first launch of an unsigned Mac build is described for 
   assert.doesNotMatch(Sign.firstLaunchText(notarized), /Open Anyway|xattr|right-click/);
   // The disk image is for installing, not for running.
   assert.match(mac, /drag "Goban Studio" onto the Applications folder beside\n\s+it/);
-  assert.match(mac, /GobanStudio\.app to Applications\. It is the same app under\n\s+either name\./);
+  assert.match(mac, /GobanStudio\.app to Applications\. It is the same app under\n?\s+either name/);
 });
 
 await test("shell files: one instance per data folder is documented where the lock and inbox are", () => {

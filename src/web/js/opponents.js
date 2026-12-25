@@ -141,6 +141,7 @@ const level = (id) => {
  * `HL:`, `CH:` and `LS:`, which does not). `level` is what engine.js plays: a standard level's fields,
  * plus `human` or `strong` for those kinds.
  */
+/** @type {{ id: string, kind: string, level: any, theta: Record<number, number>, gor: number[], retired?: boolean }[]} */
 export const IMPLS = [
   // standard levels and the bridges between them (`C:bNN` is the
   // 8-visit base level with blunder 0.NN; C:b40 was also measured on 13×13)
@@ -171,13 +172,13 @@ export const IMPLS = [
   { id: "HL:1k", kind: "human", level: { human: calibrated("1k").human }, theta: MEASURED.human["1k"], gor: [1867, 2066] },
   { id: "CH:s2k64", kind: "human", level: { human: { profile: "rank_2k", style: "search", visits: 64 } }, theta: { 19: 19.77, 9: 13.0 }, gor: [2020, 2180] },
   { id: "HL:2d", kind: "human", level: { human: calibrated("2d").human }, theta: MEASURED.human["2d"], gor: [2634, 2816] },
-  { id: "CH:t175", kind: "human", level: { human: { profile: "rank_20k", temp: 1.75 } }, theta: { 19: 0.49, 9: -1.24 }, gor: [-1450, -861] },
-  { id: "CH:t125", kind: "human", level: { human: { profile: "rank_20k", temp: 1.25 } }, theta: { 19: 3.9, 9: 3.21 }, gor: [-552, -64] },
-  { id: "CH:t11", kind: "human", level: { human: { profile: "rank_20k", temp: 1.1 } }, theta: { 19: 7.56, 9: 7.08 }, gor: [222, 763] },
-  { id: "CH:r10k", kind: "human", level: { human: { profile: "rank_10k" } }, theta: { 19: 14.31, 9: 2.25 }, gor: [1230, 1547] },
-  { id: "CH:r7k", kind: "human", level: { human: { profile: "rank_7k" } }, theta: { 19: 13.57, 9: 3.23 }, gor: [1166, 1576] },
-  { id: "CH:s1d64", kind: "human", level: { human: { profile: "rank_1d", style: "search", visits: 64 } }, theta: { 19: 21.06, 9: 11.99 }, gor: [2105, 2333] },
-  { id: "CH:s3d64", kind: "human", level: { human: { profile: "rank_3d", style: "search", visits: 64 } }, theta: { 19: 23.15, 9: 14.43 }, gor: [2237, 2562] },
+  { id: "CH:t175", kind: "human", level: { human: { profile: "rank_20k", temp: 1.75 } }, theta: { 19: 0.49, 9: 0.94 }, gor: [-1461, -869] },
+  { id: "CH:t125", kind: "human", level: { human: { profile: "rank_20k", temp: 1.25 } }, theta: { 19: 3.9, 9: 3.48 }, gor: [-562, -78] },
+  { id: "CH:r10k", kind: "human", level: { human: { profile: "rank_10k" } }, theta: { 19: 12.56, 9: 7.24 }, gor: [1079, 1548] },
+  { id: "CH:r7k", kind: "human", level: { human: { profile: "rank_7k" } }, theta: { 19: 13.57, 9: 7.8 }, gor: [1165, 1568] },
+  { id: "CH:s1d64", kind: "human", level: { human: { profile: "rank_1d", style: "search", visits: 64 } }, theta: { 19: 21.06, 9: 13.11 }, gor: [2109, 2344] },
+  { id: "CH:s3d64", kind: "human", level: { human: { profile: "rank_3d", style: "search", visits: 64 } }, theta: { 19: 23.03, 9: 14.84 }, gor: [2208, 2550] },
+  { id: "CH:s4d100", kind: "human", level: { human: { profile: "rank_4d", style: "search", visits: 100 } }, theta: { 19: 23.82 }, gor: [1230, 2621] },
   // the stronger network: best move after its search, as the standard 2d.
   // `LS:time` is the strongest opponent: it thinks for a fixed time instead
   // of a fixed number of searches, so a faster computer plays better. Its θ

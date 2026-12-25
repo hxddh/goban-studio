@@ -164,3 +164,8 @@
 {"key":"19|6.5|CH:s1d64|CH:s2k64|9","size":19,"komi":6.5,"black":"CH:s2k64","white":"CH:s1d64","winner":"W","lead":-31.3,"plies":295,"reason":"passes","fallbacks":0,"ms":125145}
 {"key":"19|6.5|CH:s3d64|L:2d|9","size":19,"komi":6.5,"black":"L:2d","white":"CH:s3d64","winner":"W","lead":-2.6,"plies":273,"reason":"passes","fallbacks":0,"ms":119158}
 {"key":"19|6.5|CH:s3d64|HL:2d|9","size":19,"komi":6.5,"black":"HL:2d","white":"CH:s3d64","winner":"B","lead":18.2,"plies":271,"reason":"passes","fallbacks":0,"ms":156888}
+{"key":"19|6.5|CH:r10k|L:10k|0","size":19,"komi":6.5,"black":"CH:r10k","white":"L:10k","winner":"B","lead":3.9,"plies":268,"reason":"passes","fallbacks":0,"ms":78016}
+{"key":"19|6.5|CH:r10k|L:5k|0","size":19,"komi":6.5,"black":"CH:r10k","white":"L:5k","winner":"W","lead":-62.6,"plies":298,"reason":"passes","fallbacks":0,"ms":87545}
+{"key":"19|6.5|CH:s4d100|CH:s3d64|0","size":19,"komi":6.5,"black":"CH:s4d100","white":"CH:s3d64","winner":"B","lead":44.5,"plies":303,"reason":"passes","fallbacks":0,"ms":171365}
+{"key":"19|6.5|CH:r10k|L:10k|1","size":19,"komi":6.5,"black":"L:10k","white":"CH:r10k","winner":"W","lead":-155.4,"plies":356,"reason":"passes","fallbacks":0,"ms":84577}
+{"key":"19|6.5|CH:r10k|L:5k|1","size":19,"komi":6.5,"black":"L:5k","white":"CH:r10k","winner":"B","lead":95.5,"plies":341,"reason":"passes","fallbacks":0,"ms":69114}
