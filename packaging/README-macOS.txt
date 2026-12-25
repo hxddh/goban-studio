@@ -1,9 +1,8 @@
 Goban Studio for macOS
 ======================
 
-1. Install it. It needs macOS 13 (Ventura) or later. There are two
-   downloads: GobanStudio-macOS-arm64 for Apple Silicon Macs (M1 and
-   later) and GobanStudio-macOS-x64 for Intel Macs.
+1. Install it. It needs macOS 13 (Ventura) or later on an Apple Silicon
+   Mac (M1 and later). v23.0.0 was the last version for Intel Macs.
    From the .dmg: drag "Goban Studio" onto the Applications folder beside
    it, then open it from Applications (not from the disk image: a copy
    that runs from the image cannot update itself). From the .zip: unzip

@@ -89,7 +89,6 @@ them; the app then offers to download the networks.
 | Platform | File | First launch |
 | --- | --- | --- |
 | macOS 13 or later (Apple Silicon) | `GobanStudio-macOS-arm64.dmg` or `.zip` | Drag the app to Applications and open it from there. macOS says it cannot verify the app: close the message, then on macOS 15 or later go to System Settings → Privacy & Security → **Open Anyway**; on macOS 14 or earlier right-click the app → Open. |
-| macOS 13 or later (Intel) | `GobanStudio-macOS-x64.dmg` or `.zip` | As for Apple Silicon. |
 | Windows (x64) | `GobanStudio-Windows-x64.msi` (installer, recommended) | Double-click to install for your Windows user, no administrator needed: Start menu entry, `.sgf` files open in Goban Studio, uninstall from Settings → Apps. If SmartScreen appears: More info → Run anyway. WebView2 is preinstalled on Windows 10 and 11. |
 | Windows (x64), portable | `GobanStudio-Windows-x64.zip` | Unzip it anywhere you can write to and run `bin\goban-studio.exe`. Nothing is registered with Windows; opening `.sgf` files by double-click needs one command from the package README. |
 
@@ -102,6 +101,9 @@ to look. Both Windows downloads hold the same app (the installer with the larger
 networks) and update themselves in place; the installer puts it in `%LOCALAPPDATA%\Programs\Goban Studio`
 (details in [`packaging/README-Windows.txt`](packaging/README-Windows.txt)).
 `SHA256SUMS` is attached to every release.
+
+**Intel Macs:** version 23 was the last with a package for them. It keeps
+working, but the update it is offered cannot be installed.
 
 **Windows on ARM:** use the x64 package. Windows 11 on ARM runs it, KataGo
 included, under its x64 emulation; analysis is slower than on a comparable
@@ -217,8 +219,7 @@ is verified and what is not.
 The packaged app ships KataGo 1.19.0 (the Eigen CPU build) with the b6c96
 network, on every board size. Each also ships a faster build and
 starts it when the machine can run it, falling back to the plain build if it
-does not start: an AVX2 build on Windows and Intel Macs (when the processor
-has AVX2), and a Metal build (GPU and Neural Engine) on Apple Silicon Macs.
+does not start: an AVX2 build on Windows (when the processor has AVX2), and a Metal build (GPU and Neural Engine) on Apple Silicon Macs.
 macOS 13 is the oldest supported release: Zig 0.16, which builds the
 shell, and KataGo's Metal backend both need it. The opponent's strength comes from the
 human model: it plays what people of a rank play, more loosely below its

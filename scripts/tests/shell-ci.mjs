@@ -201,7 +201,7 @@ await test("ci: tokens are read-only unless a job writes a release or commits re
     assert.deepEqual(Object.keys(wf[f].jobs), ["build"], `${f}: one job, the build`);
     assert.deepEqual(wf[f].jobs.build.permissions, { contents: "read" }, f);
   }
-  for (const n of ["macos", "macos-intel", "windows"]) assert.deepEqual(wf["release.yml"].jobs[n].permissions, { contents: "read" }, `release.yml ${n}`);
+  for (const n of ["macos", "windows"]) assert.deepEqual(wf["release.yml"].jobs[n].permissions, { contents: "read" }, `release.yml ${n}`);
 });
 
 await test("ci: a published release's files cannot be replaced: one job uploads, once, into a draft", () => {
@@ -321,7 +321,7 @@ await test("ci: pull requests that touch what the packages are made of build and
   const mac = checks.jobs["package-macos"];
   const win = checks.jobs["package-windows"];
   assert.equal(mac.uses, "./.github/workflows/build-macos.yml");
-  assert.deepEqual(mac.with, { runner: "macos-15", arch: "arm64" });
+  assert.deepEqual(mac.with, { runner: "macos-15" });
   assert.equal(win.uses, "./.github/workflows/build-windows.yml");
   for (const job of [mac, win]) {
     assert.equal(job.needs, "changes");
@@ -464,7 +464,7 @@ await test("ci: the release is cut from main, at the built commit, for package.j
   assert.match(publish.run, /gh release create "\$TAG" \\\n\s+--target "\$GITHUB_SHA"/);
   assert.match(publish.run, /exists at \$\{commit\}, not at the built commit/);
   // Every build job is gated on the preflight.
-  for (const n of ["macos", "macos-intel", "windows"]) assert.equal(rel.jobs[n].needs, "preflight");
+  for (const n of ["macos", "windows"]) assert.equal(rel.jobs[n].needs, "preflight");
 });
 
 await test("ci: SHA256SUMS names its release, is signed when the key exists, and enforced builds cannot ship without it", () => {
@@ -520,7 +520,7 @@ await test("ci: the disk image offers the Applications folder, and the zip keeps
   assert.match(dmg, /--keepParent dist\/GobanStudio\.app "dist\/GobanStudio-macOS-\$\{ARCH\}\.zip"/, "the zip is the app without the networks");
   assert.match(dmg, /grep -x 'GobanStudio\.app\/Contents\/MacOS\/goban-studio'/, "the zip's root is GobanStudio.app");
   const zig = installSource();
-  assert.match(zig, /\.macos_arm64, \.macos_x64 => &\.\{ "GobanStudio\.app", "Goban Studio\.app" \}/);
+  assert.match(zig, /\.macos_arm64 => &\.\{ "GobanStudio\.app", "Goban Studio\.app" \}/);
   assert.match(fs.readFileSync(path.join(root, "scripts/package.sh"), "utf8"), /ln -s \/Applications dmg\/Applications/);
 });
 
@@ -565,7 +565,6 @@ await test("ci: downloaded and built third-party code is pinned", () => {
   assert.match(deps, /test "\$\(git -C "\$dir" rev-parse HEAD\)" = "\$commit"/);
   assert.match(deps, /-DBUILD_SHARED_LIBS=OFF/);
   const metal = steps(mac.jobs.build).find((s) => s.name === "build KataGo Metal sidecar");
-  assert.equal(metal.if, "${{ env.ARCH == 'arm64' }}");
   assert.match(metal.run, /-DUSE_BACKEND=METAL/);
   assert.match(metal.run, /export PKG_CONFIG_LIBDIR="\$METAL_DEPS\/lib\/pkgconfig"/);
   assert.match(metal.run, /grep -vE '\^\(\/usr\/lib\/\|\/System\/Library\/\|@rpath\/libswift\)'/);

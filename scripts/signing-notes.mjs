@@ -12,11 +12,10 @@
  * package. Usage:
  *
  *   node scripts/signing-notes.mjs status macos|windows <mode> [--notarized|--timestamped] > status.json
- *   node scripts/signing-notes.mjs notes <notes.md> <signing-macos.json> <signing-windows.json> [<signing-macos-x64.json>] > out.md
+ *   node scripts/signing-notes.mjs notes <notes.md> <signing-macos.json> <signing-windows.json> > out.md
  *   node scripts/signing-notes.mjs readme <README-*.txt> <signing-*.json> > out.txt
  *
- * With the Intel Mac status (the fourth file) the table has a
- * "macOS (Intel)" row for GobanStudio-macOS-x64.*. Windows has two rows,
+ * Windows has two rows,
  * the installer (GobanStudio-Windows-x64.msi, recommended) and the
  * portable zip, both from the one Windows status: the build signs the
  * installer whenever it signs the app (build-windows.yml).
@@ -74,12 +73,11 @@ export function installerFirstLaunchText(status) {
   return `**Not Authenticode-signed.** ${what} If SmartScreen appears, choose More info → Run anyway.`;
 }
 
-export function firstLaunchTable(macos, windows, macosIntel = null) {
+export function firstLaunchTable(macos, windows) {
   return [
     "| Platform | File | First launch |",
     "| --- | --- | --- |",
     `| macOS (Apple Silicon) | \`GobanStudio-macOS-arm64.dmg\` or \`.zip\` | ${firstLaunchText(macos)} |`,
-    ...(macosIntel ? [`| macOS (Intel) | \`GobanStudio-macOS-x64.dmg\` or \`.zip\` | ${firstLaunchText(macosIntel)} |`] : []),
     `| Windows (x64) | \`GobanStudio-Windows-x64.msi\` (installer, recommended) | ${installerFirstLaunchText(windows)} |`,
     `| Windows (x64), portable | \`GobanStudio-Windows-x64.zip\` | ${firstLaunchText(windows)} Unzip it anywhere you can write to and run \`bin\\goban-studio.exe\`. |`,
   ].join("\n");
@@ -91,8 +89,8 @@ export function firstLaunchTable(macos, windows, macosIntel = null) {
  * table under "## Download and first launch", else inserts that section
  * after the title.
  */
-export function applyToNotes(notes, macos, windows, macosIntel = null) {
-  const table = firstLaunchTable(macos, windows, macosIntel);
+export function applyToNotes(notes, macos, windows) {
+  const table = firstLaunchTable(macos, windows);
   const marked = /<!-- first-launch -->[\s\S]*?<!-- \/first-launch -->/;
   if (marked.test(notes)) return notes.replace(marked, `<!-- first-launch -->\n${table}\n<!-- /first-launch -->`);
   const lines = notes.split("\n");
@@ -189,10 +187,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const status = normalizeStatus(platform, { mode, notarized: args.includes("--notarized"), timestamped: args.includes("--timestamped") });
     process.stdout.write(JSON.stringify(status) + "\n");
   } else if (cmd === "notes") {
-    const [notesFile, macFile, winFile, macIntelFile] = args;
+    const [notesFile, macFile, winFile] = args;
     const notes = fs.readFileSync(notesFile, "utf8");
-    const intel = macIntelFile ? readStatus(macIntelFile, "macos") : null;
-    process.stdout.write(applyToNotes(notes, readStatus(macFile, "macos"), readStatus(winFile, "windows"), intel));
+    process.stdout.write(applyToNotes(notes, readStatus(macFile, "macos"), readStatus(winFile, "windows")));
   } else if (cmd === "readme") {
     const [readmeFile, statusFile] = args;
     const platform = /windows/i.test(readmeFile) ? "windows" : "macos";

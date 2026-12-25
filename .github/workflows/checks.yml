@@ -192,7 +192,6 @@ jobs:
     uses: ./.github/workflows/build-macos.yml
     with:
       runner: macos-15
-      arch: arm64
 
   package-windows:
     needs: changes

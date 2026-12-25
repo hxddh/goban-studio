@@ -31,7 +31,7 @@ pub fn validTag(tag: []const u8) bool {
 
 fn isAllowedAssetName(name: []const u8) bool {
     if (std.mem.eql(u8, name, sums_name) or std.mem.eql(u8, name, sig_name)) return true;
-    inline for (.{ install_mod.Platform.macos_arm64, install_mod.Platform.macos_x64, install_mod.Platform.windows_x64 }) |p| {
+    inline for (.{ install_mod.Platform.macos_arm64, install_mod.Platform.windows_x64 }) |p| {
         if (std.mem.eql(u8, name, p.assetName().?)) return true;
     }
     return false;
@@ -246,7 +246,6 @@ pub fn hashFile(io: std.Io, path: []const u8) ![Sha256.digest_length]u8 {
 
 test "asset names per platform, and the release download address" {
     try testing.expectEqualStrings("GobanStudio-macOS-arm64.zip", install_mod.Platform.macos_arm64.assetName().?);
-    try testing.expectEqualStrings("GobanStudio-macOS-x64.zip", install_mod.Platform.macos_x64.assetName().?);
     try testing.expectEqualStrings("GobanStudio-Windows-x64.zip", install_mod.Platform.windows_x64.assetName().?);
     try testing.expectEqual(@as(?[]const u8, null), install_mod.Platform.unsupported.assetName());
     var buf: [256]u8 = undefined;

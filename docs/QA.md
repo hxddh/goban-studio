@@ -26,10 +26,10 @@ disagrees with the content.
 | --- | --- | --- | --- |
 | Static checks | `npm run lint` | Node 24 and 26 | — |
 | Type checking | `npm run typecheck` | Node 24 and 26 | — |
-| Unit and data tests | `npm test` | Node 24 and 26 | macOS arm64, macOS x64, Windows |
+| Unit and data tests | `npm test` | Node 24 and 26 | macOS arm64, Windows |
 | Content gate | `npm run release-check` | Node 24 and 26 | every platform build, twice (before and after the frontend build) |
 | Interface tests | `npm run ui-test` | Chromium on Linux | — (the packaged app has its own checks below) |
-| Zig unit tests | `npm run test:native` / `native test` | Linux, SDK null platform; macOS and Windows when the shell changes | macOS (both CPUs) and Windows, real platform |
+| Zig unit tests | `npm run test:native` / `native test` | Linux, SDK null platform; macOS and Windows when the shell changes | macOS (Apple Silicon) and Windows, real platform |
 | Zig build | `zig build` / `native build` | Linux null platform; macOS and Windows ReleaseSafe when the shell changes | `native build -Doptimize=ReleaseSafe` per platform |
 | Packaged-app self-test | `scripts/selftest-app.mjs` | `package-macos`, `package-windows` (below) | each platform, in the real WebView with KataGo |
 | Updater end to end | `scripts/test-updater.mjs` | — | each platform, on the real OS |
@@ -226,8 +226,8 @@ macOS and Windows with the real hosts.
 1. **Preflight**: runs only from `main` (or with `rehearse=true`); the tag
    must be `v` + `package.json`'s version; its notes file must exist; it
    must not already be published.
-2. **Three builds in parallel**, each on the CPU it ships for (Apple
-   Silicon, Intel Mac, Windows x64): unit tests, content gate, KataGo
+2. **Two builds in parallel**, each on the CPU it ships for (Apple
+   Silicon, Windows x64): unit tests, content gate, KataGo
    (built from a pinned commit on macOS; the official Windows release,
    checked against its SHA-256) and a KataGo smoke test, `native validate`,
    `native test`, a ReleaseSafe build, packaging, signing when the secrets
@@ -337,7 +337,7 @@ No machine can check these, and none has been done yet:
   Linux machine with the plain CPU build.
 - **The networks in the installers (v24).** CI installs them, checks their
   hashes and starts the app; nobody has opened such a `.dmg` or `.msi` on
-  their own computer. The AVX2 build for Intel Macs has only run on CI.
+  their own computer.
 
 ## Dependency notes
 

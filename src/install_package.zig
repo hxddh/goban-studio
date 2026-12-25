@@ -29,7 +29,7 @@ pub fn stagedRootName(p: install_mod.Platform) []const u8 {
 /// both downloads the same name without stranding this version.
 pub fn stagedRootNames(p: install_mod.Platform) []const []const u8 {
     return switch (p) {
-        .macos_arm64, .macos_x64 => &.{ "GobanStudio.app", "Goban Studio.app" },
+        .macos_arm64 => &.{ "GobanStudio.app", "Goban Studio.app" },
         else => &.{"GobanStudio"},
     };
 }
@@ -37,7 +37,7 @@ pub fn stagedRootNames(p: install_mod.Platform) []const []const u8 {
 /// Executable path inside the staged package, relative to its root.
 fn stagedExeRel(p: install_mod.Platform) []const u8 {
     return switch (p) {
-        .macos_arm64, .macos_x64 => "Contents/MacOS/goban-studio",
+        .macos_arm64 => "Contents/MacOS/goban-studio",
         else => "bin" ++ std.fs.path.sep_str ++ "goban-studio.exe",
     };
 }
@@ -112,7 +112,7 @@ const sequestered_prefix = "__MACOSX/";
 /// (`zip -g -j`, build-macos.yml and scripts/package.sh).
 pub fn packageExtras(p: install_mod.Platform) []const []const u8 {
     return switch (p) {
-        .macos_arm64, .macos_x64 => &.{"README-macOS.txt"},
+        .macos_arm64 => &.{"README-macOS.txt"},
         else => &.{},
     };
 }
@@ -228,7 +228,7 @@ pub fn readHead(io: std.Io, path: []const u8, buf: []u8) ?[]const u8 {
 fn buildInfoRel(p: install_mod.Platform) []const u8 {
     const s = std.fs.path.sep_str;
     return switch (p) {
-        .macos_arm64, .macos_x64 => "Contents" ++ s ++ "Resources" ++ s ++ "frontend" ++ s ++ "dist" ++ s ++ "build-info.json",
+        .macos_arm64 => "Contents" ++ s ++ "Resources" ++ s ++ "frontend" ++ s ++ "dist" ++ s ++ "build-info.json",
         else => "resources" ++ s ++ "frontend" ++ s ++ "dist" ++ s ++ "build-info.json",
     };
 }
@@ -246,7 +246,7 @@ pub fn stagedVersionMatches(io: std.Io, platform: install_mod.Platform, root_pat
     const version = install_verify.buildInfoVersion(info, &version_buf) orelse return false;
     if (!install_verify.versionIsTag(version, tag)) return false;
     switch (platform) {
-        .macos_arm64, .macos_x64 => {
+        .macos_arm64 => {
             const plist = std.fmt.bufPrint(&path_buf, "{s}/Contents/Info.plist", .{root_path}) catch return false;
             var plist_buf: [16 * 1024]u8 = undefined;
             const text = readHead(io, plist, &plist_buf) orelse return false;
@@ -265,7 +265,7 @@ pub fn checkStaged(io: std.Io, platform: install_mod.Platform, root_path: []cons
     const head = readHead(io, exe, &head_buf) orelse return false;
     if (!executableMatches(head, platform.arch() orelse return false)) return false;
     switch (platform) {
-        .macos_arm64, .macos_x64 => {
+        .macos_arm64 => {
             const plist = std.fmt.bufPrint(&path_buf, "{s}/Contents/Info.plist", .{root_path}) catch return false;
             var plist_buf: [16 * 1024]u8 = undefined;
             const text = readHead(io, plist, &plist_buf) orelse return false;
@@ -286,7 +286,7 @@ pub fn unpack(io: std.Io, platform: install_mod.Platform, zip_path: []const u8, 
     switch (platform) {
         // ditto keeps permissions, symlinks and the code signature's
         // resources exactly; it adds no quarantine flag to what it writes.
-        .macos_arm64, .macos_x64 => {
+        .macos_arm64 => {
             if (builtin.os.tag != .macos) return error.Unsupported;
             // The same entry checks as on Windows before ditto writes
             // anything: names under the .app root (or ditto's own
@@ -392,8 +392,8 @@ test "a package states its own version, and it must be the tag's" {
     try testing.expect(!stagedVersionMatches(io, .windows_x64, dir, "v99.0.0"));
 
     try testing.expectEqualStrings("GobanStudio.app", stagedRootName(.macos_arm64));
-    try testing.expectEqual(@as(usize, 2), stagedRootNames(.macos_x64).len);
-    try testing.expectEqualStrings("Goban Studio.app", stagedRootNames(.macos_x64)[1]);
+    try testing.expectEqual(@as(usize, 2), stagedRootNames(.macos_arm64).len);
+    try testing.expectEqualStrings("Goban Studio.app", stagedRootNames(.macos_arm64)[1]);
     try testing.expectEqualStrings("GobanStudio", stagedRootName(.windows_x64));
 }
 
@@ -652,8 +652,8 @@ test "macOS: ditto unpacks a signed bundle that codesign and the checks accept" 
     var out_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const out = try std.fmt.bufPrint(&out_buf, "{s}/unpacked", .{dir});
     const platform = install_mod.currentPlatform();
-    // Under Rosetta the host binary is x86_64 but the wanted package is arm64.
-    if (install_mod.runningUnderRosetta()) return error.SkipZigTest;
+    // An x86_64 test binary is not in the package the app looks for.
+    if (builtin.cpu.arch != .aarch64) return error.SkipZigTest;
     try unpack(io, platform, zip_path, out);
     var staged_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const staged = try std.fmt.bufPrint(&staged_buf, "{s}/GobanStudio.app", .{out});
@@ -662,8 +662,10 @@ test "macOS: ditto unpacks a signed bundle that codesign and the checks accept" 
     // Files we unpack ourselves carry no quarantine flag, so Gatekeeper
     // does not assess the new app when the helper opens it.
     try testing.expect(!runTool(io, &.{ "/usr/bin/xattr", "-p", "com.apple.quarantine", staged }));
-    // An app for the other CPU is refused.
-    const other: install_mod.Platform = if (platform == .macos_arm64) .macos_x64 else .macos_arm64;
-    try testing.expect(!checkStaged(io, other, staged));
+    // An app for the other CPU would be refused.
+    var app_exe_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    var app_head: [4096]u8 = undefined;
+    const exe_path = try std.fmt.bufPrint(&app_exe_buf, "{s}/{s}", .{ staged, "Contents/MacOS/goban-studio" });
+    try testing.expect(!executableMatches(readHead(io, exe_path, &app_head).?, .x86_64));
 }
 

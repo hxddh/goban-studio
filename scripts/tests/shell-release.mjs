@@ -218,8 +218,8 @@ await test("this version's release notes fit the release workflow, and the READM
   assert.equal(notes.split("<!-- first-launch -->").length, 2, "one first-launch block");
   assert.ok(notes.indexOf("## Download and first launch") < notes.indexOf("<!-- first-launch -->"));
   const adhoc = Sign.normalizeStatus("macos", { mode: "adhoc" });
-  const out = Sign.applyToNotes(notes, adhoc, Sign.normalizeStatus("windows", {}), adhoc);
-  assert.match(out, /\| macOS \(Intel\) \| `GobanStudio-macOS-x64\.dmg` or `\.zip` \| Ad-hoc signed, \*\*not notarized\*\*/);
+  const out = Sign.applyToNotes(notes, adhoc, Sign.normalizeStatus("windows", {}));
+  assert.match(out, /\| macOS \(Apple Silicon\) \| `GobanStudio-macOS-arm64\.dmg` or `\.zip` \| Ad-hoc signed, \*\*not notarized\*\*/);
   assert.match(out, /\| Windows \(x64\) \| `GobanStudio-Windows-x64\.msi` \(installer, recommended\) \| \*\*Not Authenticode-signed\.\*\*/);
   assert.match(out, /\| Windows \(x64\), portable \| `GobanStudio-Windows-x64\.zip` \| \*\*Not Authenticode-signed\.\*\*/);
   assert.doesNotMatch(out, /See the package README/, "the placeholder cells are replaced");
@@ -470,7 +470,7 @@ await test("the native install commands are fixed to this repository's release d
   assert.doesNotMatch(payload, /url|path/i);
   // Every asset this app can install is one the release publishes.
   const release = fs.readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8").replace(/\r\n/g, "\n");
-  for (const asset of ["GobanStudio-macOS-arm64.zip", "GobanStudio-macOS-x64.zip", "GobanStudio-Windows-x64.zip", "SHA256SUMS"]) {
+  for (const asset of ["GobanStudio-macOS-arm64.zip", "GobanStudio-Windows-x64.zip", "SHA256SUMS"]) {
     assert.ok(zig.includes(`"${asset}"`) || asset === "SHA256SUMS", asset);
     assert.ok(release.includes(asset), `release.yml publishes ${asset}`);
   }
@@ -480,20 +480,20 @@ await test("the native install commands are fixed to this repository's release d
   for (const key of ["update.install", "update.restart", "update.ready", "update.installed", "update.rolledBack", "update.readOnly"]) assert.ok(MESSAGES[key], key);
 });
 
-await test("both platform builds test the update helpers, and an Intel Mac build is released", () => {
+await test("both platform builds test the update helpers, and no Intel Mac package is released", () => {
   const mac = fs.readFileSync(path.join(root, ".github/workflows/build-macos.yml"), "utf8").replace(/\r\n/g, "\n");
   const win = fs.readFileSync(path.join(root, ".github/workflows/build-windows.yml"), "utf8").replace(/\r\n/g, "\n");
   const release = fs.readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8").replace(/\r\n/g, "\n");
   for (const y of [mac, win]) assert.match(y, /scripts\/test-updater\.mjs/);
-  assert.match(release, /macos-15-intel/);
-  assert.match(release, /GobanStudio-macOS-x64\.dmg/);
+  for (const y of [mac, release]) assert.doesNotMatch(y, /macos-15-intel|macOS-x64/);
   const readme = fs.readFileSync(path.join(root, "README.md"), "utf8").replace(/\r\n/g, "\n");
-  assert.match(readme, /GobanStudio-macOS-x64\.dmg/);
+  assert.doesNotMatch(readme, /GobanStudio-macOS-x64/);
+  assert.match(readme, /Intel Macs/, "the README says which version was the last for them");
   assert.match(readme, /Windows on ARM/);
   const status = { macos: Sign.normalizeStatus("macos", { mode: "adhoc" }), win: Sign.normalizeStatus("windows", {}) };
-  const table = Sign.firstLaunchTable(status.macos, status.win, status.macos);
-  assert.match(table, /\| macOS \(Intel\) \| `GobanStudio-macOS-x64\.dmg`/);
-  assert.equal(Sign.firstLaunchTable(status.macos, status.win).split("\n").length, 5, "without an Intel status: header, rule, Apple Silicon and the two Windows rows");
+  const table = Sign.firstLaunchTable(status.macos, status.win);
+  assert.doesNotMatch(table, /Intel/);
+  assert.equal(table.split("\n").length, 5, "header, rule, Apple Silicon and the two Windows rows");
   // Windows: the installer first (recommended), then the portable zip, both from the one Windows status.
   const rows = table.split("\n");
   const msiRow = rows.findIndex((l) => l.startsWith("| Windows (x64) | `GobanStudio-Windows-x64.msi` (installer, recommended) |"));

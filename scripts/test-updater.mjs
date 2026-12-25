@@ -522,7 +522,7 @@ if (!liveTag && !installed) {
     const ok = await probe(writable);
     assert.equal(ok.status?.ok, true, JSON.stringify(ok));
     assert.equal(ok.status.canInstall, true, JSON.stringify(ok.status));
-    assert.equal(ok.status.platform, isMac ? (process.arch === "arm64" ? "macos-arm64" : "macos-x64") : "windows-x64");
+    assert.equal(ok.status.platform, isMac ? "macos-arm64" : "windows-x64");
 
     const roParent = tempDir("ro");
     const ro = install(roParent);
