@@ -168,7 +168,12 @@ export const IMPLS = [
   { id: "HL:1k", kind: "human", level: { human: calibrated("1k").human }, theta: MEASURED.human["1k"], gor: [1867, 2066] },
   { id: "CH:s2k64", kind: "human", level: { human: { profile: "rank_2k", style: "search", visits: 64 } }, theta: { 19: 19.77, 9: 13.0 }, gor: [2020, 2180] },
   { id: "HL:2d", kind: "human", level: { human: calibrated("2d").human }, theta: MEASURED.human["2d"], gor: [2634, 2816] },
-  // the stronger network: best move after its search, as the standard 2d
+  // the stronger network: best move after its search, as the standard 2d.
+  // `LS:time` is the strongest opponent: it thinks for a fixed time instead
+  // of a fixed number of searches, so a faster computer plays better. Its θ
+  // is the one measured at 64 searches, which an ordinary four-core
+  // computer passes in that time.
+  { id: "LS:time", kind: "strong", level: { ...level("2d"), strong: { visits: 1600, maxTime: 2.4 } }, theta: MEASURED.strong["2d"], gor: [2736, 2841] },
   { id: "LS:2d", kind: "strong", level: { ...level("2d"), strong: calibrated("2d").strong }, theta: MEASURED.strong["2d"], gor: [2736, 2841] },
 ];
 
@@ -183,9 +188,10 @@ export function impl(id) {
  * The ladder's ranks: six ranks apart in the double-digit kyu, where a
  * beginner moves fast and the measurements are coarse, then finer through
  * single-digit kyu and amateur dan:
- * 30, 24, 18, 15, 12, 10 kyu, 7, 4, 1 kyu, 1 dan, 4 dan, 5 dan, 7 dan.
+ * 30, 24, 18, 15, 12, 10 kyu, 7, 4, 1 kyu, 1 dan, 4 dan, 5 dan, 7 dan,
+ * 8 dan.
  */
-export const RANKS = [30, 24, 18, 15, 12, 10, 7, 4, 1, 0, -3, -4, -6];
+export const RANKS = [30, 24, 18, 15, 12, 10, 7, 4, 1, 0, -3, -4, -6, -7];
 
 /** Board sizes with a measurement; anything else counts as 19×19. */
 const boardOf = (size) => (size === 9 || size === 13 ? size : 19);

@@ -295,7 +295,7 @@ export async function decide(game, opponent, { signal, lane = "move", node = gam
     it = impl(levelFor(rank, { strong: inst.strong }).impl);
   }
   if (it.kind === "strong") {
-    const { analysis, cancelled, superseded } = await searchQ(game, { visits: it.level.strong.visits, engine: "strong", node, signal, lane });
+    const { analysis, cancelled, superseded } = await searchQ(game, { visits: it.level.strong.visits, ...(it.level.strong.maxTime ? { maxTime: it.level.strong.maxTime } : {}), engine: "strong", node, signal, lane });
     if (cancelled) return { move: null, analysis: null, mode: "strong", impl: it.id, cancelled, superseded };
     if (analysis) strongAnswered();
     else strongFailed();

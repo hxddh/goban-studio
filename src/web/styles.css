@@ -1212,6 +1212,9 @@ button.whole-choice.on { background: var(--fill); }
   .page-foot { padding-top: var(--s-4); }
   .review-panel .chart svg { height: 84px; }
   .review-panel .panel-foot, .explorer-panel .panel-foot { flex-direction: row; align-items: center; }
+  .review-panel .panel-foot .eval-bar { flex: 0 1 200px; min-width: 0; }
+  .review-panel .panel-foot .eval-track { flex-basis: 100%; }
+  .scrim.column > .stage { display: none; }
   .review-panel .panel-foot .actions { flex-wrap: nowrap; }
   .narrow-fold { display: flex; flex-direction: column; gap: var(--s-2); }
   .narrow-fold > .disclosure { padding: 0; min-height: 24px; }

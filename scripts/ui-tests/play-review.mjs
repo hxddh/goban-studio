@@ -173,6 +173,30 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     await page.close();
   });
 
+  await check("play review: after a game, Rematch starts the same game again and its menu the same with the colours swapped", async () => {
+    const page = await fresh();
+    await page.addInitScript(reviewHost);
+    await onboard(page, 1);
+    await page.waitForFunction(() => window.__state.engine?.available === true, null, { timeout: 3000 });
+    const facts = () => page.evaluate(() => ({ owner: window.__state.game.owner, color: window.__state.game.humanColor, impl: window.__state.game.impl, size: window.__state.game.game.size, review: !!window.__state.review }));
+    await playAndResign(page, 2);
+    const first = await facts();
+    await page.click(".review-panel .rematch");
+    await page.waitForFunction((o) => window.__state.game.owner !== o && !window.__state.review, first.owner);
+    const again = await facts();
+    assert(again.color === first.color && again.impl === first.impl && again.size === 9, JSON.stringify({ first, again }));
+    await playAndResign(page, 2);
+    const before = await facts();
+    await page.click(".review-panel .panel-foot .menu-wrap > button");
+    const items = (await page.locator(".menu [role=menuitem]").allInnerTexts()).map((x) => x.split("\n")[0]);
+    assert(items.join("|") === "Rematch, colours swapped|Other settings…|Play from here", `menu: ${items}`);
+    await page.click(".menu [role=menuitem] >> nth=0");
+    await page.waitForFunction((o) => window.__state.game.owner !== o, before.owner);
+    assert((await facts()).color === -before.color, "the other colour");
+    assert(page.errors.length === 0, page.errors.join("; "));
+    await page.close();
+  });
+
   await check("play review: try again from the position — KataGo judges on the board, a miss shows its move, each try is a drill", async () => {
     const page = await fresh();
     await page.addInitScript(reviewHost);

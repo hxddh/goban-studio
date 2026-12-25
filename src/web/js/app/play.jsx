@@ -13,7 +13,7 @@ import { simulate } from "./story.js";
 import { hintText, warningText } from "./teach-why.js";
 import { clockTime, formatClock, timeWord } from "../model/clock.js";
 import { timeText } from "./time-field.jsx";
-import { NextLevel, RematchButtons } from "./next-game.jsx";
+import { NextLevel, RematchButton } from "./next-game.jsx";
 import { tallyVerdicts, verdictOf } from "../play/verdict.js";
 import { Board, Button, Icon, IconButton, MoreMenu, Stone, MOD, SHIFT } from "./parts.jsx";
 import { ScoreCard } from "./score-card.jsx";
@@ -570,7 +570,7 @@ function ResultCard() {
         <Button kind="primary" onClick={() => C.openPostGame(g, { inPlace: false })}>
           {t("play.reviewGame")}
         </Button>
-        <RematchButtons primary={false} />
+        <RematchButton primary={false} />
       </div>
       <NextLevel />
     </section>

@@ -38,7 +38,7 @@ export const PLAY = {
   "play.reviewGame": m("复盘本局", "Review this game", "이 대국 복기", "この対局を検討"),
   "play.playAgain": m("再来一局", "Play again", "한 판 더", "もう一局"),
   "play.rematch": m("再来一盘", "Rematch", "한 판 더", "もう一局"),
-  "play.rematchSwap": m("换色再下", "Swap colours", "돌 바꿔 한 판 더", "手番を替えてもう一局"),
+  "play.rematchSwap": m("交换黑白再下一局", "Rematch, colours swapped", "돌 바꿔 한 판 더", "手番を替えてもう一局"),
   "play.nextLevel": m("按你现在的水平，下一盘可以对{0}。", "At your level now, the next game could be against {0}.", "지금 기력이라면 다음 판은 {0} 상대가 알맞습니다.", "今の棋力なら、次の相手は{0}がちょうどよいです。"),
   "play.nextLevelGo": m("就下这盘", "Play it", "이 상대로 두기", "この相手と打つ"),
   "play.otherGame": m("换个设置…", "Other settings…", "다른 설정…", "別の設定…"),

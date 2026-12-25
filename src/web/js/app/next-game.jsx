@@ -1,5 +1,5 @@
 /**
- * After a game: the next one, one press away. The same game again, the same
+ * After a game: the next one, one or two presses away. The same game again, the same
  * game with the colours changed, and, when the result moved the player's
  * level, the opponent that suits it now.
  */
@@ -23,8 +23,15 @@ export function NextLevel() {
   );
 }
 
-/** Rematch, and with the colours changed; for a game that cannot be set up again, New game. */
-export function RematchButtons({ primary = true }) {
+/** The rematch with the colours changed, as a row of the menu beside Rematch; none with a handicap, whose colours are fixed. */
+export function swapItem() {
+  const g = state.game;
+  if (g?.opponent !== "ai" || g.game.handicap || !C.canRematch(g)) return [];
+  return [{ icon: "replay", label: t("play.rematchSwap"), onClick: () => C.rematch({ swap: true }) }];
+}
+
+/** Rematch; for a game that cannot be set up again, New game. */
+export function RematchButton({ primary = true }) {
   const g = state.game;
   const kind = primary ? "primary" : "secondary";
   if (!C.canRematch(g))
@@ -34,15 +41,8 @@ export function RematchButtons({ primary = true }) {
       </Button>
     );
   return (
-    <>
-      <Button kind={kind} class="rematch" onClick={() => C.rematch()}>
-        {t("play.rematch")}
-      </Button>
-      {g.opponent === "ai" && !g.game.handicap && (
-        <Button class="rematch-swap" onClick={() => C.rematch({ swap: true })}>
-          {t("play.rematchSwap")}
-        </Button>
-      )}
-    </>
+    <Button kind={kind} class="rematch" onClick={() => C.rematch()}>
+      {t("play.rematch")}
+    </Button>
   );
 }

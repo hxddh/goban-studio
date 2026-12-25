@@ -52,10 +52,10 @@ export const DEFAULT_SETTINGS = {
 
 /**
  * Ranks (the app's encoding: kyu 30…1, 0 = 1 dan, -1 = 2 dan …): the
- * opponent is a rank of the ladder (opponents.js RANKS, 30 … 6 dan), the
+ * opponent is a rank of the ladder (opponents.js RANKS, 30 … 8 dan), the
  * player's own rank 30 kyu … 9 dan.
  */
-const OPPONENT_RANKS = [-6, 30];
+const OPPONENT_RANKS = [-7, 30];
 const PLAYER_RANKS = [-8, 30];
 /** Capture Go games won: a count, kept to a sane size. */
 const MAX_COUNT = 1e6;

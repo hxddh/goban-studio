@@ -50,7 +50,7 @@ const MENUS_TESTED = {
   '"unf-" + g.id': ["Look at it", "Export SGF", "Delete"],
   '"review-result"': ["Count again"],
   // Beside Rematch, under a game that has just ended: play-review.mjs.
-  '"review-next"': ["Other settings…", "Play from here"],
+  '"review-next"': ["Rematch, colours swapped", "Other settings…", "Play from here"],
   // The Menu beside Settings (Windows, no menu bar): opened in shell-data.mjs with a host.
   '"app-menu"': ["New game", "Import SGF", "Export SGF"],
 };

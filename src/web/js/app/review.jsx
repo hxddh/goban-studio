@@ -14,7 +14,7 @@ import { storyText } from "./story.js";
 import { Board, Button, Icon, IconButton, MoreMenu, Segmented, Stone, MOD, SHIFT } from "./parts.jsx";
 import { ScoreCard } from "./score-card.jsx";
 import { HumanHint } from "./human-hint.jsx";
-import { NextLevel, RematchButtons } from "./next-game.jsx";
+import { NextLevel, RematchButton, swapItem } from "./next-game.jsx";
 import { BLUNDER, MISTAKE } from "./summary.js";
 import { accuracyText, lossText, momentWords, ratingChangeText, reviewFacts, reviewHeadline } from "../play/review-image.js";
 import { Toolbar } from "./chrome.jsx";
@@ -419,12 +419,13 @@ function ReviewFoot() {
       {state.game.opponent === "ai" && <HumanHint />}
       <NextLevel />
       <div class="actions">
-        <RematchButtons />
+        <RematchButton />
         <MoreMenu
           id="review-next"
           icon={null}
           text={t("common.more")}
           items={[
+            ...swapItem(),
             { icon: "plus", label: t("play.otherGame"), kbd: `${MOD}N`, onClick: () => C.openNewGame() },
             { icon: "play", label: t("review.playFromHere"), onClick: C.openPlayFromHere },
           ]}

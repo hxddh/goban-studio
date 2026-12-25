@@ -398,7 +398,7 @@
 "play.reviewGame","Review this game","复盘本局","","이 대국 복기","","この対局を検討",""
 "play.playAgain","Play again","再来一局","","한 판 더","","もう一局",""
 "play.rematch","Rematch","再来一盘","","한 판 더","","もう一局",""
-"play.rematchSwap","Swap colours","换色再下","","돌 바꿔 한 판 더","","手番を替えてもう一局",""
+"play.rematchSwap","Rematch, colours swapped","交换黑白再下一局","","돌 바꿔 한 판 더","","手番を替えてもう一局",""
 "play.nextLevel","At your level now, the next game could be against {0}.","按你现在的水平，下一盘可以对{0}。","","지금 기력이라면 다음 판은 {0} 상대가 알맞습니다.","","今の棋力なら、次の相手は{0}がちょうどよいです。",""
 "play.nextLevelGo","Play it","就下这盘","","이 상대로 두기","","この相手と打つ",""
 "play.otherGame","Other settings…","换个设置…","","다른 설정…","","別の設定…",""
