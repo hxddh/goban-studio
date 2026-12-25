@@ -222,8 +222,8 @@ has AVX2), and a Metal build (GPU and Neural Engine) on Apple Silicon Macs.
 macOS 13 is the oldest supported release: Zig 0.16, which builds the
 shell, and KataGo's Metal backend both need it. The opponent's strength comes from the
 human model: it plays what people of a rank play, more loosely below its
-20-kyu floor, and with a search that rejects losing moves from single-digit
-kyu up. Without that model it comes from choosing among KataGo's candidates
+20-kyu floor, and with a search that rejects losing moves from about 3 kyu
+up. Without that model it comes from choosing among KataGo's candidates
 within a loss window and, for the weaker ranks, from a share of deliberate
 beginner's moves. Settings → Engine says which build runs (Metal, AVX2 or the
 standard CPU build), why the faster one was given up if it was, and
