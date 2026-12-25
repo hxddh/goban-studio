@@ -22,7 +22,7 @@ const name = (i) => JSON.stringify(i);
 
 export default async function ({ test, assert, root }) {
   await test("play opponent: the ladder is short, evenly spaced, and each label is the measured rank", () => {
-    assert.deepEqual(O.RANKS, [30, 24, 18, 15, 12, 10, 7, 4, 1, 0, -1, -3, -4, -6, -7]);
+    assert.deepEqual(O.RANKS, [30, 24, 18, 15, 12, 10, 7, 4, 1, 0, -1, -3, -4, -5, -6, -7]);
     for (const inst of INSTALLS) {
       const l = O.ladder(inst);
       assert.ok(l.length >= 11 && l.length <= O.RANKS.length, name(inst));
@@ -46,7 +46,7 @@ export default async function ({ test, assert, root }) {
   await test("play opponent: each rank maps to the closest measured implementation, human-style wherever one is in reach", () => {
     const table = (inst) => O.ladder(inst).map((e) => `${e.rank}:${e.impl}:${e.label}`);
     assert.deepEqual(table({}), ["30:L:25k:29", "24:L:20k:23", "18:L:15k:18", "15:C:b40:15", "12:L:10k:12", "10:C:b18:10", "7:L:5k:7", "4:C:b0:5", "1:L:1k:2", "-3:L:2d:-3", "-4:C:v400:-4"]);
-    assert.deepEqual(table({ human: true }), ["30:CH:t175:30", "24:CH:t125:24", "18:CH:t113:18", "15:CH:r20k:15", "12:HL:10k:12", "10:CH:r10k:10", "7:CH:r7k:7", "4:CH:s7k24:3", "1:HL:1k:1", "0:CH:s2k64:0", "-1:CH:s1d64:-1", "-3:CH:s3d64:-3", "-4:CH:s4d100:-5", "-6:HL:2d:-6"]);
+    assert.deepEqual(table({ human: true }), ["30:CH:t175:30", "24:CH:t125:24", "18:CH:t113:18", "15:CH:r20k:15", "12:HL:10k:12", "10:CH:r10k:9", "7:CH:r7k:7", "4:CH:s7k24:3", "1:HL:1k:1", "0:CH:s2k64:0", "-1:CH:s1d64:-1", "-3:CH:s3d64:-3", "-5:CH:s4d100:-5", "-6:HL:2d:-6"]);
     // With the human-style network every rank below the strongest is played by it, and nothing mixes in random moves.
     for (const e of O.ladder({ human: true, strong: true }).slice(0, -1)) {
       const it = O.impl(e.impl);
