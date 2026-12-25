@@ -67,7 +67,7 @@ text is about.
   file, several files, a collection or the clipboard; export SGF or an
   image.
 - **Settings** (⌘, / Ctrl+,) — beside the board: General, Board, Playing,
-  Engine, About & data. Language, appearance, larger text, sound volume, your level
+  Engine, Data, About. Language, appearance, larger text, sound volume, your level
   and daily practice; board style (*Kaya*, *Paper*, or *High contrast*),
   coordinates (on two or all four sides), move numbers (Off, Last 5, or
   All), traditional board proportions; teaching and rules; the two
@@ -117,7 +117,7 @@ Windows binary.
 
 Inside it, `data` holds your games, progress and settings and `models`
 the two larger KataGo networks (copied there from the installed app at its
-first launch, or downloaded). Settings → About & data → **Show data
+first launch, or downloaded). Settings → Data → **Show data
 folder** opens it. Nothing is kept inside the app, so replacing or
 updating the app keeps your data and deleting the app leaves it behind.
 *Export backup* writes everything to one file; a restore keeps a snapshot

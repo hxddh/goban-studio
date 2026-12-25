@@ -22,13 +22,9 @@ const LOCALES = [
   ["ko-KR", "ko"],
   ["ja-JP", "ja"],
 ];
-const PANES = ["general", "board", "playing", "engine", "about"];
-/**
- * Panes allowed to scroll with larger text at this height: the backup, the
- * updates and the undo row together, as the page beneath scrolls too. At
- * the usual size none: a pane that grows past it is split or trimmed.
- */
-const MAY_SCROLL = ["about"];
+const PANES = ["general", "board", "playing", "engine", "data", "about"];
+/** Panes allowed to scroll (none: a pane that grows past the sheet is split or trimmed instead). */
+const MAY_SCROLL = [];
 
 /**
  * KataGo for the Engines pane, on top of shell-sheets' fake host (which an
@@ -125,7 +121,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
         for (const id of PANES) {
           await openPane(page, id);
           if (id === "engine") await page.waitForSelector(".model-row .progress");
-          if (id === "about") await page.waitForSelector("[data-undo-restore]");
+          if (id === "data") await page.waitForSelector("[data-undo-restore]");
           await page.waitForTimeout(40);
           const m = await page.evaluate(() => {
             const pane = document.querySelector(".settings-pane");
@@ -138,13 +134,13 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
           assert(m.sheetFits, `${locale} ${id}: the sheet does not fit the window`);
           assert(m.navFits, `${locale} ${id}: the list of panes scrolls`);
           assert(!m.wide, `${locale} ${id}: the pane scrolls sideways`);
-          if (!large || !MAY_SCROLL.includes(id)) assert(m.content <= m.room, `${locale} ${id}${large ? " (larger text)" : ""}: ${m.content} px of content in ${m.room} px`);
-          if (!large || !MAY_SCROLL.includes(id)) seen.push({ px: m.natural, room: m.room, where: `${locale} ${id}` });
+          if (!MAY_SCROLL.includes(id)) assert(m.content <= m.room, `${locale} ${id}${large ? " (larger text)" : ""}: ${m.content} px of content in ${m.room} px`);
+          if (!MAY_SCROLL.includes(id)) seen.push({ px: m.natural, room: m.room, where: `${locale} ${id}` });
         }
         // The fullest states were really on screen.
         await openPane(page, "engine");
         assert((await page.locator(".model-row .btn").count()) === 2, "both downloads have their action");
-        await openPane(page, "about");
+        await openPane(page, "data");
         assert((await page.locator("[data-reveal]").count()) === 1, "the data folder button");
         assert(page.errors.length === 0, `${locale}: ${page.errors.join("; ")}`);
         await page.close();

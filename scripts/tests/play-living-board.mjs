@@ -245,7 +245,7 @@ await test("settings panes: legacy pane aliases resolve cleanly to the panes the
   assert.equal(resolvePane("playing"), "playing");
   assert.equal(resolvePane("engines"), "engine");
   assert.equal(resolvePane("engine"), "engine");
-  assert.equal(resolvePane("data"), "about");
+  assert.equal(resolvePane("data"), "data");
   assert.equal(resolvePane("about"), "about");
   assert.equal(resolvePane("unknown"), "general");
 });

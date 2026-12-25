@@ -23,12 +23,13 @@ export const SETTINGS_PANES = [
   { id: "board", icon: "grid", key: "settings.pane.board" },
   { id: "playing", icon: "play", key: "settings.pane.playing" },
   { id: "engine", icon: "sparkle", key: "settings.pane.engine" },
+  { id: "data", icon: "folder", key: "settings.pane.data" },
   { id: "about", icon: "info", key: "settings.pane.about" },
 ];
 
-const PANE_ALIAS = { you: "general", engines: "engine", data: "about" };
+const PANE_ALIAS = { you: "general", engines: "engine" };
 
-/** Map current or legacy pane ids ("you", "engines", "data") to one of the panes. */
+/** Map current or legacy pane ids ("you", "engines") to one of the panes. */
 export function resolvePane(id) {
   const target = PANE_ALIAS[id] || id;
   return SETTINGS_PANES.some((p) => p.id === target) ? target : "general";
@@ -249,8 +250,7 @@ function EnginePane() {
   );
 }
 
-function AboutPane() {
-  const s = state.settings;
+function DataPane() {
   return (
     <>
       <section class="settings-group">
@@ -274,6 +274,14 @@ function AboutPane() {
         </div>
         <UndoRestoreRow />
       </section>
+    </>
+  );
+}
+
+function AboutPane() {
+  const s = state.settings;
+  return (
+    <>
       <section class="settings-group">
         <h3>{t("settings.updatesGroup")}</h3>
         <UpdateRow />
@@ -352,7 +360,7 @@ export function LevelSheet() {
   );
 }
 
-const PANES = { general: GeneralPane, board: BoardPane, playing: PlayingPane, engine: EnginePane, about: AboutPane };
+const PANES = { general: GeneralPane, board: BoardPane, playing: PlayingPane, engine: EnginePane, data: DataPane, about: AboutPane };
 
 function ModelRow({ kind, one }) {
   const mb = Models.megabytes(Models.MODELS[kind].bytes);

@@ -39,7 +39,8 @@ const SETTINGS_PANES_TESTED = {
   playing: { ".switch": 4, ".segmented.default-rules button": 3 },
   engine: { ".model-row": 2, ".settings-group": 2 },
   // Data + Updates + About + collapsed Diagnostics & licences.
-  about: { ".about": 1, ".update-row .btn": 1, ".switch": 1, "[data-reveal]": 1, ".btn.danger": 1, ".licences": 1 },
+  data: { "[data-reveal]": 1, ".btn.danger": 1 },
+  about: { ".about": 1, ".update-row .btn": 1, ".switch": 1, ".licences": 1 },
 };
 /** Every menu this file opens: the id it is given in the source → its items, in order. */
 const MENUS_TESTED = {
@@ -301,11 +302,11 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     const keys = await page.locator(".shortcuts dt").allTextContents();
     for (const k of ["Ctrl+N", "Ctrl+O", "Ctrl+S", "Shift+Ctrl+E", "Shift+Ctrl+R", "Ctrl+Z", "Shift+Ctrl+P", "Shift+Ctrl+H", "Ctrl+1 – 4", "Esc"]) assert(keys.includes(k), `the shortcuts sheet does not list ${k}: ${keys.join(" | ")}`);
     await sheetOpensAndCloses(page, "shortcuts", { title: "Keyboard shortcuts" });
-    // A dangerous confirmation (Settings → About & data → Clear all data): Cancel has the focus.
+    // A dangerous confirmation (Settings → Data → Clear all data): Cancel has the focus.
     await settings.focus();
     await markFocus(page);
     await settings.click();
-    await page.click(".settings-tab[data-pane=about]");
+    await page.click(".settings-tab[data-pane=data]");
     await page.click(".settings-pane .btn.danger");
     await page.waitForFunction(() => window.__state.sheet?.kind === "confirm" && !!document.querySelector("[role=dialog]")?.contains(document.activeElement));
     assert(await page.evaluate(() => document.activeElement?.hasAttribute("data-confirm-cancel")), "a dangerous confirmation starts on Cancel");

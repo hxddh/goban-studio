@@ -581,11 +581,10 @@ force; the table gives the light standard palette.
   line.
 * **Settings.** In the column, its panes in words on one line (arrow keys
   move through them), one shown. No pane is taller than the column — at
-  1200 × 800, in four languages (`scripts/ui-tests/shell-settings.mjs`); a
-  pane that would grow past it is split; with larger text *About & data*
-  alone may scroll. Choices are words, switches and buttons, never a
-  native select. The panes (older pane ids `"you"`, `"engines"` and
-  `"data"` map to the one that holds their settings):
+  1200 × 800, in four languages, with larger text (`scripts/ui-tests/shell-settings.mjs`); a
+  pane that would grow past it is split. Choices are words, switches and buttons, never a
+  native select. The panes (older pane ids `"you"`, `"engines"`
+  map to the one that holds their settings):
   *General* — language; theme, larger text and sound (Off / Quiet / Normal
   / Loud; a change plays one stone at the new level); one row for your
   level (the estimate with its ±, and *Change…*, which asks the level
@@ -599,9 +598,10 @@ force; the table gives the light standard palette.
   *Engine* — the two larger networks (*Human-style play* and *Deep
   review*): there, or their download with its progress; the KataGo build
   that runs, why it fell back if it did, and *Measure speed*.
-  *About & data* — backup and restore (*Undo the last restore* for 30 days
+  *Data* — backup and restore (*Undo the last restore* for 30 days
   or until a backup is exported), *Show data folder* (packaged app only)
-  and erase all data; updates; version, the offline line, feedback,
+  and erase all data.
+  *About* — updates; version, the offline line, feedback,
   shortcuts, and the open-source licences, folded.
 * **Problems.** A problem window is widened towards the open side to a square
   of at least eight lines, so stones keep a natural size and the corner

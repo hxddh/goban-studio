@@ -141,7 +141,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.waitForFunction(() => window.__state.game.game.moveNumber >= 1);
     // Export a backup (the browser preview downloads it).
     await page.keyboard.press("Control+,");
-    await page.click('[data-pane="about"]');
+    await page.click('[data-pane="data"]');
     const [download] = await Promise.all([page.waitForEvent("download"), page.click(".settings-group .btn >> text=Export backup")]);
     const file = await download.path();
     const doc = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -153,7 +153,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.reload();
     await page.waitForFunction(() => window.__state?.ready);
     await page.keyboard.press("Control+,");
-    await page.click('[data-pane="about"]');
+    await page.click('[data-pane="data"]');
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click(".settings-group .btn >> text=Restore from backup")]);
     await chooser.setFiles(file);
     await page.waitForSelector(".sheet [data-confirm-cancel]");
@@ -169,7 +169,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     assert(keys.some((k) => k.startsWith("goban9:backups/pre-restore-") && k.endsWith("/marker.json")), "what was there is in the snapshot");
     // Undo from Settings.
     await page.keyboard.press("Control+,");
-    await page.click('[data-pane="about"]');
+    await page.click('[data-pane="data"]');
     await page.click("[data-undo-restore]");
     await Promise.all([page.waitForNavigation(), page.click(".sheet-foot .btn.primary")]);
     await page.waitForFunction(() => window.__state?.ready && window.__state.toasts.some((t) => /Undone\. Your data is as it was before the restore/.test(t.message)));
@@ -178,7 +178,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     const snaps = await page.evaluate(() => [...new Set(Object.keys(localStorage).map((k) => /^goban9:backups\/pre-restore-(\d+)\//.exec(k)?.[1]).filter(Boolean))]);
     assert(snaps.length === 1, `one snapshot is kept, the undo's own: ${snaps}`);
     await page.keyboard.press("Control+,");
-    await page.click('[data-pane="about"]');
+    await page.click('[data-pane="data"]');
     await page.waitForSelector("[data-undo-restore]");
     assert((await page.textContent(".settings-pane")).includes("30 days"), "the row says how long the copy is kept");
     // …until a new backup is exported: the player then holds a newer copy.
