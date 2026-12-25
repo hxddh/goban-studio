@@ -69,6 +69,29 @@ while (Date.now() < deadline) {
   await new Promise((resolve) => setTimeout(resolve, 200));
 }
 
+// A package that carries the two larger networks (the .dmg, the .msi) moves
+// them into the app's data by itself at the first launch (src/models.zig
+// importBundled): both must arrive, whole, without the page asking.
+const carried = findNetworks(path.resolve(exe));
+let missingNetworks = [];
+if (carried.length && report && !exited) {
+  const arrived = ({ file, size }) => fs.existsSync(path.join(modelsDir, file)) && fs.statSync(path.join(modelsDir, file)).size === size;
+  const until = Date.now() + 120000;
+  while (!exited && !carried.every(arrived) && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 500));
+  missingNetworks = carried.filter((n) => !arrived(n)).map((n) => n.file);
+}
+
+/** The networks in the package the executable belongs to: [{ file, size }]. */
+function findNetworks(from) {
+  for (let dir = path.dirname(from), k = 0; k < 3; k++, dir = path.dirname(dir)) {
+    for (const resources of ["Resources", "resources"]) {
+      const folder = path.join(dir, resources, "frontend", "dist", "engine", "networks");
+      if (fs.existsSync(folder)) return fs.readdirSync(folder).map((file) => ({ file, size: fs.statSync(path.join(folder, file)).size }));
+    }
+  }
+  return [];
+}
+
 // The app must quit when asked (SIGTERM → [NSApp terminate:] on macOS,
 // where the page first gets a bounded chance to flush its writes). A quit
 // that does not finish within 15 s is a failure, reported as such, and the
@@ -102,6 +125,12 @@ if (!report) {
   if (fs.existsSync(progress)) console.error("selftest: last progress mark:\n" + fs.readFileSync(progress, "utf8"));
   process.exit(1);
 }
+
+if (missingNetworks.length) {
+  console.error("selftest: the package's networks did not reach the app's data:", missingNetworks.join(", "));
+  process.exit(1);
+}
+if (carried.length) console.log(`selftest: ${carried.length} networks moved in from the package`);
 
 const checks = report.checks || {};
 const failed = Object.entries(checks).filter(([, value]) => value !== true).map(([key]) => key);

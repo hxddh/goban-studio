@@ -59,7 +59,7 @@ export async function diagnostics() {
   }
 }
 
-/** "Engine: KataGo 1.18.1 · Metal (graphics card)"; a host that names no build says only the version. */
+/** "Engine: KataGo 1.19.0 · Metal (graphics card)"; a host that names no build says only the version. */
 export function engineLine(d, t) {
   if (!d.build) return t("settings.engineOn", [d.version]);
   return t("engineDiag.line", [d.version, t(`engineDiag.build.${d.build}`)]);

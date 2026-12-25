@@ -9,7 +9,7 @@ name: classics-check
 # back to the branch (a push made with GITHUB_TOKEN does not start this
 # workflow again).
 #
-# KataGo (official 1.18.1 Linux release, Eigen AVX2 CPU build) and the two
+# KataGo (official 1.19.0 Linux release, Eigen AVX2 CPU build) and the two
 # optional networks (the URLs pinned in src/models.zig) are downloaded and
 # checked against their SHA-256; none of them is committed. The check uses
 # the stronger network (kata1-b18c384nbt since v15; earlier runs used
@@ -28,8 +28,8 @@ concurrency:
 
 env:
   NPM_CONFIG_ENGINE_STRICT: "true"
-  KATAGO_URL: https://github.com/lightvector/KataGo/releases/download/v1.18.1/katago-v1.18.1-eigenavx2-linux-x64.zip
-  KATAGO_SHA256: 33e79780dbe3bf6ee859e16f64952cdfc90f7210c8f71ad978ffcba85ad20d79
+  KATAGO_URL: https://github.com/lightvector/KataGo/releases/download/v1.19.0/katago-v1.19.0-eigenavx2-linux-x64.zip
+  KATAGO_SHA256: 26cd577b80600e07de45a691104fcdedd9e26b8709e2fb7af860ec90e5f18bac
   SHARDS: 20
   # To search again only some games (one that ran out of time), list their
   # ids here, comma-separated; the report keeps the others when the network
@@ -48,7 +48,7 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - run: npm ci --ignore-scripts
@@ -92,7 +92,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

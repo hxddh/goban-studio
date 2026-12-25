@@ -516,7 +516,8 @@ await test("ci: the disk image offers the Applications folder, and the zip keeps
   const dmg = steps(wf["build-macos.yml"].jobs.build).find((s) => s.name === "zip and dmg").run;
   assert.match(dmg, /^ln -s \/Applications dist\/dmg\/Applications$/m);
   assert.ok(dmg.indexOf("ln -s /Applications") < dmg.indexOf("hdiutil create"), "before the image is made");
-  assert.match(dmg, /ditto dist\/GobanStudio\.app "dist\/dmg\/Goban Studio\.app"/);
+  assert.match(dmg, /ditto dist\/GobanStudio-dmg\.app "dist\/dmg\/Goban Studio\.app"/);
+  assert.match(dmg, /--keepParent dist\/GobanStudio\.app "dist\/GobanStudio-macOS-\$\{ARCH\}\.zip"/, "the zip is the app without the networks");
   assert.match(dmg, /grep -x 'GobanStudio\.app\/Contents\/MacOS\/goban-studio'/, "the zip's root is GobanStudio.app");
   const zig = installSource();
   assert.match(zig, /\.macos_arm64, \.macos_x64 => &\.\{ "GobanStudio\.app", "Goban Studio\.app" \}/);
@@ -525,10 +526,10 @@ await test("ci: the disk image offers the Applications folder, and the zip keeps
 
 await test("ci: downloaded and built third-party code is pinned", () => {
   const win = wf["build-windows.yml"];
-  assert.equal(win.env.KATAGO_URL, "https://github.com/lightvector/KataGo/releases/download/v1.18.1/katago-v1.18.1-eigen-windows-x64.zip");
-  assert.equal(win.env.KATAGO_SHA256, "074485cf150c38aa3bb14ac9f54f2952ffefbceb44673709bbb8a83650bf95d6");
-  assert.equal(win.env.KATAGO_AVX2_URL, "https://github.com/lightvector/KataGo/releases/download/v1.18.1/katago-v1.18.1-eigenavx2-windows-x64.zip");
-  assert.equal(win.env.KATAGO_AVX2_SHA256, "0d62ffa41ee04dd89dd1b80fe45e306c837231cb1e2dccb4f5780d0ca7c313db");
+  assert.equal(win.env.KATAGO_URL, "https://github.com/lightvector/KataGo/releases/download/v1.19.0/katago-v1.19.0-eigen-windows-x64.zip");
+  assert.equal(win.env.KATAGO_SHA256, "8569413978595f8d5f4fa9be9a87fc279e9dd41a498d382dca6b38535a04d7d8");
+  assert.equal(win.env.KATAGO_AVX2_URL, "https://github.com/lightvector/KataGo/releases/download/v1.19.0/katago-v1.19.0-eigenavx2-windows-x64.zip");
+  assert.equal(win.env.KATAGO_AVX2_SHA256, "7588bd946392f8d7f6dc84bbf4420bcd03c6176bb31a2ca38e69db63a23a89ed");
   const dl = steps(win.jobs.build).find((s) => s.name === "download KataGo Eigen sidecars (plain and AVX2)").run;
   // Both zips are checked before either is unpacked.
   assert.ok(dl.indexOf('"$KATAGO_SHA256  katago.zip" | sha256sum -c') > 0, "plain build checked");
@@ -549,7 +550,7 @@ await test("ci: downloaded and built third-party code is pinned", () => {
   assert.ok(wix.lastIndexOf("sha256sum -c") < wix.indexOf("python -m zipfile -e"), "checked before it is unpacked");
   for (const f of files) assert.doesNotMatch(raw[f], /dotnet tool install|wix extension add|choco install|winget install/, `${f}: no tool from a feed`);
   const mac = wf["build-macos.yml"];
-  assert.equal(mac.env.KATAGO_COMMIT, "92ee95c0a4b25fec214da00951ab69e97e207729");
+  assert.equal(mac.env.KATAGO_COMMIT, "c246917335c8537714dcbf5b07a833d1a4552c4f");
   const kg = steps(mac.jobs.build).find((s) => s.name === "build KataGo Eigen sidecar").run;
   assert.match(kg, /fetch -q --depth 1 https:\/\/github\.com\/lightvector\/KataGo\.git "\$KATAGO_COMMIT"/);
   assert.match(kg, /test "\$\(git -C "\$RUNNER_TEMP\/KataGo" rev-parse HEAD\)" = "\$KATAGO_COMMIT"/);
@@ -589,7 +590,9 @@ await test("ci: the Windows build makes an installer from the packaged folder an
   const byName = (n) => steps(job)[at(n)];
   // From the same folder as the zip, at package.json's version (scripts/make-msi.mjs); a second one a patch higher for the upgrade test.
   const make = byName("installer (MSI)").run;
-  assert.match(make, /^node scripts\/make-msi\.mjs dist\/GobanStudio dist\/GobanStudio-Windows-x64\.msi$/m);
+  // With the two larger networks, which the zip (what an update downloads) goes without.
+  assert.match(make, /^node scripts\/install-networks\.mjs "\$RUNNER_TEMP\/msi\/GobanStudio" "\$RUNNER_TEMP\/networks"$/m);
+  assert.match(make, /^node scripts\/make-msi\.mjs "\$RUNNER_TEMP\/msi\/GobanStudio" dist\/GobanStudio-Windows-x64\.msi$/m);
   assert.match(make, /node scripts\/make-msi\.mjs dist\/GobanStudio "\$RUNNER_TEMP\/msi-upgrade\/GobanStudio-upgrade-test\.msi" --version "\$next"/);
   assert.match(byName("download the WiX Toolset").run, /echo "WIX_DLL=\$RUNNER_TEMP\/wix\/tools\/net6\.0\/any\/wix\.dll" >> "\$GITHUB_ENV"/);
   // Signed exactly when the app is, before it is tested.
@@ -633,6 +636,25 @@ await test("ci: the Windows build makes an installer from the packaged folder an
   }
   assert.match(runs(rel.jobs.assemble), /^test -s dist-windows\/GobanStudio-Windows-x64\.msi$/m);
   assert.match(steps(rel.jobs.publish).find((s) => s.name === "publish").run, /^\s+dist-windows\/GobanStudio-Windows-x64\.msi$/m);
+});
+
+await test("ci: the installers carry the networks the app would download, checked, and are seen to move them in", async () => {
+  const { networksDir, pinnedNetworks } = await import("../install-networks.mjs");
+  const nets = pinnedNetworks();
+  assert.equal(nets.length, 2);
+  const { MODELS } = await import("../../src/web/js/models.js");
+  assert.deepEqual(nets.map((n) => [n.file, n.size]), Object.values(MODELS).map((m) => [`${m.name}.bin.gz`, m.bytes]));
+  for (const n of nets) assert.match(n.url, new RegExp(`^https://.*/${n.file.replace(/\./g, "\\.")}$`));
+  assert.ok(networksDir("x/A.app").split(path.sep).join("/").endsWith("A.app/Contents/Resources/frontend/dist/engine/networks"));
+  assert.ok(networksDir("x/A").split(path.sep).join("/").endsWith("A/resources/frontend/dist/engine/networks"));
+  const mac = steps(wf["build-macos.yml"].jobs.build);
+  const names = mac.map((s) => s.name);
+  const own = "the app of the disk image, with the two larger networks";
+  const run = mac.find((s) => s.name === own).run;
+  assert.ok(run.indexOf("install-networks.mjs") < run.indexOf("macos-sign.sh sign"), "signed with the networks inside");
+  assert.match(run, /GOBAN_SELFTEST_MODELS=0 node scripts\/selftest-app\.mjs/);
+  assert.ok(names.indexOf("self-test the packaged app") < names.indexOf(own) && names.indexOf(own) < names.indexOf("zip and dmg"));
+  assert.ok(!mac.find((s) => s.name === "zip and dmg").run.includes("install-networks"), "the zip's app is left as it is");
 });
 
 await test("ci: bot commits carry no stale session trailer", () => {

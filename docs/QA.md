@@ -338,6 +338,6 @@ No machine can check these, and none has been done yet:
   both KataGo builds target it, and the packaged Info.plist says so (the
   SDK writes 11.0; `build-macos.yml` replaces it before signing).
 - Node.js 24 is the floor (the Native SDK's own); CI also runs 26.
-- KataGo 1.18.1 is the latest release with official Eigen CPU builds.
+- KataGo 1.19.0 is the latest release with official Eigen CPU builds.
 - The b6c96 network stays deliberately: larger current networks would make
   the CPU sidecar slow. It is pinned by hash (`engine/model/README.md`).

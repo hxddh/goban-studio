@@ -19,19 +19,19 @@
     "ui-update": "node scripts/ui-test.mjs --update"
   },
   "dependencies": {
-    "@sabaki/go-board": "1.4.3",
-    "preact": "^11.2.0"
+    "@sabaki/go-board": "1.5.0",
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@native-sdk/cli": "0.11.1",
     "esbuild": "0.28.2",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "pixelmatch": "8.0.0",
-    "playwright": "1.65.2",
+    "playwright": "1.66.1",
     "pngjs": "^7.0.0",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "engines": {
     "node": ">=24"

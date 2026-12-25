@@ -7,6 +7,8 @@
 //!     build, for CPUs with AVX2 and FMA (and an OS that saves the AVX
 //!     registers). Run on a CPU without them it dies with an illegal
 //!     instruction, so the host checks first.
+//!   * macOS on Intel: `katago-avx2`, built from the same KataGo commit as
+//!     `katago` with AVX2 and FMA, under the same check as on Windows.
 //!   * macOS on Apple Silicon: `katago-metal`, built from the same KataGo
 //!     commit with the Metal backend (GPU and Neural Engine), for macOS 13
 //!     or later. The Eigen build stays as `katago`.
@@ -24,7 +26,11 @@ const builtin = @import("builtin");
 pub fn preferredName(os: std.Target.Os.Tag, arch: std.Target.Cpu.Arch) ?[]const u8 {
     return switch (os) {
         .windows => if (arch == .x86_64) "katago-avx2.exe" else null,
-        .macos => if (arch == .aarch64) "katago-metal" else null,
+        .macos => switch (arch) {
+            .aarch64 => "katago-metal",
+            .x86_64 => "katago-avx2",
+            else => null,
+        },
         else => null,
     };
 }
@@ -50,7 +56,11 @@ pub const Build = enum {
     pub fn faster(os: std.Target.Os.Tag, arch: std.Target.Cpu.Arch) Build {
         return switch (os) {
             .windows => if (arch == .x86_64) .avx2 else .eigen,
-            .macos => if (arch == .aarch64) .metal else .eigen,
+            .macos => switch (arch) {
+                .aarch64 => .metal,
+                .x86_64 => .avx2,
+                else => .eigen,
+            },
             else => .eigen,
         };
     }
@@ -184,17 +194,21 @@ fn hostMacosMajor() ?u32 {
 pub fn hostCapable() bool {
     return switch (builtin.os.tag) {
         .windows => builtin.cpu.arch == .x86_64 and avx2Usable(hostX86Features()),
-        .macos => builtin.cpu.arch == .aarch64 and metalUsable(hostMacosMajor()),
+        .macos => switch (builtin.cpu.arch) {
+            .aarch64 => metalUsable(hostMacosMajor()),
+            .x86_64 => avx2Usable(hostX86Features()),
+            else => false,
+        },
         else => false,
     };
 }
 
 // ------------------------------------------------------------------ tests
 
-test "the faster build: AVX2 on Windows x64, Metal on Apple Silicon, none elsewhere" {
+test "the faster build: AVX2 on Windows and Intel Macs, Metal on Apple Silicon, none elsewhere" {
     try std.testing.expectEqualStrings("katago-avx2.exe", preferredName(.windows, .x86_64).?);
     try std.testing.expectEqualStrings("katago-metal", preferredName(.macos, .aarch64).?);
-    try std.testing.expect(preferredName(.macos, .x86_64) == null);
+    try std.testing.expectEqualStrings("katago-avx2", preferredName(.macos, .x86_64).?);
     try std.testing.expect(preferredName(.windows, .aarch64) == null);
     try std.testing.expect(preferredName(.linux, .x86_64) == null);
 }
@@ -213,7 +227,7 @@ test "the build in use, by name, and why the faster one was given up" {
     try std.testing.expectEqual(Build.eigen, inUse(.macos, .aarch64, true, true, true));
     try std.testing.expectEqual(Build.eigen, inUse(.macos, .aarch64, false, true, false));
     try std.testing.expectEqual(Build.eigen, inUse(.windows, .x86_64, true, false, false));
-    try std.testing.expectEqual(Build.eigen, inUse(.macos, .x86_64, true, true, false));
+    try std.testing.expectEqual(Build.avx2, inUse(.macos, .x86_64, true, true, false));
     try std.testing.expectEqual(Build.eigen, inUse(.linux, .x86_64, true, true, false));
     try std.testing.expect(Fallback.none.code() == null);
     try std.testing.expectEqualStrings("start-failed", Fallback.start_failed.code().?);

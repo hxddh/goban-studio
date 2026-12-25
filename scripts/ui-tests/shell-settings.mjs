@@ -36,7 +36,7 @@ function fakeKataGo() {
   window.__katago = {
     available: true,
     engine: "KataGo",
-    version: "KataGo 1.18.1",
+    version: "KataGo 1.19.0",
     async: true,
     stream: true,
     models: true,
@@ -248,7 +248,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     await page.click(".diag-fold summary");
     const line = () => page.locator("[data-engine-build]").textContent();
     await page.waitForSelector("[data-engine-build=metal]");
-    assert((await line()) === "Engine: KataGo 1.18.1 · Metal (graphics card)", await line());
+    assert((await line()) === "Engine: KataGo 1.19.0 · Metal (graphics card)", await line());
     assert((await page.locator("[data-engine-fallback]").count()) === 0, "no fallback line while the faster build runs");
 
     // The faster build is given up while the pane is closed: opened again, it says so.
@@ -257,7 +257,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     await openPane(page, "about");
     await page.click(".diag-fold summary");
     await page.waitForSelector("[data-engine-build=eigen]");
-    assert((await line()) === "Engine: KataGo 1.18.1 · standard (CPU)", await line());
+    assert((await line()) === "Engine: KataGo 1.19.0 · standard (CPU)", await line());
     const why = await page.locator("[data-engine-fallback]").textContent();
     assert(why.includes("did not answer") && why.includes("standard one"), why);
 

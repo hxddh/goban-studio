@@ -32,6 +32,7 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { INSTALL_SUBDIR, PROG_ID, packageVersion } from "./make-msi.mjs";
+import { pinnedNetworks } from "./install-networks.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 if (process.platform !== "win32") {
@@ -143,8 +144,11 @@ function runNode(script, args, env = {}) {
   });
 }
 
-function checkInstalled(expectVersion) {
-  for (const rel of ["bin/goban-studio.exe", "app-icon.ico", "README-Windows.txt", "resources/frontend/dist/index.html", "resources/frontend/dist/engine/windows/katago.exe", "resources/frontend/dist/engine/windows/katago-avx2.exe", "resources/frontend/dist/engine/model/model.txt.gz"]) {
+/** The installer brings the two larger networks (scripts/install-networks.mjs); the package folder, like the zip, does not. */
+const NETWORKS = pinnedNetworks().map((n) => `resources/frontend/dist/engine/networks/${n.file}`);
+
+function checkInstalled(expectVersion, networks = []) {
+  for (const rel of ["bin/goban-studio.exe", "app-icon.ico", "README-Windows.txt", "resources/frontend/dist/index.html", "resources/frontend/dist/engine/windows/katago.exe", "resources/frontend/dist/engine/windows/katago-avx2.exe", "resources/frontend/dist/engine/model/model.txt.gz", ...networks]) {
     assert.ok(fs.existsSync(path.join(installDir, rel)), `installed: ${rel}`);
   }
   // Every file of the package is installed.
@@ -167,10 +171,10 @@ try {
   await step(`install ${path.basename(msi)} for this user, silently`, async () => {
     assert.equal(fs.existsSync(installDir), false, `${installDir} exists before the install`);
     msiexec(["/i", msi], path.join(work, "install.log"));
-    checkInstalled(version);
+    checkInstalled(version, NETWORKS);
   });
 
-  await step("the installed app passes the self-test", async () => {
+  await step("the installed app passes the self-test, with the networks it brought", async () => {
     const code = await runNode("selftest-app.mjs", [exe], { GOBAN_SELFTEST_MODELS: "0", WEBVIEW2_USER_DATA_FOLDER: path.join(work, "webview2-selftest") });
     assert.equal(code, 0, "selftest-app.mjs");
     await stopInstalled();

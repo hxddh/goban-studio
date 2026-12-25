@@ -205,7 +205,7 @@ is verified and what is not.
 
 ## Engine
 
-The packaged app ships KataGo 1.18.1 (the Eigen CPU build) with the b6c96
+The packaged app ships KataGo 1.19.0 (the Eigen CPU build) with the b6c96
 network, on every board size. Two platforms also ship a faster build and
 start it when the machine can run it, falling back to the plain build if it
 does not start: KataGo's AVX2 build on Windows (when the processor has

@@ -1,7 +1,7 @@
 /** The points of an area, by a thin line round them: it runs between the lines, so nothing on the board is tinted or covered. */
 export function outlineArea(ctx, g, points, color) {
   const has = new Set(points.map((p) => p.x + "," + p.y));
-  const line = Math.max(1.25, g.cell * 0.045);
+  const line = Math.max(1, g.cell * 0.036);
   const w = g.cell / 2 - line;
   const h = g.cellY / 2 - line;
   ctx.beginPath();
@@ -30,6 +30,8 @@ export function outlineArea(ctx, g, points, color) {
   ctx.strokeStyle = color;
   ctx.lineWidth = line;
   ctx.lineCap = "round";
+  ctx.globalAlpha = 0.75;
   ctx.stroke();
   ctx.lineCap = "butt";
+  ctx.globalAlpha = 1;
 }

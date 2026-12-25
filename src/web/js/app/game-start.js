@@ -173,7 +173,7 @@ export const maxHandicap = (size) => (size === 9 ? 5 : 9);
 function asksHuman(opts) {
   const s = state.settings;
   if (opts.opponent === "human" || s.humanAsked || s.humanHintDismissed || !M.offerHuman(state.models) || M.isBusy(state.models.human)) return false;
-  return /^HL:/.test(levelFor(opts.opponentRank ?? s.opponentRank, { ...Engine.installed(), human: true }).impl);
+  return /^C?HL?:/.test(levelFor(opts.opponentRank ?? s.opponentRank, { ...Engine.installed(), human: true }).impl);
 }
 
 /** The answer to that question, and the game it waited for. */
@@ -236,7 +236,8 @@ export function newGame(opts = {}) {
  * empty board or with the handicap stones, not from a position.
  */
 export function canRematch(g) {
-  if (!g?.game?.current?.result) return false;
+  // (Its review stands on an earlier move than the one that ended it.)
+  if (!g?.game?.mainLine().at(-1).result) return false;
   let stones = 0;
   for (const row of g.game.root.board.signMap) for (const v of row) if (v) stones++;
   return stones === (g.game.handicap >= 2 ? g.game.handicap : 0);

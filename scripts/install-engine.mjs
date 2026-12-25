@@ -40,8 +40,10 @@ if (platform !== "windows") {
     process.exit(1);
   }
   fs.chmodSync(binary, 0o755);
-  // v15: the Metal build beside it on Apple Silicon (src/engine_build.zig).
-  const metal = path.join(destination, "katago-metal");
-  if (fs.existsSync(metal)) fs.chmodSync(metal, 0o755);
+  // The faster build beside it (src/engine_build.zig): Metal on Apple Silicon, AVX2 on Intel.
+  for (const name of ["katago-metal", "katago-avx2"]) {
+    const faster = path.join(destination, name);
+    if (fs.existsSync(faster)) fs.chmodSync(faster, 0o755);
+  }
 }
 console.log(`${platform} engine → ${destination}`);

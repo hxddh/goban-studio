@@ -711,6 +711,8 @@ button.group-row:hover { background: var(--fill); }
 .move-grid li.gap { visibility: hidden; }
 .move-grid .v-dot { width: 5px; height: 5px; margin-left: auto; border-radius: var(--r-pill); background: var(--text-3); }
 .move-grid li.v-mistake .v-dot { background: var(--bad); }
+.next-level { font: var(--t-small); color: var(--text-2); margin-bottom: var(--s-2); }
+.moves-all { align-self: flex-start; }
 .moves-empty { font: var(--t-small); color: var(--text-3); margin: 0; }
 .float-bar {
   position: absolute; left: 50%; bottom: var(--s-6); transform: translateX(-50%); display: flex; align-items: center; gap: var(--s-3);
@@ -813,10 +815,10 @@ button.group-row:hover { background: var(--fill); }
 .why-rule { padding-left: var(--s-3); border-left: 2px solid var(--accent); font: var(--t-read); color: var(--text-2); }
 .key-move p.why-rule { color: var(--text-2); }
 .story { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
-.key-moves .story ol { display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--s-05); margin: 0; padding: 0; }
-.story button { min-width: 24px; height: 24px; padding: 0 var(--s-1); border: 0; border-radius: var(--r-pill); background: none; color: var(--text-3); cursor: pointer; font: var(--t-caption); font-variant-numeric: tabular-nums; }
-.story button:hover { background: var(--fill-2); color: var(--text); }
-.story button.on { color: var(--text); background: var(--fill-2); }
+.key-moves .story ol { display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--s-05); margin: 0 0 0 calc(var(--s-15) * -1); padding: 0; }
+.story button { position: relative; min-width: 24px; height: 24px; padding: 0 var(--s-1); border: 0; background: none; color: var(--text-3); cursor: pointer; font: var(--t-caption); font-variant-numeric: tabular-nums; }
+.story button:hover, .story button.on { color: var(--text); }
+.story button.on::after { content: ""; position: absolute; left: var(--s-15); right: var(--s-15); bottom: 0; height: 1.5px; background: currentColor; }
 .key-move p.fine { font: var(--t-small); color: var(--text-2); }
 .review-tabs { align-self: flex-start; }
 .review-tab { display: flex; flex-direction: column; gap: var(--s-5); min-height: 0; }

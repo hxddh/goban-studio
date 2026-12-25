@@ -11,7 +11,7 @@ import { createScheduler } from "../../src/web/js/scheduler.js";
 import { LANG_IDS } from "../../src/web/js/i18n.js";
 
 const searches = []; // { engine, visits, moves }
-let statusAnswer = { available: true, async: true, stream: true, models: true, version: "KataGo 1.18.1", build: "metal", fallback: null, networks: { standard: "g170-b6c96-s175395328-d26788732" } };
+let statusAnswer = { available: true, async: true, stream: true, models: true, version: "KataGo 1.19.0", build: "metal", fallback: null, networks: { standard: "g170-b6c96-s175395328-d26788732" } };
 let statusCalls = 0;
 /** How long the host takes for a search of `visits` (ms), and whether it answers. */
 const host = { msPerVisit: 0, answer: true };
@@ -45,11 +45,11 @@ globalThis.zero = {
 };
 
 await test("engine diagnostics: the host's build, fallback and networks are read and checked", async () => {
-  assert.deepEqual(Diag.readDiagnostics(statusAnswer), { version: "KataGo 1.18.1", build: "metal", fallback: null, networks: { standard: "g170-b6c96-s175395328-d26788732" } });
+  assert.deepEqual(Diag.readDiagnostics(statusAnswer), { version: "KataGo 1.19.0", build: "metal", fallback: null, networks: { standard: "g170-b6c96-s175395328-d26788732" } });
   assert.equal(Diag.readDiagnostics({ available: false, build: "metal" }), null);
   assert.equal(Diag.readDiagnostics(null), null);
   // An older host names no build: the line says only the version.
-  const old = Diag.readDiagnostics({ available: true, version: "KataGo 1.18.1" });
+  const old = Diag.readDiagnostics({ available: true, version: "KataGo 1.19.0" });
   assert.equal(old.build, null);
   assert.equal(old.fallback, null);
   assert.deepEqual(old.networks, {});
@@ -70,11 +70,11 @@ await test("engine diagnostics: the host's build, fallback and networks are read
 await test("engine diagnostics: the build and the fallback in plain words, in four languages", () => {
   try {
     setLang("en");
-    const d = (build, fallback = null) => ({ version: "KataGo 1.18.1", build, fallback, networks: {} });
-    assert.equal(Diag.engineLine(d("metal"), t), "Engine: KataGo 1.18.1 · Metal (graphics card)");
-    assert.equal(Diag.engineLine(d("avx2"), t), "Engine: KataGo 1.18.1 · AVX2");
-    assert.equal(Diag.engineLine(d("eigen"), t), "Engine: KataGo 1.18.1 · standard (CPU)");
-    assert.equal(Diag.engineLine(d(null), t), "Engine: KataGo 1.18.1 (every board size)");
+    const d = (build, fallback = null) => ({ version: "KataGo 1.19.0", build, fallback, networks: {} });
+    assert.equal(Diag.engineLine(d("metal"), t), "Engine: KataGo 1.19.0 · Metal (graphics card)");
+    assert.equal(Diag.engineLine(d("avx2"), t), "Engine: KataGo 1.19.0 · AVX2");
+    assert.equal(Diag.engineLine(d("eigen"), t), "Engine: KataGo 1.19.0 · standard (CPU)");
+    assert.equal(Diag.engineLine(d(null), t), "Engine: KataGo 1.19.0 (every board size)");
     assert.equal(Diag.fallbackKey(null), null);
     assert.equal(Diag.fallbackKey("start-failed"), "engineDiag.fallback.startFailed");
     assert.equal(Diag.fallbackKey("no-answer"), "engineDiag.fallback.noAnswer");
@@ -84,12 +84,12 @@ await test("engine diagnostics: the build and the fallback in plain words, in fo
       setLang(lang);
       for (const build of Diag.BUILDS) {
         const line = Diag.engineLine(d(build), t);
-        assert.ok(line.includes("KataGo 1.18.1") && !line.includes("engineDiag"), `${lang} ${build}: ${line}`);
+        assert.ok(line.includes("KataGo 1.19.0") && !line.includes("engineDiag"), `${lang} ${build}: ${line}`);
       }
       for (const code of ["start-failed", "no-answer", "timed-out", "x"]) assert.ok(!t(Diag.fallbackKey(code)).includes("engineDiag"), `${lang} ${code}`);
     }
     setLang("zh");
-    assert.equal(Diag.engineLine(d("metal"), t), "引擎：KataGo 1.18.1 · Metal（显卡）");
+    assert.equal(Diag.engineLine(d("metal"), t), "引擎：KataGo 1.19.0 · Metal（显卡）");
   } finally {
     setLang("en");
   }

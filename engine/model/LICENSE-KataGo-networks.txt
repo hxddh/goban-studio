@@ -6,15 +6,15 @@ Which network is under which licence (from https://katagotraining.org/network_li
   * g170-b6c96-s175395328-d26788732 (built in, engine/model/model.txt.gz):
     a network of the "g170" run, which is under CC0 (effectively public
     domain), not under the licence below.
-  * kata1-b18c384nbt-s9996604416-d4316597426 (optional "stronger analysis"
-    download, from media.katagotraining.org) and b18c384nbt-humanv0 (the
-    optional human-style model, KataGo's "Human SL Network"): under the
-    KataGo Neural Network License below.
+  * kata1-b18c384nbt-s9996604416-d4316597426 (the stronger analysis, from
+    media.katagotraining.org) and b18c384nbt-humanv0 (the human-style
+    model, KataGo's "Human SL Network"): under the KataGo Neural Network
+    License below.
 
-The optional networks are not part of Goban Studio's package; the app
-downloads them from KataGo's own servers when the player asks. This notice
-travels with the app because the licence asks for it to be kept with the
-networks.
+Goban Studio's installers (.dmg and .msi) carry both, unchanged, in
+engine/networks; the .zip packages do not, and the app downloads them from
+KataGo's own servers when the player asks. This notice travels with the app
+because the licence asks for it to be kept with the networks.
 
 --------------------
 

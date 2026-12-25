@@ -291,7 +291,7 @@ function AboutPane() {
           <div class="diag-body">
             <EngineRow />
             <p class="fine">{t("models.source")}</p>
-            <p class="fine">{t("common.labelValue", [t("settings.licenses"), "Goban Studio (MIT) · KataGo (MIT) · KataGo networks (CC0; downloads: KataGo Neural Network License) · Moka (MIT) · @sabaki/go-board (MIT) · Preact (MIT)"])}</p>
+            <p class="fine">{t("common.labelValue", [t("settings.licenses"), "Goban Studio (MIT) · KataGo (MIT) · KataGo networks (CC0; KataGo Neural Network License) · Moka (MIT) · @sabaki/go-board (MIT) · Preact (MIT)"])}</p>
           </div>
         </details>
       </section>

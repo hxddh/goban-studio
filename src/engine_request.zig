@@ -179,7 +179,7 @@ pub const PolicyRows = struct {
 };
 
 /// The policy probability of `move` in a `kata-raw-human-nn` report
-/// (KataGo 1.18.1 `rawNN`): `policy` is followed by size×size numbers,
+/// (KataGo `rawNN`): `policy` is followed by size×size numbers,
 /// row by row from the top (GTP row `size`), `NAN` for illegal points;
 /// `policyPass` by one number. Null when the report does not have them.
 pub fn policyAt(report: []const u8, size: u8, move: Move) ?f32 {
@@ -299,7 +299,7 @@ test "rules are one of three presets" {
 }
 
 test "the played move's probability is read from a kata-raw-human-nn report" {
-    // A 3x3 report as KataGo 1.18.1 prints it (rows from the top).
+    // A 3x3 report as KataGo prints it (rows from the top).
     const report =
         \\symmetry 0
         \\whiteWin 0.400000

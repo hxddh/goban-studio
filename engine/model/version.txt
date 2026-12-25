@@ -1,1 +1,1 @@
-KataGo 1.18.1
+KataGo 1.19.0
