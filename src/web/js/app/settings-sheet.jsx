@@ -22,12 +22,13 @@ export const SETTINGS_PANES = [
   { id: "general", icon: "gear", key: "settings.pane.general" },
   { id: "board", icon: "grid", key: "settings.pane.board" },
   { id: "playing", icon: "play", key: "settings.pane.playing" },
+  { id: "engine", icon: "sparkle", key: "settings.pane.engine" },
   { id: "about", icon: "info", key: "settings.pane.about" },
 ];
 
-const PANE_ALIAS = { you: "general", engines: "playing", engine: "playing", data: "about" };
+const PANE_ALIAS = { you: "general", engines: "engine", data: "about" };
 
-/** Map current or legacy pane ids ("you", "engines", "engine", "data") to one of the four panes. */
+/** Map current or legacy pane ids ("you", "engines", "data") to one of the panes. */
 export function resolvePane(id) {
   const target = PANE_ALIAS[id] || id;
   return SETTINGS_PANES.some((p) => p.id === target) ? target : "general";
@@ -196,13 +197,9 @@ function BoardPane() {
 }
 
 function PlayingPane() {
-  useEffect(() => {
-    C.refreshModels?.();
-  }, []);
   const s = state.settings;
   const set = C.setSetting;
   const rules = C.defaultRules();
-  const ms = state.models;
   return (
     <>
       <section class="settings-group">
@@ -217,6 +214,23 @@ function PlayingPane() {
         </Row>
         <p class="fine">{t(rulesetById(rules).noteKey)}</p>
       </section>
+    </>
+  );
+}
+
+/** About → Problems and ideas: the host opens the issue page; if it cannot, the address is shown to copy. */
+async function sendFeedback() {
+  if (!(await openFeedback())) toast(t("settings.feedbackFailed", [FEEDBACK_URL]), "warning");
+}
+
+/** The engine: its networks, which build runs, and how fast. */
+function EnginePane() {
+  useEffect(() => {
+    C.refreshModels?.();
+  }, []);
+  const ms = state.models;
+  return (
+    <>
       <section class="settings-group models-group">
         <div class="models-head">
           <h3>{t("models.title")}</h3>
@@ -226,13 +240,13 @@ function PlayingPane() {
           <ModelRow kind={kind} one={ms?.[kind]} />
         ))}
       </section>
+      <section class="settings-group">
+        <h3>{t("settings.diagnostics")}</h3>
+        <EngineRow />
+        <p class="fine">{t("models.source")}</p>
+      </section>
     </>
   );
-}
-
-/** About → Problems and ideas: the host opens the issue page; if it cannot, the address is shown to copy. */
-async function sendFeedback() {
-  if (!(await openFeedback())) toast(t("settings.feedbackFailed", [FEEDBACK_URL]), "warning");
 }
 
 function AboutPane() {
@@ -286,14 +300,7 @@ function AboutPane() {
             {t("shortcuts.title")}
           </Button>
         </div>
-        <details class="diag-fold">
-          <summary>{t("settings.diagnostics")}</summary>
-          <div class="diag-body">
-            <EngineRow />
-            <p class="fine">{t("models.source")}</p>
-            <p class="fine">{t("common.labelValue", [t("settings.licenses"), "Goban Studio (MIT) · KataGo (MIT) · KataGo networks (CC0; KataGo Neural Network License) · Moka (MIT) · @sabaki/go-board (MIT) · Preact (MIT)"])}</p>
-          </div>
-        </details>
+        <p class="fine licences">{t("common.labelValue", [t("settings.licenses"), "Goban Studio (MIT) · KataGo (MIT) · KataGo networks (CC0; KataGo Neural Network License) · Moka (MIT) · @sabaki/go-board (MIT) · Preact (MIT)"])}</p>
       </section>
     </>
   );
@@ -343,7 +350,7 @@ export function LevelSheet() {
   );
 }
 
-const PANES = { general: GeneralPane, board: BoardPane, playing: PlayingPane, about: AboutPane };
+const PANES = { general: GeneralPane, board: BoardPane, playing: PlayingPane, engine: EnginePane, about: AboutPane };
 
 function ModelRow({ kind, one }) {
   const mb = Models.megabytes(Models.MODELS[kind].bytes);

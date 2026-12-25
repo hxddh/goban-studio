@@ -1113,11 +1113,6 @@ button.whole-choice.on { background: var(--fill); }
 .settings-pane[data-pane="about"] .fine { max-width: none; }
 .settings-pane .settings-group > .fine { margin-top: calc(var(--s-1) * -1); }
 .about-actions { margin-top: var(--s-1); }
-.diag-fold { margin-top: var(--s-1); padding-top: var(--s-2); border-top: 1px solid var(--line); }
-.diag-fold summary { cursor: pointer; font: var(--t-small); color: var(--text-2); list-style: none; }
-.diag-fold summary::-webkit-details-marker { display: none; }
-.diag-fold summary:hover { color: var(--text); }
-.diag-body { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-2); }
 .level-row .level-now { margin-left: auto; font: 500 13px/20px var(--font); font-variant-numeric: tabular-nums; }
 .level-row > span:first-child { flex: none; }
 .settings-sheet .sheet-body { flex: 1; min-height: 0; overflow: hidden; }

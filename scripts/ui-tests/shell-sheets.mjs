@@ -36,9 +36,10 @@ const SHEETS_TESTED = ["confirm", "humanAsk", "importReport", "level", "newGame"
 const SETTINGS_PANES_TESTED = {
   general: { ".lang-grid button": 4, ".segmented": 3, ".segmented.volume button": 4, ".switch": 1, ".level-row .level-now": 1, "[data-change-level]": 1, ".segmented.daily-size button": 3 },
   board: { ".segmented.board-style button": 3, ".segmented.move-numbers button": 3, ".switch": 6 }, // coordinates, on all four sides (shown while coordinates are on), traditional proportions, …
-  playing: { ".switch": 4, ".segmented.default-rules button": 3, ".model-row": 2 },
+  playing: { ".switch": 4, ".segmented.default-rules button": 3 },
+  engine: { ".model-row": 2, ".engine-row": 1 },
   // Data + Updates + About + collapsed Diagnostics & licences.
-  about: { ".about": 1, ".update-row .btn": 1, ".switch": 1, "[data-reveal]": 1, ".btn.danger": 1, ".diag-fold": 1 },
+  about: { ".about": 1, ".update-row .btn": 1, ".switch": 1, "[data-reveal]": 1, ".btn.danger": 1, ".licences": 1 },
 };
 /** Every menu this file opens: the id it is given in the source → its items, in order. */
 const MENUS_TESTED = {
@@ -48,6 +49,8 @@ const MENUS_TESTED = {
   '"lib-sort"': ["Newest first", "Oldest first", "By result"],
   '"unf-" + g.id': ["Look at it", "Export SGF", "Delete"],
   '"review-result"': ["Count again"],
+  // Beside Rematch, under a game that has just ended: play-review.mjs.
+  '"review-next"': ["Other settings…", "Play from here"],
   // The Menu beside Settings (Windows, no menu bar): opened in shell-data.mjs with a host.
   '"app-menu"': ["New game", "Import SGF", "Export SGF"],
 };

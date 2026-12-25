@@ -148,7 +148,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     assert(out.moments === 1, `${out.moments} key moments`);
     assert(out.tabs.join() === "Key moves,Whole game,Notes", `tabs ${out.tabs}`);
     assert(out.tryBtn === 1, "Try again on the key moment");
-    assert(out.primaries.length === 1 && out.primaries[0] === "New game", `primary: ${out.primaries}`);
+    assert(out.primaries.length === 1 && out.primaries[0] === "Rematch", `primary: ${out.primaries}`);
     assert(out.tools.includes("Export image") && out.tools.includes("Export SGF"), `tools: ${out.tools}`);
     // The analysis and its review are in the game's file, once (the store writes a moment later).
     await page.waitForFunction(() => Object.entries(window.__files).some(([k, v]) => k.startsWith("games/") && JSON.parse(v).analysis), null, { timeout: 3000 });

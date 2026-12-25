@@ -22,7 +22,7 @@ const LOCALES = [
   ["ko-KR", "ko"],
   ["ja-JP", "ja"],
 ];
-const PANES = ["general", "board", "playing", "about"];
+const PANES = ["general", "board", "playing", "engine", "about"];
 /** Panes allowed to scroll (none: a pane that grows past the sheet is split or trimmed instead). */
 const MAY_SCROLL = [];
 
@@ -120,7 +120,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
         assert(JSON.stringify(tabs) === JSON.stringify(PANES), `panes: ${tabs}`);
         for (const id of PANES) {
           await openPane(page, id);
-          if (id === "playing") await page.waitForSelector(".model-row .progress");
+          if (id === "engine") await page.waitForSelector(".model-row .progress");
           if (id === "about") await page.waitForSelector("[data-undo-restore]");
           await page.waitForTimeout(40);
           const m = await page.evaluate(() => {
@@ -138,7 +138,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
           if (!MAY_SCROLL.includes(id)) seen.push({ px: m.natural, room: m.room, where: `${locale} ${id}` });
         }
         // The fullest states were really on screen.
-        await openPane(page, "playing");
+        await openPane(page, "engine");
         assert((await page.locator(".model-row .btn").count()) === 2, "both downloads have their action");
         await openPane(page, "about");
         assert((await page.locator("[data-reveal]").count()) === 1, "the data folder button");
@@ -229,7 +229,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     await page.close();
   });
 
-  await check("shell settings: About diagnostics names the KataGo build in plain words and why it fell back; Measure speed times each network in the background; Stop stops it", async () => {
+  await check("shell settings: Engine names the KataGo build in plain words and why it fell back; Measure speed times each network in the background; Stop stops it", async () => {
     const page = await fresh("en-US", { width: 1200, height: 800 });
     await page.addInitScript(fakeHost, { "settings.json": JSON.stringify({ v: 13, lang: "en", onboarded: true, experience: "player", playerRank: 12 }) });
     await page.addInitScript(() => {
@@ -244,8 +244,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     await page.addInitScript(() => (window.__katago.build = "metal"));
     await page.goto(origin + "/");
     await page.waitForSelector(".today");
-    await openPane(page, "about");
-    await page.click(".diag-fold summary");
+    await openPane(page, "engine");
     const line = () => page.locator("[data-engine-build]").textContent();
     await page.waitForSelector("[data-engine-build=metal]");
     assert((await line()) === "Engine: KataGo 1.19.0 · Metal (graphics card)", await line());
@@ -254,8 +253,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     // The faster build is given up while the pane is closed: opened again, it says so.
     await page.evaluate(() => Object.assign(window.__katago, { build: "eigen", fallback: "no-answer" }));
     await openPane(page, "general");
-    await openPane(page, "about");
-    await page.click(".diag-fold summary");
+    await openPane(page, "engine");
     await page.waitForSelector("[data-engine-build=eigen]");
     assert((await line()) === "Engine: KataGo 1.19.0 · standard (CPU)", await line());
     const why = await page.locator("[data-engine-fallback]").textContent();
