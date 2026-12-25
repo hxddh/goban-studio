@@ -172,13 +172,13 @@ export const IMPLS = [
   { id: "HL:1k", kind: "human", level: { human: calibrated("1k").human }, theta: MEASURED.human["1k"], gor: [1867, 2066] },
   { id: "CH:s2k64", kind: "human", level: { human: { profile: "rank_2k", style: "search", visits: 64 } }, theta: { 19: 19.77, 9: 13.0 }, gor: [2020, 2180] },
   { id: "HL:2d", kind: "human", level: { human: calibrated("2d").human }, theta: MEASURED.human["2d"], gor: [2634, 2816] },
-  { id: "CH:t175", kind: "human", level: { human: { profile: "rank_20k", temp: 1.75 } }, theta: { 19: 0.49, 9: 0.94 }, gor: [-1461, -869] },
-  { id: "CH:t125", kind: "human", level: { human: { profile: "rank_20k", temp: 1.25 } }, theta: { 19: 3.9, 9: 3.48 }, gor: [-562, -78] },
-  { id: "CH:r10k", kind: "human", level: { human: { profile: "rank_10k" } }, theta: { 19: 12.56, 9: 7.24 }, gor: [1079, 1548] },
-  { id: "CH:r7k", kind: "human", level: { human: { profile: "rank_7k" } }, theta: { 19: 13.57, 9: 7.8 }, gor: [1165, 1568] },
-  { id: "CH:s1d64", kind: "human", level: { human: { profile: "rank_1d", style: "search", visits: 64 } }, theta: { 19: 21.06, 9: 13.11 }, gor: [2109, 2344] },
-  { id: "CH:s3d64", kind: "human", level: { human: { profile: "rank_3d", style: "search", visits: 64 } }, theta: { 19: 23.03, 9: 14.84 }, gor: [2208, 2550] },
-  { id: "CH:s4d100", kind: "human", level: { human: { profile: "rank_4d", style: "search", visits: 100 } }, theta: { 19: 23.82 }, gor: [1230, 2621] },
+  { id: "CH:t175", kind: "human", level: { human: { profile: "rank_20k", temp: 1.75 } }, theta: { 19: 0.49, 9: 0.94, 13: 0.73 }, gor: [-1476, -860] },
+  { id: "CH:t125", kind: "human", level: { human: { profile: "rank_20k", temp: 1.25 } }, theta: { 19: 3.9, 9: 3.48, 13: 5.24 }, gor: [-561, -45] },
+  { id: "CH:r10k", kind: "human", level: { human: { profile: "rank_10k" } }, theta: { 19: 12.19, 9: 7.24, 13: 10.19 }, gor: [1108, 1259] },
+  { id: "CH:r7k", kind: "human", level: { human: { profile: "rank_7k" } }, theta: { 19: 13.57, 9: 7.8, 13: 10.06 }, gor: [1167, 1557] },
+  { id: "CH:s1d64", kind: "human", level: { human: { profile: "rank_1d", style: "search", visits: 64 } }, theta: { 19: 21.06, 9: 13.11, 13: 16.59 }, gor: [2104, 2344] },
+  { id: "CH:s3d64", kind: "human", level: { human: { profile: "rank_3d", style: "search", visits: 64 } }, theta: { 19: 23.6, 9: 14.84, 13: 16.8 }, gor: [2315, 2567] },
+  { id: "CH:s4d100", kind: "human", level: { human: { profile: "rank_4d", style: "search", visits: 100 } }, theta: { 19: 25.16 }, gor: [2392, 2685] },
   // the stronger network: best move after its search, as the standard 2d.
   // `LS:time` is the strongest opponent: it thinks for a fixed time instead
   // of a fixed number of searches, so a faster computer plays better. Its θ
