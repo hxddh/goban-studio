@@ -1,5 +1,5 @@
 /**
- * Settings → Engines, first group: which KataGo build runs, why the faster
+ * Settings → Engine, first group: which KataGo build runs, why the faster
  * one was given up if it was, and Measure speed (engine-diag.js). The
  * diagnostics are read each time the pane opens and after a measurement
  * (which may be what starts the process, and so what falls back).

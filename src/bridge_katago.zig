@@ -32,7 +32,7 @@ pub fn katagoStatus(context: *anyopaque, invocation: native_sdk.bridge.Invocatio
     return output[0..n];
 }
 
-/// What Settings → Engines shows: the build in use ("metal", "avx2",
+/// What Settings → Engine shows: the build in use ("metal", "avx2",
 /// "eigen"), why the faster one was given up this session (a reason code,
 /// or null), and the network each slot runs (the optional ones only when
 /// installed).

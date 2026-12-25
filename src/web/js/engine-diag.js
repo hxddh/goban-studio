@@ -1,5 +1,5 @@
 /**
- * Settings → Engines: which KataGo build runs, why the faster one was given
+ * Settings → Engine: which KataGo build runs, why the faster one was given
  * up if it was, and how fast each network searches on this computer.
  *
  * The host decides at run time which build starts (src/engine_build.zig:

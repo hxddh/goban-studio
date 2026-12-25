@@ -14,9 +14,9 @@ disagrees with the content.
 | --- | --- | --- |
 | Static checks | `npm run lint` | 0 warnings allowed |
 | Type checking | `npm run typecheck` | 0 errors allowed |
-| Unit and data tests | `npm test` | 702 checks in 79 files |
-| Interface tests | `npm run ui-test` | 174 checks, 30 visual baselines |
-| Zig tests | `npm run test:native` | 93 pass on Linux, 3 more are skipped there |
+| Unit and data tests | `npm test` | 786 checks in 80 files |
+| Interface tests | `npm run ui-test` | 175 checks, 30 visual baselines |
+| Zig tests | `npm run test:native` | 98 pass on Linux, 3 more are skipped there |
 | Content | `npm run release-check` | 23 units · 104 lessons · 377 steps · 543 problems in 30 themes · 384 whole-board questions · 20 classics |
 <!-- /counts -->
 
@@ -323,13 +323,21 @@ No machine can check these, and none has been done yet:
   built and its `version` checked there, but whether it answers a move on
   the runner's virtual GPU is informational, and neither the speed-up nor
   the fallback on a real Mac or PC has been tried. Nor has the Metal build
-  under the hardened runtime of a Developer ID build. Settings → Data &
-  About (Diagnostics) shows the build in use, the fallback reason and
+  under the hardened runtime of a Developer ID build. Settings → Engine
+  shows the build in use, the fallback reason and
   the visits per second, which is what such a check should record.
 - **The stronger network (v15).** kata1-b18c384nbt replaces g170e-b15c192.
   v16 measured the top level again on 13×13 (`docs/strength.md`, "v16");
   19×19, 9×9 and the analysis budget (`STRONG_VISIT_SCALE`) have not been
   measured again, and its speed on real machines is unknown.
+
+- **The opponents as people (v24).** The human-style settings were measured
+  against the model of people they come from, not against people. The
+  strongest opponent's time (2.5 s a move) was measured on one four-core
+  Linux machine with the plain CPU build.
+- **The networks in the installers (v24).** CI installs them, checks their
+  hashes and starts the app; nobody has opened such a `.dmg` or `.msi` on
+  their own computer. The AVX2 build for Intel Macs has only run on CI.
 
 ## Dependency notes
 

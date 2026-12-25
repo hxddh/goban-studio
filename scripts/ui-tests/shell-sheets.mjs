@@ -779,7 +779,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       await page.waitForFunction(() => window.__state.toasts.length === 0, null, { timeout: 5000 }).catch(() => {});
       // The solid danger button (Clear data's confirmation).
       await page.keyboard.press("Control+,");
-      await page.click(".settings-tab[data-pane=about]");
+      await page.click(".settings-tab[data-pane=data]");
       await page.click(".settings-pane .btn.danger");
       await page.waitForSelector(".sheet .btn.danger-solid");
       const c = await contrastOf(".sheet .btn.danger-solid");
