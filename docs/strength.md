@@ -1418,7 +1418,7 @@ reached their rank by playing a share of random beginner's moves. Those
 moves look like nobody's. v24 replaces them, and the standard settings that
 stood between them, with settings that only ever play a move the human model
 itself proposes. With the human-style network installed, every rank up to
-7 dan is now human-style. 488 new games place the new settings; the ones
+7 dan is now human-style. 580 new games place the new settings; the ones
 kept from before keep their measurements.
 
 **What was wrong.** The human model gives every move a probability for a
@@ -1429,13 +1429,15 @@ position:
 
 | Rank | The human model itself | Standard | Human-style before | Human-style now |
 | --- | ---: | ---: | ---: | ---: |
-| 30k | 1.6% | 68.6% (`L:25k`) | 53.8% (`HL:25k`) | 20.4% (`CH:t175`) |
-| 24k | 1.4% | 55.6% (`L:20k`) | 27.1% (`HL:20k`) | 4.3% (`CH:t125`) |
-| 18k | 1.1% | 45.8% (`L:15k`) | 10.4% (`HL:15k`) | 4.8% (`CH:t113`) |
-| 12k | 2.1% | 25.8% (`L:10k`) | 1.1% (`HL:10k`) | unchanged |
+| 30k | 2% | 68% (`L:25k`) | 51% (`HL:25k`) | 18% (`CH:t175`) |
+| 24k | 2% | 56% (`L:20k`) | 27% (`HL:20k`) | 6% (`CH:t125`) |
+| 20k | 2% | — | — | 5% (`CH:t113`) |
+| 18k | 2% | 46% (`L:15k`) | 11% (`HL:15k`) | 3% (`CH:t11`) |
+| 12k | 2% | 26% (`L:10k`) | 2% (`HL:10k`) | unchanged |
 
-"Standard" is what the app played without the human-style network, which until
-now was a separate download; the installers bring it. (30 and 24 kyu are
+Each figure is the mean of two runs (one for `CH:t113` and `CH:t11`), which
+differed by up to 6 points. "Standard" is what the app played without the human-style network, which until
+now was a separate download; the installers bring it. (30, 24 and 20 kyu are
 judged by the model's 20-kyu profile, its weakest.)
 
 The human model's own choice is not at 0% because rare moves add up. The
@@ -1461,6 +1463,7 @@ the settings in `docs/calibration/v24-candidates.json`. Results by pair:
 | --- | --- | ---: | ---: | ---: |
 | `CH:r10k` | `L:10k` | 13–0 | 7–1 | 9–3 |
 | `CH:r10k` | `L:5k` | 0–10 |  |  |
+| `CH:r20k` | `CH:t11` |  |  | 5–11 |
 | `CH:r20k` | `CH:t113` |  |  | 7–9 |
 | `CH:r7k` | `L:10k` | 9–1 |  |  |
 | `CH:r7k` | `L:5k` | 5–5 | 4–4 | 7–5 |
@@ -1477,10 +1480,11 @@ the settings in `docs/calibration/v24-candidates.json`. Results by pair:
 | `CH:s3d64` | `L:2d` | 3–7 | 3–5 | 6–6 |
 | `CH:s4d100` | `HL:2d` | 3–7 |  |  |
 | `CH:t113` | `L:10k` |  | 1–9 | 3–13 |
-| `CH:t113` | `L:15k` | 2–8 | 8–2 | 13–3 |
-| `CH:t113` | `L:20k` | 6–4 |  |  |
-| `CH:t11` | `L:15k` | 6–4 | 5–3 | 12–0 |
-| `CH:t11` | `L:20k` | 10–0 |  | 12–0 |
+| `CH:t113` | `L:15k` | 8–12 | 8–2 | 13–3 |
+| `CH:t113` | `L:20k` | 12–8 |  |  |
+| `CH:t11` | `L:10k` |  | 2–8 | 3–13 |
+| `CH:t11` | `L:15k` | 12–8 | 12–6 | 12–0 |
+| `CH:t11` | `L:20k` | 19–1 |  | 12–0 |
 | `CH:t125` | `L:15k` |  | 7–3 |  |
 | `CH:t125` | `L:20k` | 3–7 | 7–1 | 11–1 |
 | `CH:t125` | `L:25k` | 9–1 |  | 10–2 |
@@ -1497,12 +1501,13 @@ The settings not in the next table were tried and not used.
 
 | Implementation | Settings | θ 19×19 | Rank (95% CI) | θ 13×13 | θ 9×9 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `CH:t175` | `rank_20k` T 1.75 | 0.49 | 32k (35k–30k) | 0.74 | 0.93 |
-| `CH:t125` | `rank_20k` T 1.25 | 3.90 | 24k (27k–22k) | 5.70 | 3.45 |
-| `CH:t113` | `rank_20k` T 1.13 | 5.24 | 21k (24k–19k) | 6.30 | 5.00 |
-| `CH:r10k` | `rank_10k` raw | 12.19 | 9k (10k–8k) | 10.21 | 7.21 |
+| `CH:t175` | `rank_20k` T 1.75 | 0.49 | 32k (36k–30k) | 0.73 | 0.93 |
+| `CH:t125` | `rank_20k` T 1.25 | 3.90 | 24k (27k–22k) | 5.69 | 3.45 |
+| `CH:t113` | `rank_20k` T 1.13 | 5.76 | 20k (22k–19k) | 6.30 | 5.00 |
+| `CH:t11` | `rank_20k` T 1.1 | 7.36 | 17k (19k–15k) | 5.99 | 5.59 |
+| `CH:r10k` | `rank_10k` raw | 12.19 | 9k (10k–8k) | 10.20 | 7.21 |
 | `CH:r7k` | `rank_7k` raw | 13.57 | 7k (10k–5k) | 10.06 | 7.79 |
-| `CH:s1d64` | `rank_1d` search 64 | 21.06 | 2d (1d–3d) | 16.61 | 13.09 |
+| `CH:s1d64` | `rank_1d` search 64 | 21.06 | 2d (1d–3d) | 16.60 | 13.09 |
 | `CH:s3d64` | `rank_3d` search 64 | 23.60 | 4d (3d–6d) | 16.79 | 14.85 |
 | `CH:s4d100` | `rank_4d` search 100 | 25.16 | 6d (4d–7d) | 17.10\* | 14.54\* |
 
@@ -1516,7 +1521,8 @@ closer. The label is the rank that setting measured.
 | --- | --- | --- |
 | 30k | `CH:t175` ≈30k | `L:25k` ≈29k |
 | 24k | `CH:t125` ≈24k | `L:20k` ≈23k |
-| 18k | `L:15k` ≈18k | `L:15k` ≈18k |
+| 20k | `CH:t113` ≈20k | — |
+| 18k | `CH:t11` ≈17k | `L:15k` ≈18k |
 | 15k | `CH:r20k` ≈15k | `C:b40` ≈15k |
 | 12k | `HL:10k` ≈12k | `L:10k` ≈12k |
 | 10k | `CH:r10k` ≈9k | `C:b18` ≈10k |
@@ -1548,9 +1554,15 @@ do more. On a slower computer it is weaker than its label.
 - 10 to 20 games a pair place a setting within about two or three ranks, not
   one. The intervals do not include the older ladder's own error.
 - `CH:t11` was tried first for 18 kyu and measured about 17 kyu, seven ranks
-  from its neighbour. `CH:t113` was then chosen by interpolation and
-  measured; it was not picked from several for its result.
-- On 9×9 and 13×13 the settings lie closer together, as before, and `CH:s4d100` was not played there; its strength is derived.
+  from the one below. `CH:t113` was then added between them. After ten games
+  a pair the two looked five ranks apart for a difference of 0.03 in
+  temperature; ten more each brought them to three, which is still more than
+  so small a step should make. Read 20 and 17 kyu as "about".
+- On 9×9 and 13×13 the settings lie closer together, as before: some
+  neighbours measured level or swapped there, within the error. `CH:s4d100`
+  was not played on them; its strength is derived.
+- The 30-kyu setting measured about 32 kyu and is shown as 30 kyu, the
+  bottom of the app's scale.
 
 ## Limitations
 

@@ -172,14 +172,15 @@ export const IMPLS = [
   { id: "HL:1k", kind: "human", level: { human: calibrated("1k").human }, theta: MEASURED.human["1k"], gor: [1867, 2066] },
   { id: "CH:s2k64", kind: "human", level: { human: { profile: "rank_2k", style: "search", visits: 64 } }, theta: { 19: 19.77, 9: 13.0 }, gor: [2020, 2180] },
   { id: "HL:2d", kind: "human", level: { human: calibrated("2d").human }, theta: MEASURED.human["2d"], gor: [2634, 2816] },
-  { id: "CH:t175", kind: "human", level: { human: { profile: "rank_20k", temp: 1.75 } }, theta: { 19: 0.49, 9: 0.93, 13: 0.74 }, gor: [-1439, -856] },
-  { id: "CH:t125", kind: "human", level: { human: { profile: "rank_20k", temp: 1.25 } }, theta: { 19: 3.9, 9: 3.45, 13: 5.7 }, gor: [-569, -72] },
-  { id: "CH:t113", kind: "human", level: { human: { profile: "rank_20k", temp: 1.13 } }, theta: { 19: 5.24, 9: 5, 13: 6.3 }, gor: [-292, 199] },
-  { id: "CH:r10k", kind: "human", level: { human: { profile: "rank_10k" } }, theta: { 19: 12.19, 9: 7.21, 13: 10.21 }, gor: [1106, 1262] },
-  { id: "CH:r7k", kind: "human", level: { human: { profile: "rank_7k" } }, theta: { 19: 13.57, 9: 7.79, 13: 10.06 }, gor: [1140, 1562] },
-  { id: "CH:s1d64", kind: "human", level: { human: { profile: "rank_1d", style: "search", visits: 64 } }, theta: { 19: 21.06, 9: 13.09, 13: 16.61 }, gor: [2102, 2341] },
-  { id: "CH:s3d64", kind: "human", level: { human: { profile: "rank_3d", style: "search", visits: 64 } }, theta: { 19: 23.6, 9: 14.85, 13: 16.79 }, gor: [2306, 2573] },
-  { id: "CH:s4d100", kind: "human", level: { human: { profile: "rank_4d", style: "search", visits: 100 } }, theta: { 19: 25.16 }, gor: [2398, 2691] },
+  { id: "CH:t175", kind: "human", level: { human: { profile: "rank_20k", temp: 1.75 } }, theta: { 19: 0.49, 9: 0.93, 13: 0.73 }, gor: [-1465, -860] },
+  { id: "CH:t125", kind: "human", level: { human: { profile: "rank_20k", temp: 1.25 } }, theta: { 19: 3.9, 9: 3.45, 13: 5.69 }, gor: [-551, -65] },
+  { id: "CH:t113", kind: "human", level: { human: { profile: "rank_20k", temp: 1.13 } }, theta: { 19: 5.76, 9: 5, 13: 6.3 }, gor: [-98, 247] },
+  { id: "CH:t11", kind: "human", level: { human: { profile: "rank_20k", temp: 1.1 } }, theta: { 19: 7.36, 9: 5.59, 13: 5.99 }, gor: [243, 575] },
+  { id: "CH:r10k", kind: "human", level: { human: { profile: "rank_10k" } }, theta: { 19: 12.19, 9: 7.21, 13: 10.2 }, gor: [1100, 1258] },
+  { id: "CH:r7k", kind: "human", level: { human: { profile: "rank_7k" } }, theta: { 19: 13.57, 9: 7.79, 13: 10.06 }, gor: [1144, 1560] },
+  { id: "CH:s1d64", kind: "human", level: { human: { profile: "rank_1d", style: "search", visits: 64 } }, theta: { 19: 21.06, 9: 13.09, 13: 16.6 }, gor: [2103, 2346] },
+  { id: "CH:s3d64", kind: "human", level: { human: { profile: "rank_3d", style: "search", visits: 64 } }, theta: { 19: 23.6, 9: 14.85, 13: 16.79 }, gor: [2321, 2575] },
+  { id: "CH:s4d100", kind: "human", level: { human: { profile: "rank_4d", style: "search", visits: 100 } }, theta: { 19: 25.16 }, gor: [2404, 2683] },
   // the stronger network: best move after its search, as the standard 2d.
   // `LS:time` is the strongest opponent: it thinks for a fixed time instead
   // of a fixed number of searches, so a faster computer plays better. Its θ
@@ -200,10 +201,10 @@ export function impl(id) {
  * The ladder's ranks: six ranks apart in the double-digit kyu, where a
  * beginner moves fast and the measurements are coarse, then finer through
  * single-digit kyu and amateur dan:
- * 30, 24, 18, 15, 12, 10 kyu, 7, 4, 1 kyu, 1, 2, 4, 5, 6, 7
+ * 30, 24, 20, 18, 15, 12, 10 kyu, 7, 4, 1 kyu, 1, 2, 4, 5, 6, 7
  * and 8 dan.
  */
-export const RANKS = [30, 24, 18, 15, 12, 10, 7, 4, 1, 0, -1, -3, -4, -5, -6, -7];
+export const RANKS = [30, 24, 20, 18, 15, 12, 10, 7, 4, 1, 0, -1, -3, -4, -5, -6, -7];
 
 /** Board sizes with a measurement; anything else counts as 19×19. */
 const boardOf = (size) => (size === 9 || size === 13 ? size : 19);
