@@ -280,8 +280,7 @@ function AboutPane() {
         <Switch label={t("update.auto")} checked={!!s.autoUpdateCheck} onChange={(v) => C.setSetting("autoUpdateCheck", v)} />
         <p class="fine">{t("update.autoHelp")}</p>
       </section>
-      <section class="settings-group">
-        <h3>{t("settings.about")}</h3>
+      <section class="settings-group" aria-label={t("settings.about")}>
         <p class="about">
           <strong>Goban Studio {APP_VERSION}</strong>
           <span class="fine">{t("settings.offline")}</span>
@@ -300,7 +299,10 @@ function AboutPane() {
             {t("shortcuts.title")}
           </Button>
         </div>
-        <p class="fine licences">{t("common.labelValue", [t("settings.licenses"), "Goban Studio (MIT) · KataGo (MIT) · KataGo networks (CC0; KataGo Neural Network License) · Moka (MIT) · @sabaki/go-board (MIT) · Preact (MIT)"])}</p>
+        <details class="licences">
+          <summary>{t("settings.licenses")}</summary>
+          <p class="fine">Goban Studio (MIT) · KataGo (MIT) · KataGo networks (CC0; KataGo Neural Network License) · Moka (MIT) · @sabaki/go-board (MIT) · Preact (MIT)</p>
+        </details>
       </section>
     </>
   );

@@ -409,7 +409,7 @@ input[type="range"]:disabled { opacity: 0.4; cursor: default; }
 .stepper button:hover:not(:disabled) { background: var(--fill); color: var(--text); }
 .stepper button:disabled { opacity: 0.35; }
 .stepper output { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 500; }
-.slider-field { display: flex; align-items: center; gap: var(--s-3); min-width: 220px; }
+.slider-field { display: flex; align-items: center; gap: var(--s-3); flex: 1 1 220px; max-width: 320px; }
 .slider-field input { flex: 1; }
 .slider-field output { min-width: 64px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
 .slider-field.big { width: 100%; max-width: 360px; margin: var(--s-4) auto 0; }
@@ -1096,7 +1096,7 @@ button.whole-choice.on { background: var(--fill); }
 .about { display: flex; flex-direction: column; gap: var(--s-1); }
 .shortcuts { display: grid; grid-template-columns: 10em 1fr; gap: var(--s-2) var(--s-4); margin: 0; align-items: center; }
 .shortcuts dd { margin: 0; color: var(--text-2); }
-/* Settings: four panes in words, one shown. */
+/* Settings: its panes in words, one shown. */
 /* The panes keep a steady rhythm. */
 .settings-pane .row > .segmented { flex: none; }
 /* A long button (the last restore, with its date) ends in an ellipsis in a wide font rather than leaving the pane. */
@@ -1117,14 +1117,18 @@ button.whole-choice.on { background: var(--fill); }
 .level-row > span:first-child { flex: none; }
 .settings-sheet .sheet-body { flex: 1; min-height: 0; overflow: hidden; }
 .settings-split { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.settings-nav { flex: none; display: flex; gap: var(--s-5); border-bottom: 1px solid var(--line); }
-.settings-tab { position: relative; height: 36px; padding: 0; border: 0; background: none; color: var(--text-3); font: var(--t-body); cursor: pointer; }
+.settings-nav { flex: none; display: flex; gap: var(--s-4); border-bottom: 1px solid var(--line); }
+.settings-tab { position: relative; height: 36px; padding: 0; border: 0; background: none; color: var(--text-3); font: var(--t-body); white-space: nowrap; cursor: pointer; }
 .settings-tab:hover, .settings-tab.on { color: var(--text); }
 .settings-tab.on { font-weight: 500; }
 .settings-tab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: currentColor; }
-.settings-pane { flex: 1; min-height: 0; overflow-y: auto; margin: 0 calc(var(--s-3) * -1); padding: var(--s-5) var(--s-3) var(--s-3); display: flex; flex-direction: column; gap: var(--s-4); }
+.settings-pane { flex: 1; min-height: 0; overflow-y: auto; margin: 0 calc(var(--s-3) * -1); padding: var(--s-4) var(--s-3) 0; display: flex; flex-direction: column; gap: var(--s-4); }
 .update-row > span { flex: 1; }
 /* The build and its speed beside Measure speed, why it fell back under them, close together and at the pane's full width. */
+.licences summary { cursor: pointer; font: var(--t-small); color: var(--text-2); list-style: none; }
+.licences summary::-webkit-details-marker { display: none; }
+.licences summary:hover { color: var(--text); }
+.licences .fine { margin-top: var(--s-1); }
 .engine-diag { display: flex; flex-direction: column; gap: var(--s-1); }
 .engine-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 /* Engines at the pane's full width: with larger text at 1200×800 the 62ch measure would wrap it past the pane's height. */

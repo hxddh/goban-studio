@@ -12,5 +12,8 @@
   "r7k": { "human": { "profile": "rank_7k" } },
   "s1d64": { "human": { "profile": "rank_1d", "style": "search", "visits": 64 } },
   "s2d100": { "human": { "profile": "rank_2d", "style": "search", "visits": 100 } },
-  "s3d120": { "human": { "profile": "rank_3d", "style": "search", "visits": 120 } }
+  "s3d120": { "human": { "profile": "rank_3d", "style": "search", "visits": 120 } },
+  "t11": { "human": { "profile": "rank_20k", "temp": 1.1 } },
+  "s10k16": { "human": { "profile": "rank_10k", "style": "search", "visits": 16 } },
+  "s3d64": { "human": { "profile": "rank_3d", "style": "search", "visits": 64 } }
 }

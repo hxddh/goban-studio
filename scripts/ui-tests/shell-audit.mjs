@@ -53,7 +53,7 @@ export default async function ({ check, assert, fresh, onboard, audit, origin })
       await inspect(page, `${locale} Settings, Board`);
       await page.click('[data-pane="about"]');
       await page.waitForSelector("[data-undo-restore]");
-      await inspect(page, `${locale} Settings, Data & About with Undo restore`);
+      await inspect(page, `${locale} Settings, About & data with Undo restore`);
       if (cjk) assert(!(await page.textContent(".settings-sheet")).match(/[　-鿿]: /), "a CJK label takes a full-width colon");
       await page.keyboard.press("Escape");
       // The computer could not move: the panel says so and offers Retry.

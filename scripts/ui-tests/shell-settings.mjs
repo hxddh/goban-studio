@@ -23,8 +23,12 @@ const LOCALES = [
   ["ja-JP", "ja"],
 ];
 const PANES = ["general", "board", "playing", "engine", "about"];
-/** Panes allowed to scroll (none: a pane that grows past the sheet is split or trimmed instead). */
-const MAY_SCROLL = [];
+/**
+ * Panes allowed to scroll with larger text at this height: the backup, the
+ * updates and the undo row together, as the page beneath scrolls too. At
+ * the usual size none: a pane that grows past it is split or trimmed.
+ */
+const MAY_SCROLL = ["about"];
 
 /**
  * KataGo for the Engines pane, on top of shell-sheets' fake host (which an
@@ -134,8 +138,8 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
           assert(m.sheetFits, `${locale} ${id}: the sheet does not fit the window`);
           assert(m.navFits, `${locale} ${id}: the list of panes scrolls`);
           assert(!m.wide, `${locale} ${id}: the pane scrolls sideways`);
-          if (!MAY_SCROLL.includes(id)) assert(m.content <= m.room, `${locale} ${id}${large ? " (larger text)" : ""}: ${m.content} px of content in ${m.room} px`);
-          if (!MAY_SCROLL.includes(id)) seen.push({ px: m.natural, room: m.room, where: `${locale} ${id}` });
+          if (!large || !MAY_SCROLL.includes(id)) assert(m.content <= m.room, `${locale} ${id}${large ? " (larger text)" : ""}: ${m.content} px of content in ${m.room} px`);
+          if (!large || !MAY_SCROLL.includes(id)) seen.push({ px: m.natural, room: m.room, where: `${locale} ${id}` });
         }
         // The fullest states were really on screen.
         await openPane(page, "engine");

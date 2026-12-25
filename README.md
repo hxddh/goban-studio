@@ -108,7 +108,7 @@ Windows binary.
 | Windows | `%LOCALAPPDATA%\dev.hxddh.gobanstudio\Data` |
 
 Inside it, `data` holds your games, progress and settings and `models`
-the optional KataGo networks. Settings → Data & About → **Show data
+the optional KataGo networks. Settings → About & data → **Show data
 folder** opens it. Nothing is kept inside the app, so replacing or
 updating the app keeps your data and deleting the app leaves it behind.
 *Export backup* writes everything to one file; a restore keeps a snapshot
