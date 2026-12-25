@@ -1,0 +1,15 @@
+{"key":"9|6.5|CH:t125|L:25k|0","size":9,"komi":6.5,"black":"CH:t125","white":"L:25k","winner":"B","lead":26.5,"plies":71,"reason":"passes","fallbacks":0,"ms":13389}
+{"key":"9|6.5|CH:t175|L:30k|0","size":9,"komi":6.5,"black":"CH:t175","white":"L:30k","winner":"B","lead":13.1,"plies":73,"reason":"passes","fallbacks":0,"ms":13516}
+{"key":"9|6.5|CH:t175|L:25k|0","size":9,"komi":6.5,"black":"CH:t175","white":"L:25k","winner":"W","lead":-4.5,"plies":91,"reason":"passes","fallbacks":0,"ms":14849}
+{"key":"9|6.5|CH:t125|L:20k|0","size":9,"komi":6.5,"black":"CH:t125","white":"L:20k","winner":"B","lead":15.8,"plies":68,"reason":"passes","fallbacks":0,"ms":7208}
+{"key":"9|6.5|CH:t11|L:20k|0","size":9,"komi":6.5,"black":"CH:t11","white":"L:20k","winner":"B","lead":55.5,"plies":87,"reason":"passes","fallbacks":0,"ms":8961}
+{"key":"9|6.5|CH:t11|L:15k|0","size":9,"komi":6.5,"black":"CH:t11","white":"L:15k","winner":"B","lead":55.7,"plies":97,"reason":"passes","fallbacks":0,"ms":9644}
+{"key":"9|6.5|CH:r10k|L:10k|0","size":9,"komi":6.5,"black":"CH:r10k","white":"L:10k","winner":"W","lead":-4.7,"plies":54,"reason":"passes","fallbacks":0,"ms":4937}
+{"key":"9|6.5|CH:r7k|L:5k|0","size":9,"komi":6.5,"black":"CH:r7k","white":"L:5k","winner":"W","lead":-2.8,"plies":36,"reason":"passes","fallbacks":0,"ms":3452}
+{"key":"9|6.5|CH:s1d64|L:1k|0","size":9,"komi":6.5,"black":"CH:s1d64","white":"L:1k","winner":"B","lead":30.3,"plies":71,"reason":"passes","fallbacks":0,"ms":8152}
+{"key":"9|6.5|CH:s3d64|L:2d|0","size":9,"komi":6.5,"black":"CH:s3d64","white":"L:2d","winner":"B","lead":1.5,"plies":68,"reason":"passes","fallbacks":0,"ms":9217}
+{"key":"9|6.5|CH:t175|L:30k|1","size":9,"komi":6.5,"black":"L:30k","white":"CH:t175","winner":"B","lead":0.8,"plies":78,"reason":"passes","fallbacks":0,"ms":11851}
+{"key":"9|6.5|CH:t125|L:20k|1","size":9,"komi":6.5,"black":"L:20k","white":"CH:t125","winner":"W","lead":-30.5,"plies":69,"reason":"passes","fallbacks":0,"ms":6120}
+{"key":"9|6.5|CH:t125|L:25k|1","size":9,"komi":6.5,"black":"L:25k","white":"CH:t125","winner":"B","lead":16.2,"plies":80,"reason":"passes","fallbacks":0,"ms":11901}
+{"key":"9|6.5|CH:t175|L:25k|1","size":9,"komi":6.5,"black":"L:25k","white":"CH:t175","winner":"B","lead":63.5,"plies":116,"reason":"passes","fallbacks":0,"ms":15333}
+{"key":"9|6.5|CH:t11|L:20k|1","size":9,"komi":6.5,"black":"L:20k","white":"CH:t11","winner":"W","lead":-14.3,"plies":76,"reason":"passes","fallbacks":0,"ms":6989}

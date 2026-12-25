@@ -15,5 +15,6 @@
   "s3d120": { "human": { "profile": "rank_3d", "style": "search", "visits": 120 } },
   "t11": { "human": { "profile": "rank_20k", "temp": 1.1 } },
   "s10k16": { "human": { "profile": "rank_10k", "style": "search", "visits": 16 } },
-  "s3d64": { "human": { "profile": "rank_3d", "style": "search", "visits": 64 } }
+  "s3d64": { "human": { "profile": "rank_3d", "style": "search", "visits": 64 } },
+  "s4d100": { "human": { "profile": "rank_4d", "style": "search", "visits": 100 } }
 }
