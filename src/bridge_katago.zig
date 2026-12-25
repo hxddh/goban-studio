@@ -32,7 +32,7 @@ pub fn katagoStatus(context: *anyopaque, invocation: native_sdk.bridge.Invocatio
     return output[0..n];
 }
 
-/// What Settings → Engines shows: the build in use ("metal", "avx2",
+/// What Settings → Engine shows: the build in use ("metal", "avx2",
 /// "eigen"), why the faster one was given up this session (a reason code,
 /// or null), and the network each slot runs (the optional ones only when
 /// installed).
@@ -84,6 +84,8 @@ const AnalyzePayload = struct {
     profile: []const u8 = "",
     /// Human engine only: "raw" or "search".
     humanStyle: []const u8 = "raw",
+    /// Human engine, "raw" only: the temperature of its choice (0: the style's own).
+    humanTemp: f64 = 0,
 };
 
 /// The shortest search time passed on to KataGo, in seconds: below it a
@@ -126,6 +128,7 @@ fn parseAnalyzeRequest(self: *App, payload: []const u8, req: *engine_request.Req
     job.slot = req.slot;
     req.profile_len = 0;
     req.style = .raw;
+    req.temp = 0;
     if (req.slot == .human) {
         if (!engine_mod.validProfile(p.profile)) return error.InvalidRequest;
         @memcpy(req.profile[0..p.profile.len], p.profile);
@@ -133,6 +136,12 @@ fn parseAnalyzeRequest(self: *App, payload: []const u8, req: *engine_request.Req
         if (std.mem.eql(u8, p.humanStyle, "search")) {
             req.style = .search;
         } else if (!std.mem.eql(u8, p.humanStyle, "raw")) return error.InvalidRequest;
+        if (p.humanTemp != 0) {
+            // Written so that NaN fails too.
+            if (!(p.humanTemp >= engine_mod.min_human_temp and p.humanTemp <= engine_mod.max_human_temp)) return error.InvalidRequest;
+            // Two decimals reach KataGo.
+            req.temp = @round(p.humanTemp * 100) / 100;
+        }
     }
 }
 

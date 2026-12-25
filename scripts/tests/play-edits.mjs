@@ -18,7 +18,7 @@ const A = await bundle([
   'export { setLang, t } from "./src/web/js/i18n.js";',
   'export { Game, BLACK, WHITE } from "./src/web/js/rules.js";',
   'export { loadSGF } from "./src/web/js/sgf.js";',
-  'export { newClock } from "./src/web/js/app/clock.js";',
+  'export { newClock } from "./src/web/js/model/clock.js";',
 ]);
 const { store, C, Lib, P, PM, state, runToastAction, setLang, t, Game, BLACK, WHITE, loadSGF, newClock } = A;
 await store.open();

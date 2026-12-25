@@ -283,8 +283,17 @@ force; the table gives the light standard palette.
   done. Past ten, "20 / 53".
 * **Word tabs** — a choice of lists on one page, in words; the one shown is
   in ink, the others in `--text-3`.
-* **Sheets** — centred, `--r-3`, `--shadow-sheet` and the `--scrim`; one primary
-  action in the footer, right-aligned, Cancel to its left.
+* **Choices** — one of a few in words: the chosen one in ink with a thin
+  line under it, the others in `--text-3`. No boxes, no fills. The same
+  look for a setting, a size, a colour, a clock and a language.
+* **Steppers** — a number between a minus and a plus, without a border.
+* **Sheets** — New game, Settings and the level question open in the column
+  beside the board (from 861 px), with no scrim and no shadow: the page's own
+  place, titled like a page, the board staying where it is. New game's board
+  is the one the game begins on: its size and handicap stones change with
+  the choices. Short questions (a confirmation, a rename), and every sheet in a
+  narrow window, are centred: `--r-3`, `--shadow-sheet` and the `--scrim`.
+  One primary action in the footer.
 * **Menus** — surface, `--shadow-pop`, `--r-2`, a `--s-1` inset; items 30 px.
   A menu of choices (an order) opens from a quiet button that names the
   choice in force, and checks it in the list.
@@ -570,13 +579,12 @@ force; the table gives the light standard palette.
   the primary button of a finished problem or drill too (also with the
   board focused). A lesson step with its own goal says it in the goal
   line.
-* **Settings.** A wide sheet with two panes: a source list on the left
-  (arrow keys move through it) and one pane on the right. No pane is
-  taller than the sheet — at 1200 × 800, in four languages, with larger
-  text (`scripts/ui-tests/shell-settings.mjs`); a pane that would grow past
-  it is split. Choices are segmented controls, switches and buttons, never
-  a native select. The four panes (legacy pane ids `"you"`, `"engines"`,
-  `"engine"` and `"data"` map to their consolidated pane):
+* **Settings.** In the column, its panes in words on one line (arrow keys
+  move through them), one shown. No pane is taller than the column — at
+  1200 × 800, in four languages, with larger text (`scripts/ui-tests/shell-settings.mjs`); a
+  pane that would grow past it is split. Choices are words, switches and buttons, never a
+  native select. The panes (older pane ids `"you"`, `"engines"`
+  map to the one that holds their settings):
   *General* — language; theme, larger text and sound (Off / Quiet / Normal
   / Loud; a change plays one stone at the new level); one row for your
   level (the estimate with its ±, and *Change…*, which asks the level
@@ -586,13 +594,15 @@ force; the table gives the light standard palette.
   phrased alike).
   *Playing* — teaching mode, the balance while playing, live analysis in
   review, matching the opponent to your level; the rules for new games,
-  with what they mean in one line; the optional downloads (*Human-style
-  play* and *Deep review*) with their progress.
-  *Data & About* — backup and restore (*Undo the last restore* for 30 days
+  with what they mean in one line.
+  *Engine* — the two larger networks (*Human-style play* and *Deep
+  review*): there, or their download with its progress; the KataGo build
+  that runs, why it fell back if it did, and *Measure speed*.
+  *Data* — backup and restore (*Undo the last restore* for 30 days
   or until a backup is exported), *Show data folder* (packaged app only)
-  and erase all data; updates; version, the offline line, feedback,
-  shortcuts, and a collapsed diagnostics section holding the KataGo build,
-  *Measure speed* and open-source licences.
+  and erase all data.
+  *About* — updates; version, the offline line, feedback,
+  shortcuts, and the open-source licences, folded.
 * **Problems.** A problem window is widened towards the open side to a square
   of at least eight lines, so stones keep a natural size and the corner
   keeps its surroundings.

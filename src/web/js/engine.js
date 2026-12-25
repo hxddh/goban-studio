@@ -258,7 +258,7 @@ import { humanMoveFromAnalysis, moveFromAnalysis, toMove } from "./engine-pick.j
 export function humanRequest(human, playStyle = "modern") {
   const style = human.style === "search" ? "search" : "raw";
   const profile = playStyle === "classical" && /^rank_/.test(human.profile || "") ? "preaz_" + human.profile.slice(5) : human.profile;
-  return { engine: "human", profile, humanStyle: style, visits: human.visits ?? HUMAN_VISITS };
+  return { engine: "human", profile, humanStyle: style, ...(human.temp ? { humanTemp: human.temp } : {}), visits: human.visits ?? HUMAN_VISITS };
 }
 
 /**
@@ -295,7 +295,7 @@ export async function decide(game, opponent, { signal, lane = "move", node = gam
     it = impl(levelFor(rank, { strong: inst.strong }).impl);
   }
   if (it.kind === "strong") {
-    const { analysis, cancelled, superseded } = await searchQ(game, { visits: it.level.strong.visits, engine: "strong", node, signal, lane });
+    const { analysis, cancelled, superseded } = await searchQ(game, { visits: it.level.strong.visits, ...(it.level.strong.maxTime ? { maxTime: it.level.strong.maxTime } : {}), engine: "strong", node, signal, lane });
     if (cancelled) return { move: null, analysis: null, mode: "strong", impl: it.id, cancelled, superseded };
     if (analysis) strongAnswered();
     else strongFailed();
@@ -384,14 +384,15 @@ export async function hint(game, { signal, lane = "move", node = game.current } 
  * Review data for one position: Black-POV win rate and score lead, and the
  * best move with its line. `visits` trades accuracy for speed. Null when
  * there is none; `status.stopped` then says the search was cancelled
- * (no estimate stands in for it).
+ * (no estimate stands in for it). `quick` asks the shipped network
+ * whichever is installed.
  * @param {any} game
  * @param {any} node
  * @param {number} [visits]
- * @param {SearchOptions} [opts]
+ * @param {SearchOptions & { quick?: boolean }} [opts]
  */
-export async function analyzeNode(game, node, visits = 48, { signal, lane = "background", status = null } = {}) {
-  const { analysis: a, cancelled } = await analysisR(game, { node, visits, signal, lane });
+export async function analyzeNode(game, node, visits = 48, { signal, lane = "background", status = null, quick = false } = {}) {
+  const { analysis: a, cancelled } = await (quick ? searchQ : analysisR)(game, { node, visits, signal, lane });
   if (cancelled && status) status.stopped = true;
   if (a && a.moves.length) {
     const top = a.moves[0];
@@ -407,6 +408,12 @@ export async function analyzeNode(game, node, visits = 48, { signal, lane = "bac
   }
   return null;
 }
+
+/**
+ * Whether a review starts with a quick look of the shipped network before
+ * the stronger one goes over the game (play/analysis.js QUICK_VISITS).
+ */
+export const looksTwice = () => analysisEngine() === "strong";
 
 /** Offline stand-in for analyzeNode: a heuristic score estimate. */
 export function estimateNode(game, node) {

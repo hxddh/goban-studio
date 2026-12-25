@@ -4,25 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "macOS runner image: macos-15 (Apple Silicon) or macos-15-intel (Intel, for arch x64)"
+        description: "macOS runner image: an Apple Silicon one, such as macos-15"
         required: false
         default: "macos-15"
-      arch:
-        description: "CPU of the build: arm64 (Apple Silicon) or x64 (Intel; needs an Intel runner)"
-        required: false
-        default: "arm64"
   workflow_call:
     inputs:
       runner:
         type: string
         required: false
         default: "macos-15"
-      # v5: arm64 (default) or x64. The Intel package is built and tested
-      # on an Intel runner (macos-15-intel), not cross-compiled.
-      arch:
-        type: string
-        required: false
-        default: "arm64"
     # Optional: with all five, the app is Developer ID signed and notarized;
     # without them it is ad-hoc signed (docs/signing.md). release.yml passes
     # them with `secrets: inherit`.
@@ -47,8 +37,8 @@ permissions:
 
 env:
   NPM_CONFIG_ENGINE_STRICT: "true"
-  # KataGo v1.18.1, checked out by commit (a tag can be moved).
-  KATAGO_COMMIT: 92ee95c0a4b25fec214da00951ab69e97e207729
+  # KataGo v1.19.0, checked out by commit (a tag can be moved).
+  KATAGO_COMMIT: c246917335c8537714dcbf5b07a833d1a4552c4f
   # v15, Apple Silicon only: the Metal build of KataGo needs Protocol
   # Buffers and Abseil. They are built from these commits as static
   # libraries for macOS 13 (KataGo's Metal deployment target) and linked
@@ -73,10 +63,9 @@ jobs:
     outputs:
       signing: ${{ steps.status.outputs.signing }}
     env:
-      # GobanStudio-macOS-$ARCH.{zip,dmg}; artifact and status-file names
-      # keep their v4 form for arm64 and gain "-x64" for Intel.
-      ARCH: ${{ inputs.arch || 'arm64' }}
-      SUFFIX: ${{ inputs.arch == 'x64' && '-x64' || '' }}
+      # GobanStudio-macOS-$ARCH.{zip,dmg}. Apple Silicon only: Intel Macs
+      # got their last package with v23.
+      ARCH: arm64
       # The signing secrets are not set here: each reaches only the steps
       # that read it (signing mode, import, notarization).
     steps:
@@ -84,12 +73,9 @@ jobs:
         run: |
           set -euo pipefail
           cpu="$(uname -m)"
-          case "$ARCH:$cpu" in
-            arm64:arm64 | x64:x86_64) echo "building $ARCH on $cpu" ;;
-            *) echo "arch $ARCH needs a matching runner (got $cpu): macos-15 for arm64, macos-15-intel for x64"; exit 1 ;;
-          esac
+          [ "$cpu" = "$ARCH" ] || { echo "$ARCH needs an Apple Silicon runner (got $cpu)"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
@@ -104,10 +90,8 @@ jobs:
       - name: unit tests
         run: npm test
       - name: build KataGo Eigen sidecar
-        # Built from source on the runner's own CPU (arm64, or x86_64 on the
-        # Intel runner); USE_AVX2=OFF keeps the Intel build to SSE so it runs
-        # on every Intel Mac that runs macOS 13+. The deployment target is
-        # set explicitly: left alone it is the runner's own macOS.
+        # Built from source on the runner's own CPU. The deployment target
+        # is set explicitly: left alone it is the runner's own macOS.
         run: |
           set -euo pipefail
           # Fetch exactly the pinned commit and check that is what we got.
@@ -115,7 +99,7 @@ jobs:
           git -C "$RUNNER_TEMP/KataGo" fetch -q --depth 1 https://github.com/lightvector/KataGo.git "$KATAGO_COMMIT"
           git -C "$RUNNER_TEMP/KataGo" checkout -q --detach FETCH_HEAD
           test "$(git -C "$RUNNER_TEMP/KataGo" rev-parse HEAD)" = "$KATAGO_COMMIT"
-          # KataGo 1.18.1 calls quick_exit, which the macOS 14 SDK's libc++
+          # KataGo 1.19.0 calls quick_exit, which the macOS 14 SDK's libc++
           # does not declare. _Exit preserves immediate-exit fatal-error
           # semantics without requiring a newer deployment target.
           perl -0pi -e 's/quick_exit\(EXIT_FAILURE\)/_Exit(EXIT_FAILURE)/g' \
@@ -131,11 +115,10 @@ jobs:
           cp "$RUNNER_TEMP/KataGo/cpp/build/katago" engine/macos/katago
           chmod +x engine/macos/katago
           file engine/macos/katago
-          lipo -archs engine/macos/katago | grep -qw "$([ "$ARCH" = x64 ] && echo x86_64 || echo arm64)"
+          lipo -archs engine/macos/katago | grep -qw "$ARCH"
           vtool -show-build engine/macos/katago | grep -E "minos $MACOS_MIN( |$)"
           codesign --force --sign - engine/macos/katago
       - name: build Protocol Buffers and Abseil for the Metal sidecar (static, macOS 13)
-        if: ${{ env.ARCH == 'arm64' }}
         run: |
           set -euo pipefail
           deps="$RUNNER_TEMP/metal-deps"
@@ -175,7 +158,6 @@ jobs:
         # build directory. Shipped as engine/macos/katago-metal, preferred
         # by the app on macOS 13+ (src/engine_build.zig), with the Eigen
         # build as the fallback.
-        if: ${{ env.ARCH == 'arm64' }}
         run: |
           set -euo pipefail
           # pkg-config sees only the libraries built above, never Homebrew's.
@@ -230,7 +212,6 @@ jobs:
         # not run MPSGraph or Core ML. A failure here is reported, not
         # fatal: the app falls back to the Eigen build when the Metal one
         # does not start. `katago-metal version` above must pass.
-        if: ${{ env.ARCH == 'arm64' }}
         continue-on-error: true
         run: |
           set -euo pipefail
@@ -324,10 +305,8 @@ jobs:
           # + packaging/entitlements.plist with them. KataGo is signed first.
           bash scripts/macos-sign.sh sign dist/GobanStudio.app
           test -x "dist/GobanStudio.app/Contents/Resources/frontend/dist/engine/macos/katago"
-          if [ "$ARCH" = arm64 ]; then
-            test -x "dist/GobanStudio.app/Contents/Resources/frontend/dist/engine/macos/katago-metal"
-            test -f "dist/GobanStudio.app/Contents/Resources/frontend/dist/engine/macos/licenses/protobuf-LICENSE.txt"
-          fi
+          test -x "dist/GobanStudio.app/Contents/Resources/frontend/dist/engine/macos/katago-metal"
+          test -f "dist/GobanStudio.app/Contents/Resources/frontend/dist/engine/macos/licenses/protobuf-LICENSE.txt"
           vtool -show-build "dist/GobanStudio.app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' dist/GobanStudio.app/Contents/Info.plist)" | grep -E "minos $MACOS_MIN( |$)"
           test -f "dist/GobanStudio.app/Contents/Resources/frontend/dist/engine/model/model.txt.gz"
           test -f "dist/GobanStudio.app/Contents/Resources/frontend/dist/licenses/Goban-Studio-MIT.txt"
@@ -355,7 +334,7 @@ jobs:
         run: |
           exe="$(find dist/GobanStudio.app/Contents/MacOS -type f -perm -u+x | head -n1)"
           test -n "$exe"
-          lipo -archs "$exe" | grep -qw "$([ "$ARCH" = x64 ] && echo x86_64 || echo arm64)"
+          lipo -archs "$exe" | grep -qw "$ARCH"
           node scripts/selftest-app.mjs "$exe"
       - name: updater end-to-end tests (swap, rollback, no exit, read-only fallback)
         timeout-minutes: 10
@@ -399,9 +378,24 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: native-screenshots-macos${{ inputs.arch == 'x64' && '-x64' || '' }}
+          name: native-screenshots-macos
           path: dist/screenshots
           if-no-files-found: ignore
+      - name: the app of the disk image, with the two larger networks
+        # The .dmg carries them (scripts/install-networks.mjs); the .zip,
+        # which every in-app update downloads, does not. Signed again, for
+        # the files are inside the seal, and started once: at its first
+        # launch the app must move both into its data (src/models.zig
+        # importBundled), without the network.
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          rm -rf dist/GobanStudio-dmg.app
+          ditto dist/GobanStudio.app dist/GobanStudio-dmg.app
+          node scripts/install-networks.mjs dist/GobanStudio-dmg.app "$RUNNER_TEMP/networks"
+          bash scripts/macos-sign.sh sign dist/GobanStudio-dmg.app
+          codesign --verify --deep --strict dist/GobanStudio-dmg.app
+          GOBAN_SELFTEST_MODELS=0 node scripts/selftest-app.mjs "$(find dist/GobanStudio-dmg.app/Contents/MacOS -type f -perm -u+x | head -n1)"
       - name: notarize and staple the app
         if: ${{ steps.mode.outputs.mode == 'developer-id' }}
         timeout-minutes: 40
@@ -410,14 +404,16 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
-          ditto -c -k --sequesterRsrc --keepParent dist/GobanStudio.app "$RUNNER_TEMP/GobanStudio-notarize.zip"
-          bash scripts/macos-sign.sh notarize "$RUNNER_TEMP/GobanStudio-notarize.zip"
-          xcrun stapler staple dist/GobanStudio.app
-          bash scripts/macos-sign.sh verify-app dist/GobanStudio.app
+          for app in GobanStudio GobanStudio-dmg; do
+            ditto -c -k --sequesterRsrc --keepParent "dist/$app.app" "$RUNNER_TEMP/$app-notarize.zip"
+            bash scripts/macos-sign.sh notarize "$RUNNER_TEMP/$app-notarize.zip"
+            xcrun stapler staple "dist/$app.app"
+            bash scripts/macos-sign.sh verify-app "dist/$app.app"
+          done
       - name: zip and dmg
         run: |
           set -euo pipefail
-          status="dist/signing-macos${SUFFIX}.json"
+          status="dist/signing-macos.json"
           if [ "${{ steps.mode.outputs.mode }}" = "developer-id" ]; then
             node scripts/signing-notes.mjs status macos developer-id --notarized > "$status"
           else
@@ -428,14 +424,14 @@ jobs:
           # The .zip is also what the in-app updater installs: it must hold
           # GobanStudio.app at its root, under exactly that name (every
           # released app looks for it there; src/install_package.zig
-          # stagedRootNames). The .dmg shows the same app as
+          # stagedRootNames). The .dmg shows the app with the networks as
           # "Goban Studio.app"; the README names both.
           ditto -c -k --sequesterRsrc --keepParent dist/GobanStudio.app "dist/GobanStudio-macOS-${ARCH}.zip"
           zip -g -j "dist/GobanStudio-macOS-${ARCH}.zip" dist/README-macOS.txt
           unzip -Z1 "dist/GobanStudio-macOS-${ARCH}.zip" | grep -x 'GobanStudio.app/Contents/MacOS/goban-studio' > /dev/null
           mkdir -p dist/dmg
           rm -rf dist/dmg/*
-          ditto dist/GobanStudio.app "dist/dmg/Goban Studio.app"
+          ditto dist/GobanStudio-dmg.app "dist/dmg/Goban Studio.app"
           cp dist/README-macOS.txt dist/dmg/README-macOS.txt
           # Drag the app onto this to install it (README-macOS.txt, step 1).
           ln -s /Applications dist/dmg/Applications
@@ -456,7 +452,7 @@ jobs:
       - name: signing status
         id: status
         run: |
-          cat "dist/signing-macos${SUFFIX}.json"
+          cat "dist/signing-macos.json"
           if [ "${{ steps.mode.outputs.mode }}" = "developer-id" ]; then
             echo "signing=developer-id+notarized" >> "$GITHUB_OUTPUT"
             echo "### macOS ($ARCH): Developer ID signed, notarized and stapled" >> "$GITHUB_STEP_SUMMARY"
@@ -469,11 +465,11 @@ jobs:
         run: bash scripts/macos-sign.sh cleanup
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: GobanStudio-macOS-${{ inputs.arch || 'arm64' }}
+          name: GobanStudio-macOS-arm64
           path: |
-            dist/GobanStudio-macOS-${{ inputs.arch || 'arm64' }}.zip
-            dist/GobanStudio-macOS-${{ inputs.arch || 'arm64' }}.dmg
+            dist/GobanStudio-macOS-arm64.zip
+            dist/GobanStudio-macOS-arm64.dmg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: signing-status-macos${{ inputs.arch == 'x64' && '-x64' || '' }}
-          path: dist/signing-macos${{ inputs.arch == 'x64' && '-x64' || '' }}.json
+          name: signing-status-macos
+          path: dist/signing-macos.json

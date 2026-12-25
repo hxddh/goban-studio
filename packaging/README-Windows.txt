@@ -1,7 +1,10 @@
 Goban Studio for Windows
 =======================
 
-There are two downloads with the same app inside:
+There are two downloads with the same app inside. The installer is
+larger because it carries two more KataGo networks (the human-style
+opponent and the deeper review), which the portable copy offers to
+download:
 
   GobanStudio-Windows-x64.msi  the installer (recommended). It installs
       for your Windows user only, without an administrator prompt, into
@@ -23,7 +26,7 @@ The SHA256SUMS file in the GitHub release lets you verify the download.
 
 The app works offline and needs no account. It makes no network request
 unless you choose Check for updates, or turn on the weekly update check in
-Settings (off by default), or download an optional KataGo network; the
+Settings (off by default), or download a KataGo network the package came without; the
 first two ask GitHub for the latest version and send nothing about you or
 your games. The networks come from KataGo's GitHub releases (the human
 model) and from katagotraining.org, KataGo's own network site (the
@@ -41,7 +44,7 @@ Your games, progress and settings are files in
   %LOCALAPPDATA%\dev.hxddh.gobanstudio\Data\data
 
 (usually C:\Users\<you>\AppData\Local\dev.hxddh.gobanstudio\Data\data).
-The optional KataGo networks you download are beside them, in
+The two larger KataGo networks (about 200 MB) are beside them, in
 ...\dev.hxddh.gobanstudio\Data\models. Paste the first line into the
 Explorer address bar to open the folder.
 
@@ -77,7 +80,7 @@ Installed with the installer: uninstall Goban Studio in Settings > Apps.
 This removes the app folder, the Start menu entry and the .sgf
 registration. The portable copy: delete the app folder.
 
-Your data and any downloaded networks stay where they are (see "Your
+Your data and the larger networks stay where they are (see "Your
 data"); to remove them as well, delete
 
   %LOCALAPPDATA%\dev.hxddh.gobanstudio
@@ -110,6 +113,6 @@ Licences
 --------
 See resources\frontend\dist\licenses\. Goban Studio is MIT licensed;
 KataGo, Moka and @sabaki/go-board are also MIT; the built-in KataGo network
-is CC0, and the optional networks downloaded in Settings are under the
+is CC0, and the two larger networks are under the
 KataGo Neural Network License (KataGo-networks.txt); Inter is under the SIL
 Open Font License 1.1.

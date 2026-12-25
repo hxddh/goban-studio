@@ -19,7 +19,7 @@ import { complexity, settled } from "./insight.js";
 
 /** The computer never answers faster than this (ms), nor slower than THINK_MAX. */
 export const THINK_MIN = 350;
-export const THINK_MAX = 3500;
+export const THINK_MAX = 3000;
 
 /**
  * How long the computer seems to think (ms). Tuned for the 19×19 game that

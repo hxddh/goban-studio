@@ -10,7 +10,7 @@ components; their licence texts sit beside this file.
     SC, JP and KR) — SIL Open Font License 1.1 — Goban-Serif-OFL.txt
   Preact 10.29.8 — MIT — Preact-MIT.txt
   Moka v2.1 9×9 network and player — MIT — Moka-MIT.txt
-  KataGo 1.18.1 (the engine) — MIT — KataGo-MIT.txt
+  KataGo 1.19.0 (the engine) — MIT — KataGo-MIT.txt
   The built-in b6c96 network (KataGo's g170 run) — CC0 — KataGo-networks.txt
 
 On Apple Silicon Macs the Metal build of KataGo (engine/macos/katago-metal)

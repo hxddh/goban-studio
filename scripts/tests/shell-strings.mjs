@@ -175,7 +175,7 @@ await test("every key the views name outright is in the string table", () => {
     const src = fs.readFileSync(path.join(dir, f), "utf8");
     for (const m of src.matchAll(/\bt\("([a-zA-Z0-9_.-]+)"/g)) used.add(m[1]);
   }
-  for (const k of ["time.none", "time.move30", "time.byoyomi"]) used.add(k);
+  for (const k of ["time.none", "time.kind.move", "time.kind.byo", "time.kind.fis"]) used.add(k);
   const missing = [...used].filter((k) => !k.endsWith(".") && !MESSAGES[k]);
   assert.deepEqual(missing, []);
   for (const [key, v] of Object.entries(MESSAGES)) for (const l of ["zh", "en", "ko", "ja"]) assert.ok(v[l]?.trim(), `${key} ${l}`);

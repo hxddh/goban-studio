@@ -18,6 +18,7 @@
  * the board follows light / dark (also when "System" switches while the
  * app is open) and the high-contrast style without a reload.
  */
+import { outlineArea } from "./board-area.js";
 import { BLACK, WHITE, LETTERS, starPoints } from "./rules.js";
 import { drawWood, loadWood, shadowSprite, stoneSet, stoneVariant } from "./board-material.js";
 import { currentPalette, onBoardTheme } from "./theme.js";
@@ -567,8 +568,10 @@ export class BoardView {
       ctx.globalAlpha = 1;
     }
 
+    const areas = (m.marks || []).filter((k) => k.type === "area" && inWin(k.x, k.y));
+    if (areas.length) outlineArea(ctx, g, areas, theme.tones.bad);
     for (const mark of m.marks || []) {
-      if (!inWin(mark.x, mark.y)) continue;
+      if (mark.type === "area" || !inWin(mark.x, mark.y)) continue;
       this.mark(ctx, mark, theme);
     }
 
@@ -752,12 +755,6 @@ export class BoardView {
         ctx.textBaseline = "middle";
         ctx.fillText(mark.label, cx, cy + 0.5);
       }
-      return;
-    }
-    if (mark.type === "area") {
-      ctx.fillStyle = mark.tone === "good" ? "rgba(63,138,90,0.28)" : "rgba(192,69,47,0.26)";
-      const h = g.cell * 0.5;
-      ctx.fillRect(cx - h, cy - h, h * 2, h * 2);
       return;
     }
     if (mark.type === "circle") {

@@ -127,14 +127,14 @@ export default async function ({ test, assert, root }) {
 
   await test("play feel: the computer's think time stays between 0.35 s and 3.5 s at every level, board and phase", () => {
     assert.equal(F.THINK_MIN, 350);
-    assert.equal(F.THINK_MAX, 3500);
+    assert.equal(F.THINK_MAX, 3000);
     for (const s of LEVELS) {
       for (const size of [9, 13, 19]) {
         for (const n of [0, 10, 40, 120, 250, size * size]) {
           for (const a of [null, obvious, middling, complex]) {
             for (const r of [0, 0.5, 0.999]) {
               const ms = F.thinkTime(s, a, n, size, fixed(r));
-              assert.ok(ms >= 350 && ms <= 3500, `${s} ${size} move ${n}: ${ms} ms`);
+              assert.ok(ms >= 350 && ms <= 3000, `${s} ${size} move ${n}: ${ms} ms`);
             }
           }
         }
@@ -165,7 +165,7 @@ export default async function ({ test, assert, root }) {
     for (const s of LEVELS) {
       const lo = F.thinkTime(s, middling, 100, 19, fixed(0));
       const hi = F.thinkTime(s, middling, 100, 19, fixed(0.999));
-      if (lo > 350 && hi < 3500) {
+      if (lo > 350 && hi < 3000) {
         assert.ok(hi / lo > 1.25 && hi / lo < 1.4, `${s}: ${lo}–${hi} ms`);
       }
     }
@@ -197,7 +197,9 @@ export default async function ({ test, assert, root }) {
 
   await test("play feel: the computer resigns a clearly lost, settled game after three searches in a row", () => {
     const resigning = LEVELS.filter((r) => r <= F.RESIGN_FROM_RANK);
-    assert.deepEqual(resigning, [15, 12, 10, 7, 5, 3, 2, 1, 0, -3, -4, -6, -7]);
+    // Every rank from 15 kyu to the strongest, and no weaker one.
+    assert.deepEqual([resigning[0], resigning.at(-1)], [15, -7]);
+    assert.ok(LEVELS.some((r) => r > F.RESIGN_FROM_RANK));
     for (const id of resigning) {
       for (const size of [9, 13, 19]) {
         const r = steps(id, lostForWhite(30, settledOwn(size, 1)), 3, { size, n: Math.ceil((size * size) / 2) });

@@ -1,6 +1,6 @@
 # Opponent strength: how the ladder is calibrated
 
-The computer opponent has eight levels. Their IDs (`30k` … `2d`) are stable
+The computer opponent was first calibrated as eight levels. Their IDs (`30k` … `2d`) are stable
 identifiers that saved settings, games and ratings refer to; what the player
 sees is the level's **label** (`rank` in `STRENGTHS`, `src/web/js/engine.js`),
 always shown with "≈". Since v4 the labels are the result of a measurement,
@@ -42,6 +42,11 @@ it won all 48 games against the standard and human-style 2 dan and the
 400-visit bridge, as the old network did, so its ≈7 dan label stands as a
 lower bound ("v16: the new network on 13×13" below). The analysis budget
 is still b15c192's.
+
+v24 takes the random beginner's moves out of the human-style opponents and
+plays every rank up to 7 dan, when the human model is installed, with moves
+it proposes itself; the strongest opponent thinks by time ("v24: opponents
+without random moves" below).
 
 | ID | Label shown | visits | temp | maxLoss | slip | blunder | θ (nats, 95% CI) | EGF GoR (95% CI) | Measured rank (95% CI) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -1405,6 +1410,159 @@ the plain search.
 `STRONG_VISIT_SCALE` (0.5). Whether review and hints with the new network
 are fast enough on an Eigen-only laptop is for the real-machine checks
 (`docs/review-v15-zh.md`, V1 and V5), with Measure speed.
+
+## v24: opponents without random moves
+
+**Short version.** Below 15 kyu, and at 7 kyu, the human-style opponents
+reached their rank by playing a share of random beginner's moves. Those
+moves look like nobody's. v24 replaces them, and the standard settings that
+stood between them, with settings that only ever play a move the human model
+itself proposes. With the human-style network installed, every rank up to
+7 dan is now human-style. 580 new games place the new settings; the ones
+kept from before keep their measurements.
+
+**What was wrong.** The human model gives every move a probability for a
+player of a given rank. On 78 positions from six simulated amateur games we
+asked how often an opponent's move is one that players of its own rank almost
+never play (probability below 0.1%), sampling each opponent eight times a
+position:
+
+| Rank | The human model itself | Standard | Human-style before | Human-style now |
+| --- | ---: | ---: | ---: | ---: |
+| 30k | 2% | 68% (`L:25k`) | 51% (`HL:25k`) | 18% (`CH:t175`) |
+| 24k | 2% | 56% (`L:20k`) | 27% (`HL:20k`) | 6% (`CH:t125`) |
+| 20k | 2% | — | — | 5% (`CH:t113`) |
+| 18k | 2% | 46% (`L:15k`) | 11% (`HL:15k`) | 3% (`CH:t11`) |
+| 12k | 2% | 26% (`L:10k`) | 2% (`HL:10k`) | unchanged |
+
+Each figure is the mean of two runs (one for `CH:t113` and `CH:t11`), which
+differed by up to 6 points. "Standard" is what the app played without the human-style network, which until
+now was a separate download; the installers bring it. (30, 24 and 20 kyu are
+judged by the model's 20-kyu profile, its weakest.)
+
+The human model's own choice is not at 0% because rare moves add up. The
+30-kyu setting stays high: the model's weakest profile is 20 kyu, and only a
+looser choice is weaker than that. Its moves are measured against the 20-kyu
+profile, so some of that share is simply what a weaker player does.
+
+**How the new settings play.** `rank_20k` at a *temperature* T: each move's
+probability is raised to the power 1/T before the choice is made. T above 1
+picks the less common moves more often, and so plays weaker. It is still the
+model's own list. 10 and 7 kyu are the raw `rank_10k` and `rank_7k` profiles;
+2, 4 and 5 dan use a short search that rejects moves which lose points, as
+`HL:1k` already did.
+
+**Method.** `scripts/calibrate-strength.mjs play` with KataGo 1.19.0 (the
+Eigen build, one thread per process), komi 6.5, colours alternating, the
+networks the app ships. Results are fitted with every earlier setting held at
+its published strength (`--fixed impls`). The games are in
+`docs/calibration/results/v24-19.jsonl`, `v24-9.jsonl` and `v24-13.jsonl`,
+the settings in `docs/calibration/v24-candidates.json`. Results by pair:
+
+| Setting | Against | 19×19 | 13×13 | 9×9 |
+| --- | --- | ---: | ---: | ---: |
+| `CH:r10k` | `L:10k` | 13–0 | 7–1 | 9–3 |
+| `CH:r10k` | `L:5k` | 0–10 |  |  |
+| `CH:r20k` | `CH:t11` |  |  | 5–11 |
+| `CH:r20k` | `CH:t113` |  |  | 7–9 |
+| `CH:r7k` | `L:10k` | 9–1 |  |  |
+| `CH:r7k` | `L:5k` | 5–5 | 4–4 | 7–5 |
+| `CH:r8k` | `L:5k` | 0–3 |  |  |
+| `CH:s10k16` | `L:1k` | 2–8 |  |  |
+| `CH:s10k16` | `L:5k` | 10–0 |  |  |
+| `CH:s1d64` | `CH:s2k64` | 8–2 |  |  |
+| `CH:s1d64` | `L:1k` |  | 7–1 | 9–3 |
+| `CH:s1d64` | `L:2d` | 1–9 |  |  |
+| `CH:s2d100` | `CH:s2k64` | 2–1 |  |  |
+| `CH:s3d120` | `HL:2d` | 2–1 |  |  |
+| `CH:s3d64` | `CH:s4d100` | 3–7 |  |  |
+| `CH:s3d64` | `HL:2d` | 2–8 |  |  |
+| `CH:s3d64` | `L:2d` | 3–7 | 3–5 | 6–6 |
+| `CH:s4d100` | `HL:2d` | 3–7 |  |  |
+| `CH:t113` | `L:10k` |  | 1–9 | 3–13 |
+| `CH:t113` | `L:15k` | 8–12 | 8–2 | 13–3 |
+| `CH:t113` | `L:20k` | 12–8 |  |  |
+| `CH:t11` | `L:10k` |  | 2–8 | 3–13 |
+| `CH:t11` | `L:15k` | 12–8 | 12–6 | 12–0 |
+| `CH:t11` | `L:20k` | 19–1 |  | 12–0 |
+| `CH:t125` | `L:15k` |  | 7–3 |  |
+| `CH:t125` | `L:20k` | 3–7 | 7–1 | 11–1 |
+| `CH:t125` | `L:25k` | 9–1 |  | 10–2 |
+| `CH:t15` | `L:20k` | 0–4 |  |  |
+| `CH:t175` | `L:25k` | 3–7 | 5–3 | 7–5 |
+| `CH:t175` | `L:30k` | 5–5 | 4–4 | 9–3 |
+| `CH:t20` | `L:25k` | 2–2 |  |  |
+| `CH:t25` | `L:25k` | 0–3 |  |  |
+| `CH:t25` | `L:30k` | 1–2 |  |  |
+
+The settings not in the next table were tried and not used.
+
+**The new settings.**
+
+| Implementation | Settings | θ 19×19 | Rank (95% CI) | θ 13×13 | θ 9×9 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `CH:t175` | `rank_20k` T 1.75 | 0.49 | 32k (36k–30k) | 0.73 | 0.93 |
+| `CH:t125` | `rank_20k` T 1.25 | 3.90 | 24k (27k–22k) | 5.69 | 3.45 |
+| `CH:t113` | `rank_20k` T 1.13 | 5.76 | 20k (22k–19k) | 6.30 | 5.00 |
+| `CH:t11` | `rank_20k` T 1.1 | 7.36 | 17k (19k–15k) | 5.99 | 5.59 |
+| `CH:r10k` | `rank_10k` raw | 12.19 | 9k (10k–8k) | 10.20 | 7.21 |
+| `CH:r7k` | `rank_7k` raw | 13.57 | 7k (10k–5k) | 10.06 | 7.79 |
+| `CH:s1d64` | `rank_1d` search 64 | 21.06 | 2d (1d–3d) | 16.60 | 13.09 |
+| `CH:s3d64` | `rank_3d` search 64 | 23.60 | 4d (3d–6d) | 16.79 | 14.85 |
+| `CH:s4d100` | `rank_4d` search 100 | 25.16 | 6d (4d–7d) | 17.10\* | 14.54\* |
+
+\* Derived, as in v9.
+
+**The ladder.** A human-style setting is chosen when one measured within a
+rank and a half of the rank asked for (`HUMAN_REACH`), whatever stands
+closer. The label is the rank that setting measured.
+
+| Shown | With both networks | Without |
+| --- | --- | --- |
+| 30k | `CH:t175` ≈30k | `L:25k` ≈29k |
+| 24k | `CH:t125` ≈24k | `L:20k` ≈23k |
+| 20k | `CH:t113` ≈20k | — |
+| 18k | `CH:t11` ≈17k | `L:15k` ≈18k |
+| 15k | `CH:r20k` ≈15k | `C:b40` ≈15k |
+| 12k | `HL:10k` ≈12k | `L:10k` ≈12k |
+| 10k | `CH:r10k` ≈9k | `C:b18` ≈10k |
+| 7k | `CH:r7k` ≈7k | `L:5k` ≈7k |
+| 4k | `CH:s7k24` ≈3k | `C:b0` ≈5k |
+| 1k | `HL:1k` ≈1k | `L:1k` ≈2k |
+| 1d | `CH:s2k64` ≈1d | — |
+| 2d | `CH:s1d64` ≈2d | — |
+| 4d | `CH:s3d64` ≈4d | `L:2d` ≈4d |
+| 5d | — | `C:v400` ≈5d |
+| 6d | `CH:s4d100` ≈6d | — |
+| 7d | `HL:2d` ≈7d | — |
+| 8d | `LS:time` ≈8d | — |
+
+Without the human-style network the ladder is the standard one of v9, random
+moves included: the small network has no other way to play like a weak player.
+
+**The strongest opponent thinks by time.** `LS:time` searches with the
+stronger network for up to 2.4 seconds a move, at most 1600 visits. It has
+not played games: its label is that of `LS:2d`, the same network at 64
+visits. On the four-core Linux machine used here, with KataGo's plain CPU
+build (no AVX2) and the app's four threads, 20 positions of a game took 2.5
+seconds each (2.6 at most) and reached 58 to 77 visits, about 70, so the
+label holds on a computer like that one; the AVX2 and Metal builds should
+do more. On a slower computer it is weaker than its label.
+
+**Limitations of this round.**
+
+- 10 to 20 games a pair place a setting within about two or three ranks, not
+  one. The intervals do not include the older ladder's own error.
+- `CH:t11` was tried first for 18 kyu and measured about 17 kyu, seven ranks
+  from the one below. `CH:t113` was then added between them. After ten games
+  a pair the two looked five ranks apart for a difference of 0.03 in
+  temperature; ten more each brought them to three, which is still more than
+  so small a step should make. Read 20 and 17 kyu as "about".
+- On 9×9 and 13×13 the settings lie closer together, as before: some
+  neighbours measured level or swapped there, within the error. `CH:s4d100`
+  was not played on them; its strength is derived.
+- The 30-kyu setting measured about 32 kyu and is shown as 30 kyu, the
+  bottom of the app's scale.
 
 ## Limitations
 

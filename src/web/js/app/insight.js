@@ -54,6 +54,23 @@ export function ataris(signMap) {
 }
 
 /**
+ * The one chain the last move put in atari, for the player `color` to move:
+ * their own first (the largest), else one of the other colour. Null when the
+ * last move put none there; a chain that has stood in atari since before is
+ * no news.
+ */
+export function freshAtari(node, color) {
+  const before = node.parent?.board.signMap;
+  if (!before || !node.move) return null;
+  const known = new Set(ataris(before).flatMap((c) => c.stones.map((p) => p.x + "," + p.y)));
+  return (
+    ataris(node.board.signMap)
+      .filter((c) => !c.stones.some((p) => known.has(p.x + "," + p.y)))
+      .sort((a, b) => Number(b.color === color) - Number(a.color === color) || b.stones.length - a.stones.length)[0] || null
+  );
+}
+
+/**
  * Where a move's loss came from. Compares ownership (mover's point of view)
  * before and after; returns the connected area that lost the most, with a
  * kind: "group" if the mover's own stones there turned dead, else "area".

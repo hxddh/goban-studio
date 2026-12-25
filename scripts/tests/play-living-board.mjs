@@ -237,15 +237,15 @@ await test("draft AI reply: clicking an existing AI child node does not trigger 
   R.dropReview();
 });
 
-await test("settings panes: legacy pane aliases resolve cleanly to the four consolidated panes", async () => {
+await test("settings panes: legacy pane aliases resolve cleanly to the panes there are", async () => {
   const { resolvePane } = await loadApp();
   assert.equal(resolvePane("general"), "general");
   assert.equal(resolvePane("you"), "general");
   assert.equal(resolvePane("board"), "board");
   assert.equal(resolvePane("playing"), "playing");
-  assert.equal(resolvePane("engines"), "playing");
-  assert.equal(resolvePane("engine"), "playing");
-  assert.equal(resolvePane("data"), "about");
+  assert.equal(resolvePane("engines"), "engine");
+  assert.equal(resolvePane("engine"), "engine");
+  assert.equal(resolvePane("data"), "data");
   assert.equal(resolvePane("about"), "about");
   assert.equal(resolvePane("unknown"), "general");
 });

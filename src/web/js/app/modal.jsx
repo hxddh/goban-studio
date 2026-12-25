@@ -1,6 +1,9 @@
 /**
- * The frame of every sheet: a centred dialog over a scrim, with its title,
- * its body and its footer; it keeps the focus inside and gives it back.
+ * The frame of every sheet, with its title, its body and its footer; it
+ * keeps the focus inside and gives it back. A question is a small dialog
+ * over a scrim. What is set up or changed at leisure (a new game, the
+ * settings) is a `column`: it stands where the page's text stands, beside
+ * the board, which stays in view.
  */
 import { useEffect, useRef } from "preact/hooks";
 import { t } from "../i18n.js";
@@ -10,10 +13,11 @@ import { IconButton } from "./parts.jsx";
 /**
  * The frame of a sheet. `onClose` is what its close button and a click
  * outside do; `onEscape` (a sheet opened from another sheet) is what Esc
- * does instead of closing every sheet.
- * @param {{ title?: any, children?: any, footer?: any, wide?: boolean, onClose?: () => any, onEscape?: () => any, labelledBy?: string, class?: string }} props
+ * does instead of closing every sheet. `stage` is a board to show beside a
+ * column in place of the page's own.
+ * @param {{ column?: boolean, stage?: any, title?: any, children?: any, footer?: any, wide?: boolean, onClose?: () => any, onEscape?: () => any, labelledBy?: string, class?: string }} props
  */
-export function Modal({ title, children, footer, wide, onClose = C.closeSheet, onEscape, labelledBy, class: cls = "" }) {
+export function Modal({ column = false, stage = null, title, children, footer, wide, onClose = C.closeSheet, onEscape, labelledBy, class: cls = "" }) {
   const ref = useRef(null);
   useEffect(() => {
     const prev = /** @type {HTMLElement | null} */ (document.activeElement);
@@ -49,7 +53,8 @@ export function Modal({ title, children, footer, wide, onClose = C.closeSheet, o
     }
   };
   return (
-    <div class="scrim" onPointerDown={(e) => e.target === e.currentTarget && onClose?.()}>
+    <div class={`scrim ${column ? "column" : ""}`} onPointerDown={(e) => e.target === e.currentTarget && onClose?.()}>
+      {stage}
       <div class={`sheet ${wide ? "wide" : ""} ${cls}`} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={labelledBy || "sheet-title"} ref={ref} onKeyDown={onKey}>
         {title && (
           <header class="sheet-head">

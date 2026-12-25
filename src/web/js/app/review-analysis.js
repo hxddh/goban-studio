@@ -10,7 +10,7 @@ import { t } from "../i18n.js";
 import { state, update, updateSlice } from "./store.js";
 import { persistLive } from "./ctl-core.js";
 import { buildReview, keyMovesOf as keyMistakes, reviewFits } from "../play/review-model.js";
-import { analyzeLine, lookCloser, storeAnalysis, visitsFor } from "../play/analysis.js";
+import { QUICK_VISITS, analyzeLine, lookCloser, storeAnalysis, visitsFor } from "../play/analysis.js";
 import { focusMistake } from "./review-insight.js";
 import { recordIdOf, reviewIndex, startLive } from "./review-position.js";
 
@@ -23,7 +23,7 @@ export function keyMovesOf(review) {
 
 /** The pass is done: store the analysis with the game, and keep it with the game in play. */
 export function persist(review) {
-  if (review.analyzing || !review.points.every(Boolean)) return;
+  if (review.analyzing || review.quick || !review.points.every(Boolean)) return;
   if (review.source === "current" && state.game?.game === review.game) state.game.analysis = review.points;
   const id = recordIdOf(review);
   if (id && review.edits.dirty) saveEdits(review);
@@ -105,7 +105,69 @@ export function jumpToFirst(review) {
   }
 }
 
+/**
+ * The whole-game analysis of a review. With the stronger network installed
+ * it is made twice: a quick look first, shown as soon as it is there, then
+ * the stronger network's pass, which takes its place all at once (two
+ * networks side by side in one curve would show steps no move made).
+ */
 export async function analyzeReview(review, { existing = null } = {}) {
+  const signal = review.ctl.signal;
+  if (Engine.looksTwice() && !existing?.every(Boolean)) {
+    review.quick = true;
+    await wholeGame(review, { quick: true });
+    if (signal.aborted) return;
+    await finerPass(review, existing);
+  } else {
+    review.quick = false;
+    if (await wholeGame(review, { existing })) refineKeyMoves(review);
+  }
+}
+
+/** The stronger network over the whole game, behind the quick look on screen. */
+async function finerPass(review, existing) {
+  const signal = review.ctl.signal;
+  const n = review.points.length;
+  const finer = existing ? existing.slice() : new Array(n).fill(null);
+  review.finer = finer;
+  review.refining = true;
+  review.analyzed = finer.filter(Boolean).length;
+  update();
+  const job = Engine.sched.startJob({
+    kind: "review",
+    signal,
+    title: () => t("sched.job.review"),
+    run: (job) =>
+      analyzeLine(review.game, {
+        visits: visitsFor(review.game.size),
+        signal: job.signal,
+        existing,
+        onPoint: (i, p) => void (finer[i] = p),
+        onProgress: (k, total) => {
+          review.analyzed = k;
+          job.setProgress(k / total);
+          if (k % 4 === 0) updateSlice("analysis");
+        },
+      }),
+  });
+  const points = await job.promise;
+  if (signal.aborted) return;
+  review.finer = null;
+  review.refining = false;
+  if (points && points.every((p) => p.source === "katago")) {
+    review.points = points;
+    review.quick = false;
+    review.keyMoves = keyMovesOf(review);
+    refreshModel(review);
+    followLook(review);
+    persist(review);
+  }
+  update();
+  if (!review.quick) refineKeyMoves(review);
+}
+
+/** One pass over the game, its points shown as they come. Resolves true when it was finished. */
+async function wholeGame(review, { existing = null, quick = false } = {}) {
   const game = review.game;
   const signal = review.ctl.signal;
   review.analyzing = true;
@@ -122,7 +184,8 @@ export async function analyzeReview(review, { existing = null } = {}) {
     title: () => t("sched.job.review"),
     run: (job) =>
       analyzeLine(game, {
-        visits: visitsFor(game.size),
+        visits: quick ? QUICK_VISITS : visitsFor(game.size),
+        quick,
         signal: job.signal,
         existing,
         onPoint: (i, p) => {
@@ -145,14 +208,14 @@ export async function analyzeReview(review, { existing = null } = {}) {
       }),
   });
   const points = await job.promise;
-  if (signal.aborted) return;
+  if (signal.aborted) return false;
   review.analyzing = false;
   review.keyMoves = keyMovesOf(review);
   refreshModel(review);
   if (!points) {
     // Stopped: keep what is there.
     update();
-    return;
+    return false;
   }
   review.engine = points.find((p) => p.source === "estimate") ? "estimate" : points[0]?.source || review.engine;
   persist(review);
@@ -161,7 +224,7 @@ export async function analyzeReview(review, { existing = null } = {}) {
     startLive();
   }
   update();
-  refineKeyMoves(review);
+  return true;
 }
 
 /* ------------------------------------------------- the review model */
@@ -304,10 +367,15 @@ function realign(r, before) {
   // Passes in flight write by main-line index: stop them (whole-game and
   // refinement alike) and start over with what is known.
   const wasRefining = r.refining;
+  // The quick look's points are not kept with positions the stronger network has still to see.
+  const finer = r.finer && line.map((n) => (at.has(n) ? r.finer[at.get(n)] : null));
+  const quick = r.quick;
+  r.finer = null;
   stopReviewWork(r);
   r.ctl = new AbortController();
   r.refining = false;
-  if (r.analyzing || (hadAny && r.points.some((p) => !p))) analyzeReview(r, { existing: r.points.slice() });
+  if (quick) analyzeReview(r, { existing: finer });
+  else if (r.analyzing || (hadAny && r.points.some((p) => !p))) analyzeReview(r, { existing: r.points.slice() });
   else if (wasRefining) refineKeyMoves(r);
 }
 

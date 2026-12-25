@@ -1,9 +1,11 @@
 /**
  * Optional KataGo networks: the pure logic and the host calls.
  *
- * Goban Studio is complete offline with the small network it ships. In
- * Settings the player may download two more, and only then does the app
- * fetch anything:
+ * The installer (.dmg, .msi) brings two larger networks along, and the host
+ * moves them into the app's data at the first launch (src/models.zig
+ * importBundled). A copy that came without them (the .zip, the update of an
+ * older copy) is complete with the small network it ships; the player may
+ * download the two, and only then does the app fetch anything:
  *
  *   human   KataGo's human SL model: the opponent plays like a person of
  *           its rank where it measured well (opponents.js levelFor)
@@ -72,6 +74,7 @@ export function normalizeOne(kind, raw) {
     stalled: status === "downloading" && Number(raw.idleMs) >= STALL_MS,
     needed: Number(raw.needed) || 0,
     name: String(raw.name || MODELS[kind].name),
+    bundled: raw.bundled === true,
   };
 }
 
@@ -96,6 +99,8 @@ export const needsPolling = (models) => KINDS.some((k) => isBusy(models?.[k]));
 export function offerHuman(models, dismissed = false) {
   if (dismissed || !models?.available) return false;
   const one = models.human;
+  // Moving in from the installer: seconds, and nothing to ask.
+  if (one?.bundled && isBusy(one)) return false;
   return !!one && (one.status === "absent" || one.status === "partial" || one.status === "failed" || isBusy(one));
 }
 
@@ -109,6 +114,8 @@ export function transitions(before, after) {
     const was = before?.[kind]?.status;
     const now = after?.[kind]?.status;
     if (!isBusy(before?.[kind]) || was === now) continue;
+    // The installer's own copy: no news (a failure leaves the offer to download).
+    if (after[kind].bundled) continue;
     if (now === "ready") out.push({ kind, event: "ready" });
     else if (now === "failed") out.push({ kind, event: "failed" });
   }

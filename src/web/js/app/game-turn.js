@@ -12,7 +12,7 @@ import { moveText } from "../a11y.js";
 import { confirmAction, teachingOn } from "./ctl-core.js";
 import { colorName } from "./game-view.js";
 import { countReady, resignStep, thinkTime } from "./feel.js";
-import { moveMade } from "./clock.js";
+import { moveMade } from "../model/clock.js";
 import { hintReason, hintText, warningReason, warningText } from "./teach-why.js";
 import { cacheEval, gameOver, gameSignal, isComputerTurn, noteAssisted, persistCurrent, playReviewing } from "./game-session.js";
 import { moveLoss, teachingPause } from "../play/verdict.js";

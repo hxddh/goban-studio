@@ -12,7 +12,7 @@ import * as Models from "../models.js";
 import { state, toast } from "./store.js";
 import * as C from "./controller.js";
 import { estimateLabel, rankText } from "./estimate-label.js";
-import { Button, Icon, Segmented, Switch } from "./parts.jsx";
+import { Button, Segmented, Switch } from "./parts.jsx";
 import { Modal } from "./modal.jsx";
 import { EngineRow } from "./engine-row.jsx";
 
@@ -22,21 +22,22 @@ export const SETTINGS_PANES = [
   { id: "general", icon: "gear", key: "settings.pane.general" },
   { id: "board", icon: "grid", key: "settings.pane.board" },
   { id: "playing", icon: "play", key: "settings.pane.playing" },
+  { id: "engine", icon: "sparkle", key: "settings.pane.engine" },
+  { id: "data", icon: "folder", key: "settings.pane.data" },
   { id: "about", icon: "info", key: "settings.pane.about" },
 ];
 
-const PANE_ALIAS = { you: "general", engines: "playing", engine: "playing", data: "about" };
+const PANE_ALIAS = { you: "general", engines: "engine" };
 
-/** Map current or legacy pane ids ("you", "engines", "engine", "data") to one of the four panes. */
+/** Map current or legacy pane ids ("you", "engines") to one of the panes. */
 export function resolvePane(id) {
   const target = PANE_ALIAS[id] || id;
   return SETTINGS_PANES.some((p) => p.id === target) ? target : "general";
 }
 
 /**
- * Settings (docs/design.md §7): a source list of four panes on the left,
- * one pane at a time on the right — like the system's own settings window.
- * No pane is taller than the sheet (scripts/ui-tests/shell-settings.mjs).
+ * Settings (docs/design.md §7): four panes in words, one at a time, in the
+ * column beside the board, which shows every change to it at once.
  */
 export function SettingsSheet({ pane: open, focus }) {
   const [pane, setPane] = useState(resolvePane(open || state.ui.settingsPane));
@@ -47,7 +48,7 @@ export function SettingsSheet({ pane: open, focus }) {
   };
   const onListKey = (e) => {
     const i = SETTINGS_PANES.findIndex((p) => p.id === pane);
-    const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
     if (!d) return;
     e.preventDefault();
     const next = SETTINGS_PANES[(i + d + SETTINGS_PANES.length) % SETTINGS_PANES.length];
@@ -56,9 +57,9 @@ export function SettingsSheet({ pane: open, focus }) {
   };
   const Pane = PANES[pane];
   return (
-    <Modal title={t("nav.settings")} wide class="settings-sheet">
+    <Modal title={t("nav.settings")} column class="settings-sheet">
       <div class="settings-split">
-        <nav class="settings-nav" aria-label={t("nav.settings")} role="tablist" aria-orientation="vertical" onKeyDown={onListKey}>
+        <nav class="settings-nav" aria-label={t("nav.settings")} role="tablist" aria-orientation="horizontal" onKeyDown={onListKey}>
           {SETTINGS_PANES.map((p) => (
             <button
               type="button"
@@ -69,8 +70,7 @@ export function SettingsSheet({ pane: open, focus }) {
               class={`settings-tab ${pane === p.id ? "on" : ""}`}
               onClick={() => choose(p.id)}
             >
-              <Icon name={p.icon} size={16} />
-              <span>{t(p.key)}</span>
+              {t(p.key)}
             </button>
           ))}
         </nav>
@@ -198,13 +198,9 @@ function BoardPane() {
 }
 
 function PlayingPane() {
-  useEffect(() => {
-    C.refreshModels?.();
-  }, []);
   const s = state.settings;
   const set = C.setSetting;
   const rules = C.defaultRules();
-  const ms = state.models;
   return (
     <>
       <section class="settings-group">
@@ -219,15 +215,6 @@ function PlayingPane() {
         </Row>
         <p class="fine">{t(rulesetById(rules).noteKey)}</p>
       </section>
-      <section class="settings-group models-group">
-        <div class="models-head">
-          <h3>{t("models.title")}</h3>
-          <span class="fine">{t("models.intro")}</span>
-        </div>
-        {["human", "strong"].map((kind) => (
-          <ModelRow kind={kind} one={ms?.[kind]} />
-        ))}
-      </section>
     </>
   );
 }
@@ -237,8 +224,33 @@ async function sendFeedback() {
   if (!(await openFeedback())) toast(t("settings.feedbackFailed", [FEEDBACK_URL]), "warning");
 }
 
-function AboutPane() {
-  const s = state.settings;
+/** The engine: its networks, which build runs, and how fast. */
+function EnginePane() {
+  useEffect(() => {
+    C.refreshModels?.();
+  }, []);
+  const ms = state.models;
+  return (
+    <>
+      <section class="settings-group models-group">
+        <div class="models-head">
+          <h3>{t("models.title")}</h3>
+          <span class="fine">{t("models.intro")}</span>
+        </div>
+        {["human", "strong"].map((kind) => (
+          <ModelRow kind={kind} one={ms?.[kind]} />
+        ))}
+      </section>
+      <section class="settings-group">
+        <h3>{t("settings.diagnostics")}</h3>
+        <EngineRow />
+        <p class="fine">{t("models.source")}</p>
+      </section>
+    </>
+  );
+}
+
+function DataPane() {
   return (
     <>
       <section class="settings-group">
@@ -262,14 +274,21 @@ function AboutPane() {
         </div>
         <UndoRestoreRow />
       </section>
+    </>
+  );
+}
+
+function AboutPane() {
+  const s = state.settings;
+  return (
+    <>
       <section class="settings-group">
         <h3>{t("settings.updatesGroup")}</h3>
         <UpdateRow />
         <Switch label={t("update.auto")} checked={!!s.autoUpdateCheck} onChange={(v) => C.setSetting("autoUpdateCheck", v)} />
         <p class="fine">{t("update.autoHelp")}</p>
       </section>
-      <section class="settings-group">
-        <h3>{t("settings.about")}</h3>
+      <section class="settings-group" aria-label={t("settings.about")}>
         <p class="about">
           <strong>Goban Studio {APP_VERSION}</strong>
           <span class="fine">{t("settings.offline")}</span>
@@ -288,13 +307,9 @@ function AboutPane() {
             {t("shortcuts.title")}
           </Button>
         </div>
-        <details class="diag-fold">
-          <summary>{t("settings.diagnostics")}</summary>
-          <div class="diag-body">
-            <EngineRow />
-            <p class="fine">{t("models.source")}</p>
-            <p class="fine">{t("common.labelValue", [t("settings.licenses"), "Goban Studio (MIT) · KataGo (MIT) · KataGo networks (CC0; downloads: KataGo Neural Network License) · Moka (MIT) · @sabaki/go-board (MIT) · Preact (MIT)"])}</p>
-          </div>
+        <details class="licences">
+          <summary>{t("settings.licenses")}</summary>
+          <p class="fine">Goban Studio (MIT) · KataGo (MIT) · KataGo networks (CC0; KataGo Neural Network License) · Moka (MIT) · @sabaki/go-board (MIT) · Preact (MIT)</p>
         </details>
       </section>
     </>
@@ -314,6 +329,7 @@ export function LevelSheet() {
   const text = rankText(rank);
   return (
     <Modal
+      column
       title={t("onboarding.rankQuestion")}
       onClose={back}
       onEscape={back}
@@ -344,7 +360,7 @@ export function LevelSheet() {
   );
 }
 
-const PANES = { general: GeneralPane, board: BoardPane, playing: PlayingPane, about: AboutPane };
+const PANES = { general: GeneralPane, board: BoardPane, playing: PlayingPane, engine: EnginePane, data: DataPane, about: AboutPane };
 
 function ModelRow({ kind, one }) {
   const mb = Models.megabytes(Models.MODELS[kind].bytes);

@@ -8,10 +8,12 @@ import { BLACK, WHITE, coordLabel, formatPoints, rulesetById } from "../rules.js
 import { t, tn } from "../i18n.js";
 import { state, update, useClockTicks } from "./store.js";
 import * as C from "./controller.js";
-import { ataris } from "./insight.js";
+import { freshAtari } from "./insight.js";
 import { simulate } from "./story.js";
 import { hintText, warningText } from "./teach-why.js";
-import { byoyomiMain, formatClock } from "./clock.js";
+import { clockTime, formatClock, timeWord } from "../model/clock.js";
+import { timeText } from "./time-field.jsx";
+import { NextLevel, RematchButton } from "./next-game.jsx";
 import { tallyVerdicts, verdictOf } from "../play/verdict.js";
 import { Board, Button, Icon, IconButton, MoreMenu, Stone, MOD, SHIFT } from "./parts.jsx";
 import { ScoreCard } from "./score-card.jsx";
@@ -60,13 +62,9 @@ export function PlayView() {
   if (scoring && scoring.source !== "pending" && scoring.open) {
     for (const p of scoring.open.points) marks.push({ ...p, type: "area", tone: "bad" });
   }
-  // Teaching: stones in atari carry a small warning triangle.
-  if (C.teachingOn() && !scoring && !node.result && g.opponent === "ai" && !tp) {
-    for (const ch of ataris(node.board.signMap)) {
-      const s0 = ch.stones[0];
-      marks.push({ ...s0, type: "triangle", tone: ch.color === g.humanColor ? "bad" : "good" });
-    }
-  }
+  // Teaching: the stones just put in atari carry a small triangle, when nothing else is being shown.
+  const atari = !marks.length && !scoring && !tp ? newAtari(g) : null;
+  if (atari) marks.push({ ...atari.stones[0], type: "triangle", tone: atari.color === g.humanColor ? "bad" : "good" });
   const myTurn = g.opponent === "human" || game.turn === g.humanColor;
   const paused = !!g.paused && !scoring && !node.result && game.phase === "playing";
   const veil = paused && g.rated && g.opponent === "ai";
@@ -121,7 +119,7 @@ export function PlayView() {
 /** Size, komi, handicap, time and move: the game's facts, in one line. */
 function gameFacts(g) {
   const game = g.game;
-  const clockText = g.clock ? (g.clock.mode === "byoyomi" ? t("time.byoyomi", [Math.round((g.clock.b?.main || byoyomiMain(game.size)) / 60)]) : t("time." + g.clock.mode)) : null;
+  const clockText = g.clock ? timeText(timeWord(clockTime(g.clock)), game.size) : null;
   return [
     `${game.size} × ${game.size}`,
     t(rulesetById(game.rules).labelKey),
@@ -166,6 +164,12 @@ function statusText(g) {
   return passed ? `${passed} · ${now}` : now;
 }
 
+/** The stones the computer's last move put in atari, on the player's turn with teaching on; else null. */
+function newAtari(g) {
+  const node = g.game.current;
+  return C.teachingOn() && g.opponent === "ai" && !node.result && g.game.turn === g.humanColor ? freshAtari(node, g.humanColor) : null;
+}
+
 function turnText(g) {
   const game = g.game;
   if (g.scoring) return t(game.rules === "chinese" ? "score.titleArea" : "play.scoring");
@@ -178,12 +182,8 @@ function turnText(g) {
   const color = colorName(game.turn);
   if (g.opponent === "human") return t("play.toPlay", [color]);
   if (game.turn !== g.humanColor) return t("play.theirTurn");
-  if (C.teachingOn()) {
-    const mine = ataris(game.current.board.signMap).filter((c) => c.color === g.humanColor);
-    if (mine.length) return t("teach.inAtari");
-    const theirs = ataris(game.current.board.signMap).filter((c) => c.color !== g.humanColor);
-    if (theirs.length) return t("teach.canCapture");
-  }
+  const atari = newAtari(g);
+  if (atari) return t(atari.color === g.humanColor ? "teach.inAtari" : "teach.canCapture");
   return t("play.yourTurn");
 }
 
@@ -305,7 +305,7 @@ function ClockFace({ color, active = false, mini = false }) {
       <span class={`clock ${active ? "running" : ""} ${low ? "low" : ""}`} aria-label={t("play.clock")}>
         {formatClock(side)}
       </span>
-      {clock.mode === "byoyomi" && <span class="clock-byo">{t("play.byoLeft", [side.periods])}</span>}
+      {clockTime(clock)?.kind === "byo" && <span class="clock-byo">{t("play.byoLeft", [side.periods])}</span>}
     </span>
   );
 }
@@ -570,10 +570,9 @@ function ResultCard() {
         <Button kind="primary" onClick={() => C.openPostGame(g, { inPlace: false })}>
           {t("play.reviewGame")}
         </Button>
-        <Button kind="ghost" onClick={() => C.openNewGame()}>
-          {t("play.playAgain")}
-        </Button>
+        <RematchButton primary={false} />
       </div>
+      <NextLevel />
     </section>
   );
 }

@@ -349,7 +349,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       await page.click(".preset >> nth=2");
       assert(await page.evaluate(() => document.querySelector(".sheet .disclosure").getAttribute("aria-expanded") === "false"), "More options starts closed");
       const time = page.locator('.sheet .row:has-text("Clock") .segmented button');
-      assert((await time.count()) === 3, "the time control is on the sheet itself");
+      assert((await time.count()) === 4, "the time control is on the sheet itself");
       await time.nth(1).click();
       await page.click(".sheet-foot .btn.primary");
       await page.waitForFunction(() => window.__state.space === "play" && window.__board?.model.size === 9 && !!window.__state.game.clock);

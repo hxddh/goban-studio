@@ -22,6 +22,7 @@ export const REVIEW = {
   "review.blackAhead": m("黑优", "Black ahead", "흑 우세", "黒優勢"),
   "review.whiteAhead": m("白优", "White ahead", "백 우세", "白優勢"),
   "review.analyzing": m("KataGo 分析中 {0}%", "KataGo is analyzing · {0}%", "KataGo 분석 중 {0}%", "KataGo 解析中 {0}%"),
+  "review.finer": m("初步结果，正在细算 {0}%", "First look · going over it more closely {0}%", "첫 분석 결과, 정밀 분석 중 {0}%", "速報です。くわしく解析中 {0}%"),
   "review.estimating": m("估算中 {0}%", "Estimating · {0}%", "추정 중 {0}%", "推定中 {0}%"),
   "review.estimateNote": m("离线估算（浏览器预览没有 KataGo），只适合找转折点。", "Offline estimate (no KataGo in the browser preview); good for finding turning points only.", "오프라인 추정입니다(브라우저 미리보기에는 KataGo가 없음). 전환점을 찾는 정도로만 쓰세요.", "オフライン推定です（ブラウザ版にはKataGoがありません）。転換点を探す目安にしてください。"),
   "review.noKeyMoves": m("没有明显的大失误，下得不错。", "No big mistakes. Well played.", "큰 실수가 없습니다. 잘 두었습니다.", "大きな悪手はありません。よく打てています。"),

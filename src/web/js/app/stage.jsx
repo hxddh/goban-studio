@@ -6,6 +6,7 @@
  * first stone on it start what it shows.
  *
  *   bareBoard(size)            an empty board
+ *   openingBoard(size, handicap)  a game before its first move
  *   gameBoard(game)            a game as it stands
  *   recordBoard(thumb, size)   a record's stored picture ("b/w/." a point)
  *   problemBoard(def)          a problem as its first showing will be
@@ -16,7 +17,7 @@
  * nothing to show yet (its content has not arrived).
  */
 import * as S from "../solver.js";
-import { BLACK } from "../rules.js";
+import { BLACK, handicapPoints } from "../rules.js";
 import { loadSGF } from "../sgf.js";
 import { lettered, questionGame, toPlay } from "../play/whole-board.js";
 import { state } from "./store.js";
@@ -54,6 +55,13 @@ export function windowed(view) {
 
 export function bareBoard(size) {
   return still(size, Array.from({ length: size }, () => new Array(size).fill(0)));
+}
+
+/** A board as a game with `handicap` stones begins on it. */
+export function openingBoard(size, handicap = 0) {
+  const model = bareBoard(size);
+  if (handicap >= 2) for (const [x, y] of handicapPoints(size, handicap)) model.board[y][x] = BLACK;
+  return model;
 }
 
 export function gameBoard(game) {

@@ -233,7 +233,7 @@ export default async function ({ test, assert, root }) {
     const dir = path.join(root, "docs/calibration/results");
     const games = fs
       .readdirSync(dir)
-      .filter((f) => f.endsWith(".jsonl"))
+      .filter((f) => f.endsWith(".jsonl") && !f.startsWith("v24-")) // the later levels: the next check
       .flatMap((f) => fs.readFileSync(path.join(dir, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)))
       .map((g) => ({ ...g, black: V7_ALIAS[g.black] || g.black, white: V7_ALIAS[g.white] || g.white }));
     assert.equal(new Set(games.map((g) => g.key)).size, games.length, "a game is in two files");
@@ -250,5 +250,22 @@ export default async function ({ test, assert, root }) {
     }
     assert.equal(games.filter((g) => g.size === 19 && g.key.endsWith("|v7")).length, 708);
     assert.equal(games.filter((g) => g.size === 9 && g.key.endsWith("|v7")).length, 824);
+  });
+
+  test("core calibration: the committed games reproduce the levels without random moves, everything measured before held", () => {
+    const dir = path.join(root, "docs/calibration/results");
+    const plays = JSON.parse(fs.readFileSync(path.join(root, "docs/calibration/v24-candidates.json"), "utf8"));
+    const names = ["t175", "t125", "t113", "t11", "r10k", "r7k", "s1d64", "s3d64", "s4d100"];
+    for (const size of [19, 9, 13]) {
+      const games = fs.readFileSync(path.join(dir, `v24-${size}.jsonl`), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+      const fixed = fixedImpls(size);
+      for (const n of names) delete fixed[`CH:${n}`];
+      const { theta } = fitBT(games, [...new Set(games.flatMap((g) => [g.black, g.white]))], { fixed });
+      for (const n of names) {
+        const it = IMPLS.find((i) => i.id === `CH:${n}`);
+        assert.deepEqual(it.level.human, plays[n].human, n);
+        if (it.theta[size] != null) assert.ok(Math.abs(theta[it.id] - it.theta[size]) < 0.01, `${size}×${size} ${n} fits ${theta[it.id]}`);
+      }
+    }
   });
 }

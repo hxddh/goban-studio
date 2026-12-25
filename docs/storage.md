@@ -17,7 +17,9 @@ over the host's `studio.store*` commands (`src/store.zig`).
 | Windows | `%LOCALAPPDATA%\dev.hxddh.gobanstudio\Data` (usually `C:\Users\<you>\AppData\Local\dev.hxddh.gobanstudio\Data`) |
 
 Inside it, `data/` holds everything on this page and `models/` the
-optional KataGo networks (`src/models.zig`). Nothing is kept inside the
+two larger KataGo networks (`src/models.zig`): the first launch copies in
+the ones an installer brought, and the app can download what is missing.
+Nothing is kept inside the
 installed app: replacing the app (an in-app update, or a newer download
 unpacked over it) keeps the data, and deleting the app leaves it behind.
 To remove it, delete `~/Library/Application Support/dev.hxddh.gobanstudio`

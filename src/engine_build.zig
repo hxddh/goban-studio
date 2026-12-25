@@ -191,7 +191,7 @@ pub fn hostCapable() bool {
 
 // ------------------------------------------------------------------ tests
 
-test "the faster build: AVX2 on Windows x64, Metal on Apple Silicon, none elsewhere" {
+test "the faster build: AVX2 on Windows, Metal on Apple Silicon, none elsewhere" {
     try std.testing.expectEqualStrings("katago-avx2.exe", preferredName(.windows, .x86_64).?);
     try std.testing.expectEqualStrings("katago-metal", preferredName(.macos, .aarch64).?);
     try std.testing.expect(preferredName(.macos, .x86_64) == null);

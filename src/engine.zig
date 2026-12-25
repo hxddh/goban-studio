@@ -119,6 +119,41 @@ pub const style_params = [_]StyleParam{
     .{ .name = "dynamicScoreUtilityFactor", .raw = "0.0", .search = "0.5" },
 };
 
+/// A temperature of its own for the `raw` style: the profile's move
+/// distribution softened over every move, which plays below the model's
+/// 20-kyu floor and still like a person. These parameters replace the
+/// style's own values.
+pub const temp_params = [_][]const u8{ "chosenMoveTemperatureEarly", "chosenMoveTemperature" };
+pub const temp_scope_param = "chosenMoveTemperatureOnlyBelowProb";
+pub const min_human_temp: f64 = 0.5;
+pub const max_human_temp: f64 = 4.0;
+
+/// The value `p` takes for a request of `style` with temperature `temp`
+/// (0: the style's own).
+pub fn styleValue(p: StyleParam, style: HumanStyle, temp: f64, buf: []u8) ![]const u8 {
+    if (style == .raw and temp > 0) {
+        for (temp_params) |name| {
+            if (std.mem.eql(u8, p.name, name)) return std.fmt.bufPrint(buf, "{d:.2}", .{temp});
+        }
+        if (std.mem.eql(u8, p.name, temp_scope_param)) return "1.0";
+    }
+    return if (style == .search) p.search else p.raw;
+}
+
+test "a human temperature replaces the raw style's own, and only that" {
+    var buf: [16]u8 = undefined;
+    for (style_params) |p| {
+        const v = try styleValue(p, .raw, 1.5, &buf);
+        if (std.mem.eql(u8, p.name, "chosenMoveTemperature") or std.mem.eql(u8, p.name, "chosenMoveTemperatureEarly")) {
+            try std.testing.expectEqualStrings("1.50", v);
+        } else if (std.mem.eql(u8, p.name, temp_scope_param)) {
+            try std.testing.expectEqualStrings("1.0", v);
+        } else try std.testing.expectEqualStrings(p.raw, v);
+        try std.testing.expectEqualStrings(p.raw, try styleValue(p, .raw, 0, &buf));
+        try std.testing.expectEqualStrings(p.search, try styleValue(p, .search, 1.5, &buf));
+    }
+}
+
 pub const max_profile = 16;
 
 /// Plain ASCII digits with no sign, underscore or leading zero: the only
@@ -382,6 +417,15 @@ pub const Engine = struct {
             };
         }
         return null;
+    }
+
+    /// `engine/networks`, where the installer puts the two larger networks
+    /// (models.zig importBundled), whether or not it is there.
+    pub fn networksDir(self: *@This(), out: []u8) ?[]const u8 {
+        const resolved = self.paths() orelse return null;
+        const model_dir = std.fs.path.dirname(resolved.model) orelse return null;
+        const root = std.fs.path.dirname(model_dir) orelse return null;
+        return join(out, &.{ root, "networks" });
     }
 
     pub fn available(self: *@This()) bool {

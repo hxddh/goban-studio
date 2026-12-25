@@ -1,7 +1,7 @@
 # KataGo sidecar
 
 `katago` (or `katago.exe`) is built or downloaded into `engine/<platform>/`.
-The engine is KataGo v1.18.1, MIT licensed by David J Wu and contributors:
+The engine is KataGo v1.19.0, MIT licensed by David J Wu and contributors:
 <https://github.com/lightvector/KataGo>.
 
 A faster build may sit beside it, and the host starts it instead when
@@ -12,7 +12,6 @@ build for the rest of the session if it does not answer its first command:
 | --- | --- | --- | --- |
 | Windows x64 | `katago.exe` (official `eigen` zip) | `katago-avx2.exe` (official `eigenavx2` zip; same DLLs) | the CPU has AVX2 and FMA and the OS saves the AVX state |
 | macOS arm64 | `katago` (Eigen, built from the pinned commit) | `katago-metal` (`-DUSE_BACKEND=METAL`, same commit; protobuf and abseil linked in statically) | macOS 13 or later |
-| macOS x64 | `katago` (Eigen, SSE only) | none | |
 
 Both macOS builds target macOS 13 (`build-macos.yml`, `MACOS_MIN`). The
 licences of what the Metal build links in besides KataGo (Protocol

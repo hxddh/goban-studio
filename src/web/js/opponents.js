@@ -141,7 +141,7 @@ const level = (id) => {
  * `HL:`, `CH:` and `LS:`, which does not). `level` is what engine.js plays: a standard level's fields,
  * plus `human` or `strong` for those kinds.
  */
-/** @type {{ id: string, kind: string, level: any, theta: Record<number, number>, gor: number[] }[]} */
+/** @type {{ id: string, kind: string, level: any, theta: Record<number, number>, gor: number[], retired?: boolean }[]} */
 export const IMPLS = [
   // standard levels and the bridges between them (`C:bNN` is the
   // 8-visit base level with blunder 0.NN; C:b40 was also measured on 13×13)
@@ -156,19 +156,37 @@ export const IMPLS = [
   { id: "L:1k", kind: "standard", level: level("1k"), theta: MEASURED.standard["1k"], gor: [1769, 2112] },
   { id: "L:2d", kind: "standard", level: level("2d"), theta: MEASURED.standard["2d"], gor: [2310, 2601] },
   { id: "C:v400", kind: "standard", level: { visits: 400, temp: 0, maxLoss: 0, slip: 0, blunder: 0, local: 5 }, theta: { 19: 24.6, 13: 18.99 }, gor: [2466, 2591] },
-  // human-style levels and earlier human-style settings measured again as
-  // bridges (`CH:r20k`, `CH:s7k24` and `CH:s2k64`)
-  { id: "HL:25k", kind: "human", level: { human: calibrated("25k").human }, theta: MEASURED.human["25k"], gor: [-1115, -712] },
-  { id: "HL:20k", kind: "human", level: { human: calibrated("20k").human }, theta: MEASURED.human["20k"], gor: [-498, -173] },
-  { id: "HL:15k", kind: "human", level: { human: calibrated("15k").human }, theta: MEASURED.human["15k"], gor: [91, 425] },
+  // The human-style ladder: the moves of people of a rank, and nothing
+  // else. Below the model's 20-kyu floor its choice is made at a higher
+  // temperature (`temp`): more of the moves people play less often. From 3 kyu up a search rejects losing moves.
+  // `retired`: settings that reached a rank by adding random beginner's
+  // moves. No rank is played by them any more; games and ratings that
+  // name them keep their meaning.
+  { id: "HL:25k", kind: "human", level: { human: calibrated("25k").human }, theta: MEASURED.human["25k"], gor: [-1115, -712], retired: true },
+  { id: "HL:20k", kind: "human", level: { human: calibrated("20k").human }, theta: MEASURED.human["20k"], gor: [-498, -173], retired: true },
+  { id: "HL:15k", kind: "human", level: { human: calibrated("15k").human }, theta: MEASURED.human["15k"], gor: [91, 425], retired: true },
   { id: "CH:r20k", kind: "human", level: { human: { profile: "rank_20k" } }, theta: { 19: 8.37, 9: 5.3 }, gor: [343, 783] },
   { id: "HL:10k", kind: "human", level: { human: calibrated("10k").human }, theta: MEASURED.human["10k"], gor: [748, 1009] },
-  { id: "HL:5k", kind: "human", level: { human: calibrated("5k").human }, theta: MEASURED.human["5k"], gor: [1294, 1484] },
+  { id: "HL:5k", kind: "human", level: { human: calibrated("5k").human }, theta: MEASURED.human["5k"], gor: [1294, 1484], retired: true },
   { id: "CH:s7k24", kind: "human", level: { human: { profile: "rank_7k", style: "search", visits: 24 } }, theta: { 19: 16.81, 9: 11.97 }, gor: [1680, 1881] },
   { id: "HL:1k", kind: "human", level: { human: calibrated("1k").human }, theta: MEASURED.human["1k"], gor: [1867, 2066] },
   { id: "CH:s2k64", kind: "human", level: { human: { profile: "rank_2k", style: "search", visits: 64 } }, theta: { 19: 19.77, 9: 13.0 }, gor: [2020, 2180] },
   { id: "HL:2d", kind: "human", level: { human: calibrated("2d").human }, theta: MEASURED.human["2d"], gor: [2634, 2816] },
-  // the stronger network: best move after its search, as the standard 2d
+  { id: "CH:t175", kind: "human", level: { human: { profile: "rank_20k", temp: 1.75 } }, theta: { 19: 0.49, 9: 0.93, 13: 0.73 }, gor: [-1465, -860] },
+  { id: "CH:t125", kind: "human", level: { human: { profile: "rank_20k", temp: 1.25 } }, theta: { 19: 3.9, 9: 3.45, 13: 5.69 }, gor: [-551, -65] },
+  { id: "CH:t113", kind: "human", level: { human: { profile: "rank_20k", temp: 1.13 } }, theta: { 19: 5.76, 9: 5, 13: 6.3 }, gor: [-98, 247] },
+  { id: "CH:t11", kind: "human", level: { human: { profile: "rank_20k", temp: 1.1 } }, theta: { 19: 7.36, 9: 5.59, 13: 5.99 }, gor: [243, 575] },
+  { id: "CH:r10k", kind: "human", level: { human: { profile: "rank_10k" } }, theta: { 19: 12.19, 9: 7.21, 13: 10.2 }, gor: [1100, 1258] },
+  { id: "CH:r7k", kind: "human", level: { human: { profile: "rank_7k" } }, theta: { 19: 13.57, 9: 7.79, 13: 10.06 }, gor: [1144, 1560] },
+  { id: "CH:s1d64", kind: "human", level: { human: { profile: "rank_1d", style: "search", visits: 64 } }, theta: { 19: 21.06, 9: 13.09, 13: 16.6 }, gor: [2103, 2346] },
+  { id: "CH:s3d64", kind: "human", level: { human: { profile: "rank_3d", style: "search", visits: 64 } }, theta: { 19: 23.6, 9: 14.85, 13: 16.79 }, gor: [2321, 2575] },
+  { id: "CH:s4d100", kind: "human", level: { human: { profile: "rank_4d", style: "search", visits: 100 } }, theta: { 19: 25.16 }, gor: [2404, 2683] },
+  // the stronger network: best move after its search, as the standard 2d.
+  // `LS:time` is the strongest opponent: it thinks for a fixed time instead
+  // of a fixed number of searches, so a faster computer plays better. Its θ
+  // is the one measured at 64 searches, which an ordinary four-core
+  // computer passes in that time.
+  { id: "LS:time", kind: "strong", level: { ...level("2d"), strong: { visits: 1600, maxTime: 2.4 } }, theta: MEASURED.strong["2d"], gor: [2736, 2841] },
   { id: "LS:2d", kind: "strong", level: { ...level("2d"), strong: calibrated("2d").strong }, theta: MEASURED.strong["2d"], gor: [2736, 2841] },
 ];
 
@@ -183,9 +201,10 @@ export function impl(id) {
  * The ladder's ranks: six ranks apart in the double-digit kyu, where a
  * beginner moves fast and the measurements are coarse, then finer through
  * single-digit kyu and amateur dan:
- * 30, 24, 18, 15, 12, 10 kyu, 7, 4, 1 kyu, 1 dan, 4 dan, 5 dan, 7 dan.
+ * 30, 24, 20, 18, 15, 12, 10 kyu, 7, 4, 1 kyu, 1, 2, 4, 5, 6, 7
+ * and 8 dan.
  */
-export const RANKS = [30, 24, 18, 15, 12, 10, 7, 4, 1, 0, -3, -4, -6];
+export const RANKS = [30, 24, 20, 18, 15, 12, 10, 7, 4, 1, 0, -1, -3, -4, -5, -6, -7];
 
 /** Board sizes with a measurement; anything else counts as 19×19. */
 const boardOf = (size) => (size === 9 || size === 13 ? size : 19);
@@ -234,29 +253,32 @@ function playable(it, installed = {}) {
 }
 
 /**
- * How much farther (in ranks) a human-style implementation may be than the
- * closest standard one and still be preferred: it plays more like a person.
+ * How far (in ranks) a human-style implementation may be from the rank
+ * asked for and still play it, whatever stands closer: it plays like a
+ * person, and the rank it measured is the one shown.
  */
-export const HUMAN_SLACK = 0.5;
+export const HUMAN_REACH = 1.5;
+
+/** A rank as far as the scale shows it: what measured below 30 kyu is a 30 kyu. */
+const shownRank = (it) => Math.min(30, rankOfTheta(it.theta[19]));
 
 /**
- * The implementation for `rank`: the one whose measured 19×19 rank is
- * closest, among what can play; a human-style one wins when it measured
- * within one rank of `rank` and at most HUMAN_SLACK farther than the
- * closest other. Returns { rank, label, impl }.
+ * The implementation for `rank`: a human-style one within HUMAN_REACH, else
+ * the one whose measured 19×19 rank is closest, among what can play. The
+ * stronger network keeps the rank it is closest to: it is the strongest
+ * opponent, not a person's style. Returns { rank, label, impl }.
  */
 export function levelFor(rank, installed = {}) {
   const want = Number.isFinite(Number(rank)) ? Number(rank) : RANKS[1];
-  const dist = (it) => Math.abs(rankOfTheta(it.theta[19]) - want);
+  const dist = (it) => Math.abs(shownRank(it) - want);
   let best = null;
   let human = null;
   for (const it of IMPLS) {
-    if (!playable(it, installed)) continue;
+    if (it.retired || !playable(it, installed)) continue;
     if (!best || dist(it) < dist(best)) best = it;
     if (it.kind === "human" && (!human || dist(it) < dist(human))) human = it;
   }
-  let pick = best;
-  if (human && human !== best && dist(human) <= 1 && dist(human) - dist(best) <= HUMAN_SLACK) pick = human;
+  const pick = human && best.kind !== "strong" && dist(human) <= HUMAN_REACH ? human : best;
   return { rank: want, label: implLabel(pick.id), impl: pick.id };
 }
 

@@ -426,7 +426,7 @@ await test("data settings: ranks and counts are clamped to their ranges on load;
   assert.equal(s.captureWins, 1e6);
   assert.equal(s.lang, null);
   assert.ok(!("v" in s));
-  assert.equal(normalizeSettings({ opponentRank: -20 }).opponentRank, -6);
+  assert.equal(normalizeSettings({ opponentRank: -20 }).opponentRank, -7);
   assert.equal(normalizeSettings({ opponentRank: 12.6, playerRank: 7.2 }).opponentRank, 13);
   assert.equal(normalizeSettings({ playerRank: 7.2 }).playerRank, 7);
   assert.equal(normalizeSettings({ playerRank: null }).playerRank, null);

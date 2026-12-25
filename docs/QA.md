@@ -14,9 +14,9 @@ disagrees with the content.
 | --- | --- | --- |
 | Static checks | `npm run lint` | 0 warnings allowed |
 | Type checking | `npm run typecheck` | 0 errors allowed |
-| Unit and data tests | `npm test` | 702 checks in 79 files |
-| Interface tests | `npm run ui-test` | 174 checks, 30 visual baselines |
-| Zig tests | `npm run test:native` | 93 pass on Linux, 3 more are skipped there |
+| Unit and data tests | `npm test` | 713 checks in 80 files |
+| Interface tests | `npm run ui-test` | 175 checks, 30 visual baselines |
+| Zig tests | `npm run test:native` | 98 pass on Linux, 3 more are skipped there |
 | Content | `npm run release-check` | 23 units · 104 lessons · 377 steps · 543 problems in 30 themes · 384 whole-board questions · 20 classics |
 <!-- /counts -->
 
@@ -26,10 +26,10 @@ disagrees with the content.
 | --- | --- | --- | --- |
 | Static checks | `npm run lint` | Node 24 and 26 | — |
 | Type checking | `npm run typecheck` | Node 24 and 26 | — |
-| Unit and data tests | `npm test` | Node 24 and 26 | macOS arm64, macOS x64, Windows |
+| Unit and data tests | `npm test` | Node 24 and 26 | macOS arm64, Windows |
 | Content gate | `npm run release-check` | Node 24 and 26 | every platform build, twice (before and after the frontend build) |
 | Interface tests | `npm run ui-test` | Chromium on Linux | — (the packaged app has its own checks below) |
-| Zig unit tests | `npm run test:native` / `native test` | Linux, SDK null platform; macOS and Windows when the shell changes | macOS (both CPUs) and Windows, real platform |
+| Zig unit tests | `npm run test:native` / `native test` | Linux, SDK null platform; macOS and Windows when the shell changes | macOS (Apple Silicon) and Windows, real platform |
 | Zig build | `zig build` / `native build` | Linux null platform; macOS and Windows ReleaseSafe when the shell changes | `native build -Doptimize=ReleaseSafe` per platform |
 | Packaged-app self-test | `scripts/selftest-app.mjs` | `package-macos`, `package-windows` (below) | each platform, in the real WebView with KataGo |
 | Updater end to end | `scripts/test-updater.mjs` | — | each platform, on the real OS |
@@ -226,8 +226,8 @@ macOS and Windows with the real hosts.
 1. **Preflight**: runs only from `main` (or with `rehearse=true`); the tag
    must be `v` + `package.json`'s version; its notes file must exist; it
    must not already be published.
-2. **Three builds in parallel**, each on the CPU it ships for (Apple
-   Silicon, Intel Mac, Windows x64): unit tests, content gate, KataGo
+2. **Two builds in parallel**, each on the CPU it ships for (Apple
+   Silicon, Windows x64): unit tests, content gate, KataGo
    (built from a pinned commit on macOS; the official Windows release,
    checked against its SHA-256) and a KataGo smoke test, `native validate`,
    `native test`, a ReleaseSafe build, packaging, signing when the secrets
@@ -323,13 +323,21 @@ No machine can check these, and none has been done yet:
   built and its `version` checked there, but whether it answers a move on
   the runner's virtual GPU is informational, and neither the speed-up nor
   the fallback on a real Mac or PC has been tried. Nor has the Metal build
-  under the hardened runtime of a Developer ID build. Settings → Data &
-  About (Diagnostics) shows the build in use, the fallback reason and
+  under the hardened runtime of a Developer ID build. Settings → Engine
+  shows the build in use, the fallback reason and
   the visits per second, which is what such a check should record.
 - **The stronger network (v15).** kata1-b18c384nbt replaces g170e-b15c192.
   v16 measured the top level again on 13×13 (`docs/strength.md`, "v16");
   19×19, 9×9 and the analysis budget (`STRONG_VISIT_SCALE`) have not been
   measured again, and its speed on real machines is unknown.
+
+- **The opponents as people (v24).** The human-style settings were measured
+  against the model of people they come from, not against people. The
+  strongest opponent's time (2.5 s a move) was measured on one four-core
+  Linux machine with the plain CPU build.
+- **The networks in the installers (v24).** CI installs them, checks their
+  hashes and starts the app; nobody has opened such a `.dmg` or `.msi` on
+  their own computer.
 
 ## Dependency notes
 
@@ -338,6 +346,6 @@ No machine can check these, and none has been done yet:
   both KataGo builds target it, and the packaged Info.plist says so (the
   SDK writes 11.0; `build-macos.yml` replaces it before signing).
 - Node.js 24 is the floor (the Native SDK's own); CI also runs 26.
-- KataGo 1.18.1 is the latest release with official Eigen CPU builds.
+- KataGo 1.19.0 is the latest release with official Eigen CPU builds.
 - The b6c96 network stays deliberately: larger current networks would make
   the CPU sidecar slow. It is pinned by hash (`engine/model/README.md`).

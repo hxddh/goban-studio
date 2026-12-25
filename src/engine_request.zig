@@ -137,6 +137,8 @@ pub const Request = struct {
     profile: [engine_mod.max_profile]u8 = undefined,
     profile_len: usize = 0,
     style: engine_mod.HumanStyle = .raw,
+    /// Temperature of the raw style's choice; 0: the style's own.
+    temp: f64 = 0,
     /// Human policy only: the profiles to read (each a `validProfile`), the
     /// first move index to score, and the positions to score at most.
     policy_profiles: [max_policy_profiles][engine_mod.max_profile]u8 = undefined,
@@ -177,7 +179,7 @@ pub const PolicyRows = struct {
 };
 
 /// The policy probability of `move` in a `kata-raw-human-nn` report
-/// (KataGo 1.18.1 `rawNN`): `policy` is followed by size×size numbers,
+/// (KataGo `rawNN`): `policy` is followed by size×size numbers,
 /// row by row from the top (GTP row `size`), `NAN` for illegal points;
 /// `policyPass` by one number. Null when the report does not have them.
 pub fn policyAt(report: []const u8, size: u8, move: Move) ?f32 {
@@ -297,7 +299,7 @@ test "rules are one of three presets" {
 }
 
 test "the played move's probability is read from a kata-raw-human-nn report" {
-    // A 3x3 report as KataGo 1.18.1 prints it (rows from the top).
+    // A 3x3 report as KataGo prints it (rows from the top).
     const report =
         \\symmetry 0
         \\whiteWin 0.400000

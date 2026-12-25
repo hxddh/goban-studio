@@ -36,9 +36,11 @@ const SHEETS_TESTED = ["confirm", "humanAsk", "importReport", "level", "newGame"
 const SETTINGS_PANES_TESTED = {
   general: { ".lang-grid button": 4, ".segmented": 3, ".segmented.volume button": 4, ".switch": 1, ".level-row .level-now": 1, "[data-change-level]": 1, ".segmented.daily-size button": 3 },
   board: { ".segmented.board-style button": 3, ".segmented.move-numbers button": 3, ".switch": 6 }, // coordinates, on all four sides (shown while coordinates are on), traditional proportions, …
-  playing: { ".switch": 4, ".segmented.default-rules button": 3, ".model-row": 2 },
+  playing: { ".switch": 4, ".segmented.default-rules button": 3 },
+  engine: { ".model-row": 2, ".settings-group": 2 },
   // Data + Updates + About + collapsed Diagnostics & licences.
-  about: { ".about": 1, ".update-row .btn": 1, ".switch": 1, "[data-reveal]": 1, ".btn.danger": 1, ".diag-fold": 1 },
+  data: { "[data-reveal]": 1, ".btn.danger": 1 },
+  about: { ".about": 1, ".update-row .btn": 1, ".switch": 1, ".licences": 1 },
 };
 /** Every menu this file opens: the id it is given in the source → its items, in order. */
 const MENUS_TESTED = {
@@ -48,6 +50,8 @@ const MENUS_TESTED = {
   '"lib-sort"': ["Newest first", "Oldest first", "By result"],
   '"unf-" + g.id': ["Look at it", "Export SGF", "Delete"],
   '"review-result"': ["Count again"],
+  // Beside Rematch, under a game that has just ended: play-review.mjs.
+  '"review-next"': ["Rematch, colours swapped", "Other settings…", "Play from here"],
   // The Menu beside Settings (Windows, no menu bar): opened in shell-data.mjs with a host.
   '"app-menu"': ["New game", "Import SGF", "Export SGF"],
 };
@@ -298,11 +302,11 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     const keys = await page.locator(".shortcuts dt").allTextContents();
     for (const k of ["Ctrl+N", "Ctrl+O", "Ctrl+S", "Shift+Ctrl+E", "Shift+Ctrl+R", "Ctrl+Z", "Shift+Ctrl+P", "Shift+Ctrl+H", "Ctrl+1 – 4", "Esc"]) assert(keys.includes(k), `the shortcuts sheet does not list ${k}: ${keys.join(" | ")}`);
     await sheetOpensAndCloses(page, "shortcuts", { title: "Keyboard shortcuts" });
-    // A dangerous confirmation (Settings → Data & About → Clear all data): Cancel has the focus.
+    // A dangerous confirmation (Settings → Data → Clear all data): Cancel has the focus.
     await settings.focus();
     await markFocus(page);
     await settings.click();
-    await page.click(".settings-tab[data-pane=about]");
+    await page.click(".settings-tab[data-pane=data]");
     await page.click(".settings-pane .btn.danger");
     await page.waitForFunction(() => window.__state.sheet?.kind === "confirm" && !!document.querySelector("[role=dialog]")?.contains(document.activeElement));
     assert(await page.evaluate(() => document.activeElement?.hasAttribute("data-confirm-cancel")), "a dangerous confirmation starts on Cancel");
@@ -775,7 +779,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       await page.waitForFunction(() => window.__state.toasts.length === 0, null, { timeout: 5000 }).catch(() => {});
       // The solid danger button (Clear data's confirmation).
       await page.keyboard.press("Control+,");
-      await page.click(".settings-tab[data-pane=about]");
+      await page.click(".settings-tab[data-pane=data]");
       await page.click(".settings-pane .btn.danger");
       await page.waitForSelector(".sheet .btn.danger-solid");
       const c = await contrastOf(".sheet .btn.danger-solid");

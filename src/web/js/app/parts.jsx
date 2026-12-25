@@ -33,7 +33,7 @@
  *   size. feedback.jsx wraps pages and sheets in an <ErrorBoundary> that
  *   shows it, so a view does not need its own try/catch around rendering.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { BoardView } from "../board.js";
 import { frameAspect } from "../board-surface.js";
 import { currentPalette, onBoardTheme } from "../theme.js";
@@ -352,6 +352,7 @@ export function Board({ model, onPlay, onHover, label, inert = false, hidden = f
   // The board's keys and what they say (announcer.js). Arrows and
   // the reading keys work on every board, playable or not.
   const [spoken, setSpoken] = useState("");
+  const keysId = useId(); // a sheet with a board stands over a page with one
   const onKey = (e) => {
     if (inert) return;
     const bv = view.current;
@@ -372,7 +373,7 @@ export function Board({ model, onPlay, onHover, label, inert = false, hidden = f
         tabIndex={inert ? -1 : 0}
         role="application"
         aria-label={label || boardName(model.size || 19)}
-        aria-describedby="board-keys"
+        aria-describedby={keysId}
         onKeyDown={onKey}
         onBlur={() => {
           if (view.current) {
@@ -384,7 +385,7 @@ export function Board({ model, onPlay, onHover, label, inert = false, hidden = f
       <span class="sr-only" aria-live="polite" aria-atomic="true">
         {spoken}
       </span>
-      <span class="sr-only" id="board-keys">
+      <span class="sr-only" id={keysId}>
         {t("a11y.keysHelp")}
       </span>
     </div>

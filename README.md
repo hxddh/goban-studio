@@ -20,9 +20,10 @@ text is about.
   history, the problems you have mastered, the last four weeks as dots
   (no streaks) and recent milestones.
 - **Play** (⌘2) — the board. The opponent is one choice: a rank from
-  30 kyu to 7 dan (including calibrated 1 dan and 5 dan rungs, plus
-  Modern or Classical style with the human-style network), played by the
-  KataGo setting that measured closest to it. Teaching mode stops only
+  30 kyu to 8 dan, played by the KataGo setting that measured closest to
+  it. Up to 7 dan it plays the moves people of that rank play, in a Modern
+  or Classical style; the strongest thinks for a fixed time, so it is
+  stronger on a faster computer. Teaching mode stops only
   for a move that changes the game (a blunder, or a mistake that turns a
   won game into a lost one), says why, and can show the better five-move
   continuation on the board; smaller slips wait for the review. A hint
@@ -30,8 +31,11 @@ text is about.
   or a mistake, with the points) when the game teaches or the balance is
   shown. Size-aware byo-yomi with countdown audio and pause (veiling the
   board in rated games), undo and redo, pass, count with open-boundary
-  warnings; a game that used undo, hints or mid-game review is not rated,
-  and says so. A beginner is offered 9×9, then 13×13, then 19×19.
+  warnings; no clock, a time per move, byo-yomi or an increment, with the
+  times you set; a game that used undo, hints or mid-game review is not rated,
+  and says so. After a game, *Rematch* starts the same one again, with the
+  colours swapped if you like, or the opponent that suits you now.
+  A beginner is offered 9×9, then 13×13, then 19×19.
 - **The review** — when a game ends, the same board transitions smoothly
   into its review (reusing KataGo evaluations cached during play): the
   result, then up to three key moves. The board plays the better line by
@@ -62,14 +66,14 @@ text is about.
   in their own group), 20 classics with KataGo's score after every move and at least three key moments each, openings and joseki, and a free board. Import SGF from a
   file, several files, a collection or the clipboard; export SGF or an
   image.
-- **Settings** (⌘, / Ctrl+,) — four panes: General, Board, Playing, Data
-  & About. Language, appearance, larger text, sound volume, your level
+- **Settings** (⌘, / Ctrl+,) — beside the board: General, Board, Playing,
+  Engine, Data, About. Language, appearance, larger text, sound volume, your level
   and daily practice; board style (*Kaya*, *Paper*, or *High contrast*),
   coordinates (on two or all four sides), move numbers (Off, Last 5, or
-  All), traditional board proportions; teaching, rules, and optional
-  downloads (*Human-style play* and *Deep review*); backup and restore,
-  the data folder, updates, and a collapsed engine diagnostics section
-  (Metal, AVX2 or CPU build with *Measure speed*).
+  All), traditional board proportions; teaching and rules; the two
+  larger networks (*Human-style play* and *Deep review*) and the KataGo
+  build that runs (Metal, AVX2 or CPU, with *Measure speed*); backup and
+  restore, the data folder and updates.
 
 The board is playable with Tab, the arrow keys and Space, and with a
 screen reader. ⌘/ (Ctrl+/ on Windows) lists every shortcut.
@@ -77,11 +81,14 @@ screen reader. ⌘/ (Ctrl+/ on Windows) lists every shortcut.
 ## Download and first launch
 
 Downloads are on the [releases page](https://github.com/hxddh/goban-studio/releases).
+The `.dmg` and `.msi` are about 215 MB: they carry the two larger KataGo
+networks, so everything works offline from the first launch. The `.zip`
+packages, which in-app updates use too, are about 20 MB and go without
+them; the app then offers to download the networks.
 
 | Platform | File | First launch |
 | --- | --- | --- |
 | macOS 13 or later (Apple Silicon) | `GobanStudio-macOS-arm64.dmg` or `.zip` | Drag the app to Applications and open it from there. macOS says it cannot verify the app: close the message, then on macOS 15 or later go to System Settings → Privacy & Security → **Open Anyway**; on macOS 14 or earlier right-click the app → Open. |
-| macOS 13 or later (Intel) | `GobanStudio-macOS-x64.dmg` or `.zip` | As for Apple Silicon. |
 | Windows (x64) | `GobanStudio-Windows-x64.msi` (installer, recommended) | Double-click to install for your Windows user, no administrator needed: Start menu entry, `.sgf` files open in Goban Studio, uninstall from Settings → Apps. If SmartScreen appears: More info → Run anyway. WebView2 is preinstalled on Windows 10 and 11. |
 | Windows (x64), portable | `GobanStudio-Windows-x64.zip` | Unzip it anywhere you can write to and run `bin\goban-studio.exe`. Nothing is registered with Windows; opening `.sgf` files by double-click needs one command from the package README. |
 
@@ -90,10 +97,13 @@ notarized, and Windows builds are not Authenticode-signed, until the
 certificates described in [`docs/signing.md`](docs/signing.md) exist.
 Each release's notes, and the README inside each download, are written
 from what that build's signing steps actually did, so they are the place
-to look. Both Windows downloads hold the same app and update themselves
-in place; the installer puts it in `%LOCALAPPDATA%\Programs\Goban Studio`
+to look. Both Windows downloads hold the same app (the installer with the larger
+networks) and update themselves in place; the installer puts it in `%LOCALAPPDATA%\Programs\Goban Studio`
 (details in [`packaging/README-Windows.txt`](packaging/README-Windows.txt)).
 `SHA256SUMS` is attached to every release.
+
+**Intel Macs:** version 23 was the last with a package for them. It keeps
+working, but the update it is offered cannot be installed.
 
 **Windows on ARM:** use the x64 package. Windows 11 on ARM runs it, KataGo
 included, under its x64 emulation; analysis is slower than on a comparable
@@ -108,7 +118,8 @@ Windows binary.
 | Windows | `%LOCALAPPDATA%\dev.hxddh.gobanstudio\Data` |
 
 Inside it, `data` holds your games, progress and settings and `models`
-the optional KataGo networks. Settings → Data & About → **Show data
+the two larger KataGo networks (copied there from the installed app at its
+first launch, or downloaded). Settings → Data → **Show data
 folder** opens it. Nothing is kept inside the app, so replacing or
 updating the app keeps your data and deleting the app leaves it behind.
 *Export backup* writes everything to one file; a restore keeps a snapshot
@@ -124,8 +135,8 @@ No account, no telemetry, and no network request unless you ask for one:
   release. The weekly automatic check is off until you turn it on.
 - **Download and install** fetches that release's package and its
   `SHA256SUMS` from GitHub.
-- **The optional KataGo networks** (Settings → Playing) are fetched when
-  you choose them: the human model from KataGo's GitHub releases, the
+- **The larger KataGo networks** (Settings → Engine), when the package you
+  installed did not carry them, are fetched when you choose them: the human model from KataGo's GitHub releases, the
   stronger network from KataGo's own network server,
   `media.katagotraining.org`.
 
@@ -205,16 +216,17 @@ is verified and what is not.
 
 ## Engine
 
-The packaged app ships KataGo 1.18.1 (the Eigen CPU build) with the b6c96
-network, on every board size. Two platforms also ship a faster build and
-start it when the machine can run it, falling back to the plain build if it
-does not start: KataGo's AVX2 build on Windows (when the processor has
-AVX2), and a Metal build (GPU and Neural Engine) on Apple Silicon Macs.
+The packaged app ships KataGo 1.19.0 (the Eigen CPU build) with the b6c96
+network, on every board size. Each also ships a faster build and
+starts it when the machine can run it, falling back to the plain build if it
+does not start: an AVX2 build on Windows (when the processor has AVX2), and a Metal build (GPU and Neural Engine) on Apple Silicon Macs.
 macOS 13 is the oldest supported release: Zig 0.16, which builds the
 shell, and KataGo's Metal backend both need it. The opponent's strength comes from the
-search budget, from choosing among KataGo's candidates within a loss
-window and, for the weaker ranks, from a share of deliberate beginner's
-moves. Settings → Engines says which build runs (Metal, AVX2 or the
+human model: it plays what people of a rank play, more loosely below its
+20-kyu floor, and with a search that rejects losing moves from about 3 kyu
+up. Without that model it comes from choosing among KataGo's candidates
+within a loss window and, for the weaker ranks, from a share of deliberate
+beginner's moves. Settings → Engine says which build runs (Metal, AVX2 or the
 standard CPU build), why the faster one was given up if it was, and
 Measure speed times one short search per installed network in visits per
 second.
@@ -226,12 +238,13 @@ formula and a 10-kyu anchor. Labels are shown with "≈" because the anchor
 is a model, not people. Method, results and limits:
 [`docs/strength.md`](docs/strength.md).
 
-Two optional networks can be added in Settings → Engines, each pinned by
-address, size and SHA-256 and removable again: KataGo's human model
-(99 MB; the opponent then plays in a human style) and a current strong
-network, kata1-b18c384nbt (98 MB; used for analysis, hints, counting and
-the strongest ranks; it is much larger than the built-in one, so analysis
-is slower on older computers).
+Two larger networks come with the installers, or can be added in Settings →
+Engine, each pinned by address, size and SHA-256 and removable: KataGo's
+human model (99 MB; the opponent then plays in a human style) and a current
+strong network, kata1-b18c384nbt (98 MB; used for analysis, hints, counting
+and the strongest rank). It is much larger than the built-in one, so a review
+opens with a quick look by the built-in network and the strong one then goes
+over the whole game.
 
 In the browser preview there is no KataGo: a small offline engine plays,
 and the interface says so where it matters.
@@ -306,8 +319,8 @@ three packages on the CPUs they ship for, and only then creates the tag
 and the GitHub release:
 
 ```bash
-gh workflow run release.yml --ref main -f tag=v23.0.0
-gh workflow run release.yml -f tag=v23.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
+gh workflow run release.yml --ref main -f tag=v24.0.0
+gh workflow run release.yml -f tag=v24.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
 ```
 
 The tag must be `v` + the version in `package.json`, its notes must exist
@@ -362,7 +375,7 @@ src/net_proxy.zig, net_tunnel.zig        which proxy; the session and the tunnel
 src/update.zig, install.zig, updater/    update check, download and checks, the swap helpers
 src/install_verify.zig, install_package.zig, install_apply.zig
                          signature and sums; the package; the helper and replies
-src/models.zig           the optional network downloads
+src/models.zig           the larger networks: from the installer, or downloaded
 src/macos_open.m, win_close.zig          platform pieces
 
 scripts/tests/, scripts/ui-tests/        the tests, by area
@@ -378,7 +391,7 @@ Each version's notes are in [`.github/release-notes/`](.github/release-notes/).
 ## Licence
 
 MIT. KataGo, Moka and @sabaki/go-board are MIT; the built-in KataGo network
-(g170 b6c96) is CC0, and the optional networks (the human model and
+(g170 b6c96) is CC0, and the two larger networks (the human model and
 kata1-b18c384nbt) are under the
 [KataGo Neural Network License](https://katagotraining.org/network_license/)
 (`engine/model/LICENSE-KataGo-networks.txt`); Inter is under the SIL Open

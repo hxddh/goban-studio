@@ -257,16 +257,16 @@ function listen() {
 }
 
 /** The engine fields of a request (nothing for the standard engine). */
-export function enginePayload({ engine = "standard", profile = "", humanStyle = "raw" } = {}) {
+export function enginePayload({ engine = "standard", profile = "", humanStyle = "raw", humanTemp = 0 } = {}) {
   if (engine === "strong") return { engine };
-  if (engine === "human") return { engine, profile, humanStyle: humanStyle === "search" ? "search" : "raw" };
+  if (engine === "human") return { engine, profile, humanStyle: humanStyle === "search" ? "search" : "raw", ...(humanStyle !== "search" && humanTemp > 0 ? { humanTemp } : {}) };
   return {};
 }
 
 function analyzeAsync(game, node, visits, onInfo, signal, select, out) {
   const id = `k${++nextId}`;
   const stream = typeof onInfo === "function";
-  const payload = { id, ...positionPayload(game, node, visits), stream, ...enginePayload(select) };
+  const payload = { id, ...positionPayload(game, node, visits), ...(select?.maxTime > 0 ? { maxTime: select.maxTime } : {}), stream, ...enginePayload(select) };
   if (stream) listen();
   return new Promise((resolve) => {
     const entry = { size: game.size, onInfo: stream ? onInfo : null };
@@ -311,7 +311,9 @@ function analyzeAsync(game, node, visits, onInfo, signal, select, out) {
  *                    search runs, about five times a second
  *   signal           AbortSignal: abort cancels the search; resolves null
  *   engine           "standard" | "strong" | "human" (see above)
- *   profile, humanStyle   human engine only
+ *   profile, humanStyle, humanTemp   human engine only (`humanTemp`: how widely
+ *                    the "raw" style strays from the profile's likeliest moves)
+ *   maxTime          seconds the search may take at most
  *
  *   status           optional object: `superseded` is set to true when the
  *                    host answered that it cancelled the search although
@@ -324,7 +326,7 @@ function analyzeAsync(game, node, visits, onInfo, signal, select, out) {
  * optional network that is not installed), or it was cancelled or
  * superseded by a newer request.
  */
-export async function analyze(game, { node = game.current, visits = 64, onInfo = null, signal = null, engine = "standard", profile = "", humanStyle = "raw", status: out = null } = {}) {
+export async function analyze(game, { node = game.current, visits = 64, onInfo = null, signal = null, engine = "standard", profile = "", humanStyle = "raw", humanTemp = 0, maxTime = 0, status: out = null } = {}) {
   if (!hasNative() || signal?.aborted) return null;
   const st = await status();
   if (!st?.available || signal?.aborted) return null;
@@ -332,7 +334,7 @@ export async function analyze(game, { node = game.current, visits = 64, onInfo =
   if (!st.async) return null;
   // Optional networks need a host with `models`.
   if (engine !== "standard" && !st.models) return null;
-  return analyzeAsync(game, node, visits, onInfo, signal, { engine, profile, humanStyle }, out);
+  return analyzeAsync(game, node, visits, onInfo, signal, { engine, profile, humanStyle, humanTemp, maxTime }, out);
 }
 
 /* ------------------------------------------- Human policy of moves */

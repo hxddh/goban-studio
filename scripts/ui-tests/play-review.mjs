@@ -148,7 +148,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     assert(out.moments === 1, `${out.moments} key moments`);
     assert(out.tabs.join() === "Key moves,Whole game,Notes", `tabs ${out.tabs}`);
     assert(out.tryBtn === 1, "Try again on the key moment");
-    assert(out.primaries.length === 1 && out.primaries[0] === "New game", `primary: ${out.primaries}`);
+    assert(out.primaries.length === 1 && out.primaries[0] === "Rematch", `primary: ${out.primaries}`);
     assert(out.tools.includes("Export image") && out.tools.includes("Export SGF"), `tools: ${out.tools}`);
     // The analysis and its review are in the game's file, once (the store writes a moment later).
     await page.waitForFunction(() => Object.entries(window.__files).some(([k, v]) => k.startsWith("games/") && JSON.parse(v).analysis), null, { timeout: 3000 });
@@ -169,6 +169,30 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     await page.click(".library-home .game-row");
     await page.waitForSelector(".review-layer .review-result");
     assert(await page.evaluate(() => window.__state.review.source === "record" && !window.__state.review.analyzing && window.__state.review.model.confidence === "high"), "the stored analysis, at once");
+    assert(page.errors.length === 0, page.errors.join("; "));
+    await page.close();
+  });
+
+  await check("play review: after a game, Rematch starts the same game again and its menu the same with the colours swapped", async () => {
+    const page = await fresh();
+    await page.addInitScript(reviewHost);
+    await onboard(page, 1);
+    await page.waitForFunction(() => window.__state.engine?.available === true, null, { timeout: 3000 });
+    const facts = () => page.evaluate(() => ({ owner: window.__state.game.owner, color: window.__state.game.humanColor, impl: window.__state.game.impl, size: window.__state.game.game.size, review: !!window.__state.review }));
+    await playAndResign(page, 2);
+    const first = await facts();
+    await page.click(".review-panel .rematch");
+    await page.waitForFunction((o) => window.__state.game.owner !== o && !window.__state.review, first.owner);
+    const again = await facts();
+    assert(again.color === first.color && again.impl === first.impl && again.size === 9, JSON.stringify({ first, again }));
+    await playAndResign(page, 2);
+    const before = await facts();
+    await page.click(".review-panel .panel-foot .menu-wrap > button");
+    const items = (await page.locator(".menu [role=menuitem]").allInnerTexts()).map((x) => x.split("\n")[0]);
+    assert(items.join("|") === "Rematch, colours swapped|Other settings…|Play from here", `menu: ${items}`);
+    await page.click(".menu [role=menuitem] >> nth=0");
+    await page.waitForFunction((o) => window.__state.game.owner !== o, before.owner);
+    assert((await facts()).color === -before.color, "the other colour");
     assert(page.errors.length === 0, page.errors.join("; "));
     await page.close();
   });

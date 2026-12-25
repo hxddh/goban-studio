@@ -89,14 +89,12 @@ const max_running: u32 = max_stall_retries + 3;
 
 pub const Platform = enum {
     macos_arm64,
-    macos_x64,
     windows_x64,
     unsupported,
 
     pub fn assetName(p: Platform) ?[]const u8 {
         return switch (p) {
             .macos_arm64 => "GobanStudio-macOS-arm64.zip",
-            .macos_x64 => "GobanStudio-macOS-x64.zip",
             .windows_x64 => "GobanStudio-Windows-x64.zip",
             .unsupported => null,
         };
@@ -105,7 +103,6 @@ pub const Platform = enum {
     pub fn label(p: Platform) []const u8 {
         return switch (p) {
             .macos_arm64 => "macos-arm64",
-            .macos_x64 => "macos-x64",
             .windows_x64 => "windows-x64",
             .unsupported => "unsupported",
         };
@@ -115,21 +112,22 @@ pub const Platform = enum {
     pub fn arch(p: Platform) ?std.Target.Cpu.Arch {
         return switch (p) {
             .macos_arm64 => .aarch64,
-            .macos_x64, .windows_x64 => .x86_64,
+            .windows_x64 => .x86_64,
             .unsupported => null,
         };
     }
 };
 
-/// Which package replaces this one. An Intel build running under Rosetta
-/// on Apple Silicon is moved to the native arm64 package. Windows on ARM
+/// Which package replaces this one. No package is published for Intel Macs;
+/// an Intel build running under Rosetta on Apple Silicon is moved to the
+/// arm64 package. Windows on ARM
 /// runs the x64 build under emulation (there is no ARM64 KataGo for
 /// Windows), so it stays on x64.
 pub fn currentPlatform() Platform {
     return switch (builtin.os.tag) {
         .macos => switch (builtin.cpu.arch) {
             .aarch64 => .macos_arm64,
-            .x86_64 => if (runningUnderRosetta()) .macos_arm64 else .macos_x64,
+            .x86_64 => if (runningUnderRosetta()) .macos_arm64 else .unsupported,
             else => .unsupported,
         },
         .windows => switch (builtin.cpu.arch) {
