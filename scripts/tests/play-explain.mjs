@@ -3,7 +3,7 @@
  */
 import { test, MESSAGES, assert, ataris, attributeLoss, classifyMistake, complexity, describe, describeMistakes, empty, keyOf, lossSource, mv, narrate, parse, setLang, settled, simulate, storyText, syntheticReview, t } from "./helpers.mjs";
 import { reportGame } from "./helpers.mjs";
-import { agreed, whyOf } from "../../src/web/js/app/moment-why.js";
+import { agreed, factsOf, whyOf, wordsOf } from "../../src/web/js/app/moment-why.js";
 import { REVIEW } from "../../src/web/js/messages/review.js";
 
 await test("atari detection finds chains with one liberty", () => {
@@ -351,7 +351,7 @@ await test("key moves: the same thing missed twice is told once, and a decided g
   assert.deepEqual(describeMistakes(lost.game, lost.points, 1).top.map((k) => k.index), [41]);
 });
 
-await test("why a move was a mistake: each reason needs its fact, and without one it is said that there is none", () => {
+await test("why a move was a mistake: each reason needs its fact, and without one only where the points went is said", () => {
   const n = 9;
   const map = (v) => new Float32Array(n * n).fill(v);
   const pts = [{ x: 6, y: 6 }, { x: 7, y: 6 }];
@@ -366,30 +366,73 @@ await test("why a move was a mistake: each reason needs its fact, and without on
   // White's own side is read the other way round.
   assert.equal(say({}, -0.7, 0.5, { mover: -1 }).stake.key, "why.stake.mine");
   // The better move is elsewhere, or the region is a small part of the loss: no reason is made up.
-  for (const w of [say({}, 0, -0.6, { best: { x: 1, y: 7 } }), say({ share: 0.2 }, 0.7, -0.5)]) {
-    assert.deepEqual([w.stake.key, w.goal, w.rule, w.clear], ["why.unclear", null, null, false]);
+  for (const [w, stake] of [[say({}, 0, -0.6, { best: { x: 1, y: 7 } }), "place"], [say({ share: 0.2 }, 0.7, -0.5), "spread"]]) {
+    assert.deepEqual([w.stake.key, w.title.key, w.goal.key, w.rule, w.clear], ["why.stake." + stake, "why.title." + stake, "why.goal.only", null, false]);
   }
   // Stones that could be saved and cannot any more; stones that were weak before.
   assert.equal(say({ lost: [{ x: 6, y: 6 }] }, 0.8, -0.9).stake.key, "why.stake.group");
   assert.equal(say({ lost: [{ x: 6, y: 6 }] }, 0.1, -0.4).stake.key, "why.stake.weak");
   assert.equal(say({ lived: [{ x: 6, y: 6 }] }, 0.8, -0.9).stake.key, "why.stake.lived");
   // Stones as good as lost before the move were not what it decided.
-  assert.equal(say({ lost: [{ x: 6, y: 6 }] }, -0.5, -0.9).stake.key, "why.unclear");
+  assert.equal(say({ lost: [{ x: 6, y: 6 }] }, -0.5, -0.9).stake.key, "why.stake.place");
   // Played where nothing was left: the better move is told by where it is, in words all the way down.
   const settled = say({}, 0, -0.6, { attribution: { kind: "territory", regions: [region({})], slow: true } });
   assert.equal(settled.stake.key, "why.stake.settled");
   assert.doesNotMatch(storyText(settled.goal), /object/);
   assert.match(storyText(settled.goal), new RegExp(t("area.bottom-right")));
-  // Nobody to name when there is no better move at all.
-  assert.equal(say({ share: 0.1 }, 0, 0, { best: null }).stake, null);
+  // No better move to name, and nothing known of where: nothing is said.
+  assert.equal(say({ share: 0.1 }, 0, 0, { best: null }).goal, null);
+  const blind = say({}, 0, 0, { ownBefore: null });
+  assert.deepEqual([blind.title, blind.stake, blind.clear], [null, null, false]);
 });
 
-await test("why a move was a mistake: a closer look that finds another kind of reason leaves none", () => {
-  const why = (kind, clear = true) => ({ stake: { key: "why.stake." + kind, params: [] }, goal: null, rule: { key: "why.rule.open", params: [] }, clear });
-  const best = { x: 4, y: 4 };
-  const open = why("open");
-  assert.equal(agreed(open, why("tilt"), best, 9), open, "the same ground, seen a little differently");
-  for (const first of [why("weak"), why("shared"), { ...why("open", false), stake: { key: "why.unclear", params: [] } }]) {
-    assert.deepEqual(agreed(open, first, best, 9), { stake: { key: "why.unclear", params: ["E5"] }, goal: null, rule: null, clear: false });
+await test("why a move was a mistake: an empty corner left open is said from the board, when both looks want it", () => {
+  const empty = Array.from({ length: 19 }, () => Array(19).fill(0));
+  const about = (move) =>
+    factsOf({ mover: 1, move, best: { x: 15, y: 15 }, size: 19, attribution: { kind: "tempo", regions: [], slow: false }, theme: null, ownBefore: new Float32Array(361), ownAfter: new Float32Array(361), better: simulate(empty, 1, [{ x: 15, y: 15 }]), punish: [] });
+  const far = about({ x: 3, y: 18 });
+  const w = wordsOf(agreed(far, far));
+  assert.deepEqual([w.stake.key, w.stake.params, w.rule.key, w.clear], ["why.stake.corner", [{ key: "area.bottom-right" }], "why.rule.open", true]);
+  assert.equal(wordsOf(about({ x: 16, y: 12 })).stake.key, "why.stake.spread", "a move played there already took it");
+  assert.equal(wordsOf(agreed({ ...far, corner: null }, far)).stake.key, "why.stake.spread");
+});
+
+await test("why a move was a mistake: two looks say what both found, the milder of two readings, or only where", () => {
+  const n = 9;
+  const pt = (x, y) => ({ x, y });
+  const look = (r, before, after, more = {}) => {
+    const map = (v) => new Float32Array(n * n).fill(v);
+    const region = { area: "bottom-right", share: 0.8, center: pt(6, 6), points: [pt(6, 6), pt(7, 6)], lost: [], lived: [], ...r };
+    return factsOf({ mover: 1, move: pt(1, 1), best: pt(6, 5), size: n, attribution: { kind: "territory", regions: [region], slow: false }, theme: null, ownBefore: map(before), ownAfter: map(after), better: [], punish: [], ...more });
+  };
+  const both = (a, b) => wordsOf(agreed(a, b));
+  const stake = (a, b) => both(a, b).title.key.slice("why.title.".length);
+  const stone = { lost: [pt(6, 6)] };
+  const group = look(stone, 0.8, -0.9);
+  const weak = look(stone, 0.1, -0.4);
+  const mine = look({}, 0.7, -0.5);
+  const open = look({}, 0, -0.6);
+  const theirs = look({}, -0.4, -0.9);
+  assert.equal(stake(group, group), "group");
+  for (const [a, b, says] of [[group, weak, "weak"], [mine, look({}, 0.7, 0.2), "thin"], [open, look({}, 0.1, -0.1), "tilt"], [open, theirs, "tilt"], [mine, theirs, "place"], [group, open, "place"]]) {
+    assert.equal(stake(a, b), says, `${a.kind} + ${b.kind}`);
+    assert.equal(stake(b, a), says, `${b.kind} + ${a.kind}`);
   }
+  // A race one look sees and the other does not: the stones it was about are still named.
+  const race = look({ lost: [pt(6, 6)], lived: [pt(7, 6)] }, 0.5, -0.5, { attribution: { kind: "semeai", slow: false, regions: [{ area: "bottom-right", share: 0.8, center: pt(6, 6), points: [pt(6, 6)], lost: [pt(6, 6)], lived: [pt(7, 6)] }] } });
+  assert.deepEqual([both(race, weak).stake.key, both(race, weak).stake.params[1]], ["why.stake.weak", "G3"]);
+  // Another part of the board: not even where is sure, only what was better.
+  assert.equal(stake(open, look({ area: "top-left", center: pt(1, 1) }, 0, -0.6)), "better");
+  // The pass that is stored keeps the facts, so they survive JSON.
+  assert.deepEqual(both(JSON.parse(JSON.stringify(group)), weak), both(group, weak));
+});
+
+await test("why a move was a mistake: a cut is said only when the stones are parted for good, and the reply only when both looks expect it", () => {
+  const facts = (rows, moves) => simulate(parse(rows), 1, moves);
+  const about = (better, punish = []) =>
+    wordsOf(factsOf({ mover: 1, move: { x: 0, y: 0 }, best: better[0].move, size: 5, attribution: { kind: "loss", regions: [], slow: false }, theme: null, ownBefore: new Float32Array(25), ownAfter: new Float32Array(25), better, punish }));
+  const parted = about(facts([".....", "..X..", ".O.O.", "..X..", "....."], [{ x: 2, y: 2 }]));
+  assert.equal(storyText(parted.goal), t("why.goal", ["C3", t("why.hint.cut", [t("common.white")])]));
+  const around = about(facts([".....", ".....", ".O.O.", ".....", "....."], [{ x: 2, y: 2 }]));
+  assert.doesNotMatch(storyText(around.goal), new RegExp(t("why.hint.cut", [t("common.white")])), "they can still join under it or over it");
 });

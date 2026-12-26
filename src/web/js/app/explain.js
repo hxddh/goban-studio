@@ -12,7 +12,7 @@
  */
 import { BLACK } from "../rules.js";
 import { attributeLoss, classifyMistake, lossSource } from "./insight.js";
-import { agreed, whyOf } from "./moment-why.js";
+import { agreed, factsOf, wordsOf } from "./moment-why.js";
 import { narrate, simulate } from "./story.js";
 import { wholeTheme } from "../play/whole-board.js";
 
@@ -92,7 +92,7 @@ export function explainMistake(m, a, b, { refined = null, line = null, size } = 
   const played = narrate(simulate(signMap, mover, playedMoves, { ownership: a?.ownership || null }));
   const story = { better, played, playedFrom };
   const own = simulate(signMap, mover, [{ x: m.move.x, y: m.move.y }])[0];
-  const why = whyOf({
+  const found = factsOf({
     mover,
     move: m.move,
     best: m.best,
@@ -105,7 +105,7 @@ export function explainMistake(m, a, b, { refined = null, line = null, size } = 
     punish: facts,
     selfAtari: !!own?.selfAtari,
   });
-  return { source, attribution, theme, story, why, refined: !!refined };
+  return { source, attribution, theme, story, facts: found, why: wordsOf(found), refined: !!refined };
 }
 
 /** A lead this large, held before and after a move by the same side, is a game already decided. */
@@ -174,10 +174,11 @@ function worthStudying(all, points, size) {
  * `refined` maps a main-line index to a deeper analysis of the position
  * after that move, with one of the position before it as `before`
  * (review-analysis.js refineKeyMoves): the loss is then measured by them, and a mistake it does not bear out is dropped.
+ * `sure`: only the ones looked at twice (`first`), which is what is shown.
  * `every`: each costly move for itself, for counting (learn-game.js), not
  * the ones worth studying.
  */
-export function describeMistakes(game, points, color = null, n = 3, refined = null, { every = false } = {}) {
+export function describeMistakes(game, points, color = null, n = 3, refined = null, { every = false, sure = false } = {}) {
   const all = lossesOf(game, points);
   const line = game.mainLine();
   const costly = all
@@ -188,7 +189,7 @@ export function describeMistakes(game, points, color = null, n = 3, refined = nu
       const b = r.before || points[m.index - 1];
       return { ...m, loss: m.move.color * (b.scoreLead - r.scoreLead), ...(r.before?.best ? { best: b.best, pv: b.pv } : {}) };
     })
-    .filter((m) => m.loss >= 2 && !m.move.pass && (color == null || m.move.color === color))
+    .filter((m) => m.loss >= 2 && (!sure || refined?.[m.index]?.first) && !m.move.pass && (color == null || m.move.color === color))
     .sort((a, b) => b.loss - a.loss);
   const top = (every ? costly : worthStudying(costly, points, game.size))
     .slice(0, n)
@@ -197,15 +198,20 @@ export function describeMistakes(game, points, color = null, n = 3, refined = nu
       const a = refined?.[m.index]?.before || points[m.index - 1];
       const b = points[m.index];
       const ex = explainMistake(m, a, b, { refined: refined?.[m.index] || null, line, size: game.size });
-      // Looked at twice: a reason is given only when both looks find it.
-      if (refined?.[m.index]?.before) ex.why = agreed(ex.why, explainMistake(m, points[m.index - 1], b, { line, size: game.size }).why, m.best, game.size);
+      // Looked at twice: only what both looks found is said. (`first`: the closer look before this one; a game stored without it has the whole-game pass.)
+      const r = refined?.[m.index];
+      const look = ex.facts;
+      if (r?.before) {
+        ex.facts = agreed(r.first || explainMistake(m, points[m.index - 1], b, { line, size: game.size }).facts, ex.facts);
+        ex.why = wordsOf(ex.facts);
+      }
       // No tactic in it: its kind on the whole board, which is what there is to practise.
       ex.theme ||= wholeTheme({ size: game.size, best: m.best, played: m.move, last: m.before.move });
       const bestLead = a?.moves?.[0]?.scoreLead;
       const accept = (a?.moves || [])
         .filter((c) => !c.pass && (c.visits || 0) > 0 && Number.isFinite(c.scoreLead) && m.move.color * (bestLead - c.scoreLead) <= 1.5)
         .map((c) => ({ x: c.x, y: c.y }));
-      return { ...m, ...ex, accept: accept.length ? accept : m.best && !m.best.pass ? [{ x: m.best.x, y: m.best.y }] : [] };
+      return { ...m, ...ex, look, accept: accept.length ? accept : m.best && !m.best.pass ? [{ x: m.best.x, y: m.best.y }] : [] };
     });
   return { all, top };
 }

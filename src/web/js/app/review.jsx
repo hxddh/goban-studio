@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef } from "preact/hooks";
 import { BLACK, WHITE, coordLabel, formatPoints } from "../rules.js";
-import { currentLang, t, textLang, tn } from "../i18n.js";
+import { t, textLang } from "../i18n.js";
 import { state, update, useSlice } from "./store.js";
 import * as C from "./controller.js";
 import { storyText } from "./story.js";
@@ -16,14 +16,15 @@ import { ScoreCard } from "./score-card.jsx";
 import { HumanHint } from "./human-hint.jsx";
 import { NextLevel, RematchButton, swapItem } from "./next-game.jsx";
 import { BLUNDER, MISTAKE } from "./summary.js";
-import { accuracyText, lossText, momentWords, ratingChangeText, reviewFacts, reviewHeadline } from "../play/review-image.js";
+import { accuracyText, lossText, ratingChangeText, reviewFacts, reviewHeadline } from "../play/review-image.js";
 import { Toolbar } from "./chrome.jsx";
 import { BookExitNote } from "./explorer.jsx";
-import { classicYear, colorName, moveNumbers } from "./game-view.js";
+import { classicYear, moveNumbers } from "./game-view.js";
 import { rankText } from "./estimate-label.js";
-import { Chart } from "./review-chart.jsx";
+import { Chart, Track } from "./review-chart.jsx";
 import { hoverPreview, liveCandidates } from "./review-reply.js";
 import { Words } from "./words.jsx";
+import { ClassicMoments, MomentNumbers, Moments, TryCard, shownMoment } from "./review-moments.jsx";
 
 export function ReviewView() {
   const s = state;
@@ -155,7 +156,7 @@ function ReviewTools() {
     <div class="tool-group">
       {state.engine.available && <Tool icon="sparkle" label={t("review.liveToggle")} active={state.settings.liveAnalysis} onClick={C.toggleLive} />}
       <Tool icon="eye" label={t("review.ownership")} active={r.ownership} onClick={C.toggleOwnership} />
-      {!meta.classic && !meta.free && <Tool icon="image" label={t("report.exportImage")} onClick={C.exportReviewImage} disabled={r.analyzing || !r.model || r.model.confidence === "none"} />}
+      {!meta.classic && !meta.free && <Tool icon="image" label={t("report.exportImage")} onClick={C.exportReviewImage} disabled={!r.settled || !r.model || r.model.confidence === "none"} />}
       <Tool icon="share" label={t("common.exportSgf")} onClick={() => C.exportSGF(r.game, meta.name || (meta.classic ? meta.classic.id : "goban-studio"))} />
       <span class="tool-sep" />
       <Tool icon="close" label={`${t("review.close")} (Esc)`} onClick={C.closeReview} />
@@ -191,100 +192,69 @@ function ReviewNav() {
   );
 }
 
-/** A moment's reason, what the better move does, and the habit to take from it (moment-why.js). */
-export function WhyText({ stake = null, goal = null, rule = null }) {
-  return (
-    <>
-      {(stake || goal) && (
-        <p class="why-text">
-          {/* Full-width punctuation carries its own space. */}
-          {[stake, goal].filter(Boolean).map(storyText).join(/^(zh|ja)$/.test(currentLang()) ? "" : " ")}
-        </p>
-      )}
-      {rule && <p class="why-rule">{t("why.rule", [storyText(rule)])}</p>}
-    </>
-  );
+/** What the numbers on the board are, or the candidate pointed at; else who leads. */
+function liveText(r, e, where) {
+  const live = r.live && r.live.nodeId === r.game.current.id;
+  const hv = hoverPreview(r);
+  if (hv) {
+    const delta = hv.delta != null && Math.abs(hv.delta) >= 0.05 ? t("review.candidateDelta", [hv.delta >= 0 ? "+" : "−", formatPoints(Math.round(Math.abs(hv.delta) * 10) / 10)]) : "";
+    return t("review.candidateHover", [coordLabel(hv.cand.x, hv.cand.y, r.game.size), Math.round((hv.winrate ?? 0.5) * 100), delta]);
+  }
+  const lead = t("play.evalText", [e.scoreLead >= 0 ? t("common.black") : t("common.white"), formatPoints(Math.round(Math.abs(e.scoreLead) * 2) / 2)]);
+  return `${where ? `${t("review.estimateAt", [Math.max(0, C.reviewIndex())])} · ` : ""}${lead}${live && !r.live.done ? ` · ${t("review.liveSearching")}` : ""}`;
 }
 
-function KeyMove({ km }) {
+const known = (e) => !!e && (Number.isFinite(e.winrate) || Number.isFinite(e.scoreLead));
+
+/** Who leads at the position on the board (its own component: it changes with every answer of the analysis). */
+function Lead() {
+  useSlice("analysis");
+  const e = C.currentEval();
+  return known(e) ? <span class="lead">{liveText(state.review, e, false)}</span> : null;
+}
+
+/** While KataGo looks at the position, what the numbers on the board mean. */
+function LiveLegend() {
+  useSlice("analysis");
   const r = state.review;
-  const size = r.game.size;
-  const v = r.variation?.index === km.index ? r.variation : null;
-  const open = r.focus === km.index;
-  const story = km.story;
-  const line = v?.story ? v.kind : null;
-  const steps = line ? story?.[line] || [] : [];
-  const step = steps[v?.step];
-  const lost = Math.round(km.loss * 2) / 2;
-  const lineButton = (kind, label) => (
-    <button type="button" class={v?.kind === kind ? "on" : ""} aria-pressed={v?.kind === kind} onClick={() => (story?.[kind]?.length ? C.playStory(km, kind) : C.showVariation(km, kind))}>
-      {label}
-    </button>
-  );
-  return (
-    <li class={`key-move ${open ? "on" : ""}`}>
-      <button type="button" class="key-head" aria-expanded={open} onClick={() => C.focusMistake(km)}>
-        <Stone color={km.move.color} size={12} />
-        <span>{t("review.moveLabel", [km.index, colorName(km.move.color), coordLabel(km.move.x, km.move.y, size)])}</span>
-        <em>{tn("review.lossN", lost, [formatPoints(lost)])}</em>
-      </button>
-      {open && (
-        <>
-          <WhyText {...km.why} />
-          <div class="seg-mini" role="group" aria-label={t("story.title")}>
-            {(story?.better?.length > 0 || (km.best && !km.best.pass)) && lineButton("better", t("story.better"))}
-            {lineButton("played", t("story.played"))}
-            {C.canTry(km.index) && (
-              <button type="button" class="try-again" onClick={() => C.tryAgain(km.index)}>
-                {t("try.again")}
-              </button>
-            )}
-          </div>
-          {step && (
-            <div class="story">
-              <ol aria-label={t("story.title")}>
-                {steps.map((st, i) => (
-                  <li>
-                    <button type="button" class={i === v.step ? "on" : ""} aria-label={`${st.n} ${storyText(st)}`} aria-current={i === v.step ? "step" : undefined} onClick={() => C.showStory(km, line, i)}>
-                      {st.n}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              <p class="fine">
-                {storyText(step)}
-                {line === "played" && story.playedFrom === "game" && t("story.playedGame")}
-              </p>
-            </div>
-          )}
-          {km.again.length > 0 && <p class="fine">{t("why.again", [km.again.slice(0, 5).join(t("today.week.sep"))])}</p>}
-        </>
-      )}
-    </li>
-  );
+  if (!r.live || r.live.nodeId !== r.game.current.id || r.variation || hoverPreview(r)) return null;
+  return <span class="fine">{t("review.candidatesLegend")}</span>;
 }
 
 function LiveLine() {
   useSlice("analysis");
   const r = state.review;
   const e = C.currentEval();
-  if (!e || !(Number.isFinite(e.winrate) || Number.isFinite(e.scoreLead))) return null;
+  if (!known(e)) return null;
   // (A classic's own numbers are points only: the bar is full at 30.)
   const b = Number.isFinite(e.winrate) ? Math.round(e.winrate * 100) : Math.round(50 + (Math.max(-30, Math.min(30, e.scoreLead)) / 30) * 50);
-  const live = r.live && r.live.nodeId === r.game.current.id;
-  const hv = hoverPreview(r);
-  const hvDelta = hv?.delta != null && Math.abs(hv.delta) >= 0.05 ? t("review.candidateDelta", [hv.delta >= 0 ? "+" : "−", formatPoints(Math.round(Math.abs(hv.delta) * 10) / 10)]) : "";
   return (
     <div class="eval-bar">
       <div class="eval-track">
         <i style={{ width: `${b}%` }} />
       </div>
-      <span class="fine">
-        {hv
-          ? t("review.candidateHover", [coordLabel(hv.cand.x, hv.cand.y, r.game.size), Math.round((hv.winrate ?? 0.5) * 100), hvDelta])
-          : `${t("review.estimateAt", [Math.max(0, C.reviewIndex())])} · ${t("play.evalText", [e.scoreLead >= 0 ? t("common.black") : t("common.white"), formatPoints(Math.round(Math.abs(e.scoreLead) * 2) / 2)])}${live && !r.live.done ? ` · ${t("review.liveSearching")}` : ""}`}
-      </span>
-      {live && !r.variation && !hv && <span class="fine">{t("review.candidatesLegend")}</span>}
+      <span class="fine">{liveText(r, e, true)}</span>
+      <LiveLegend />
+    </div>
+  );
+}
+
+/** Where the board is in the game, who leads there, and the whole game under it, to move along (review-chart.jsx Track). */
+function GameLine() {
+  const r = state.review;
+  const i = C.reviewIndex();
+  const depth = C.reviewDepth();
+  const max = r.game.mainLine().length - 1;
+  return (
+    <div class="game-line" role="toolbar" aria-label={t("review.nav")}>
+      <div class="eval-bar">
+        <IconButton icon="prev" label={`${t("review.previous")} (←)`} onClick={() => C.reviewStep(-1)} disabled={depth === 0} />
+        <span class="nav-count">{i < 0 ? t("review.variationDepth", [depth]) : t("review.moveOf", [i, max])}</span>
+        <IconButton icon="next" label={`${t("review.next")} (→)`} onClick={() => C.reviewStep(1)} disabled={!r.game.current.children.length} />
+        <Lead />
+      </div>
+      <Track />
+      <LiveLegend />
     </div>
   );
 }
@@ -328,21 +298,8 @@ function Variations() {
   );
 }
 
-/** No key mistakes: praise only a player who did not fall behind. */
-function noMistakesText(r) {
-  if (r.meta.classic || !C.ownGame(r)) return t("review.noKeyMovesNeutral");
-  const line = r.game.mainLine();
-  const res = line[line.length - 1].result || "";
-  const pts = r.points.filter(Boolean);
-  const lead = pts.length ? pts[pts.length - 1].scoreLead : 0;
-  const me = r.meta.humanColor ?? null;
-  if (me == null) return t("review.noKeyMovesNeutral");
-  const lost = res ? res.startsWith("B") !== (me === BLACK) : me * lead < -2;
-  return lost ? t("review.noKeyMovesBehind") : t("review.noKeyMoves");
-}
-
 /** The result of the game, its facts and the change of your estimate: the review's first line. */
-function ResultLine() {
+function ResultLine({ compact = false }) {
   useSlice("analysis");
   const r = state.review;
   const classic = r.meta.classic;
@@ -361,11 +318,21 @@ function ResultLine() {
   const headline = m ? reviewHeadline(m) : C.resultText(result);
   const rating = ratingChangeText(C.reviewRating());
   const unrated = rating ? "" : C.reviewUnrated(r);
+  // With a key move on the board its title is the heading; the result is one line over it.
+  const more = C.canRecount(r) && !r.recount && <MoreMenu id="review-result" label={t("review.resultMore")} items={[{ icon: "replay", label: t("recount.again"), onClick: C.startRecount }]} />;
+  if (compact)
+    return (
+      <header class="review-result compact">
+        <span class="result-big">{headline}</span>
+        {(rating || unrated) && <span class={rating ? "review-rating" : "unrated-note"}>{rating || unrated}</span>}
+        {more}
+      </header>
+    );
   return (
     <header class="review-result" aria-live="polite">
       <div class="result-head">
         <h2 class="result-big"><Words>{headline}</Words></h2>
-        {C.canRecount(r) && !r.recount && <MoreMenu id="review-result" label={t("review.resultMore")} items={[{ icon: "replay", label: t("recount.again"), onClick: C.startRecount }]} />}
+        {more}
       </div>
       {m && <span class="fine">{reviewFacts(m)}</span>}
       {rating && <span class="fine review-rating">{rating}</span>}
@@ -512,153 +479,6 @@ function FreeBoardPanel() {
 }
 
 /**
- * A classic's famous moves (Written ones only — KataGo's swings
- * read as noise, docs/classics-katago.json keeps them for writing more).
- * Each row goes to its move; the note of the move on the board is shown.
- */
-
-function ClassicMoments({ classic }) {
-  const r = state.review;
-  const line = r.game.mainLine();
-  const at = C.reviewIndex();
-  const moments = (classic.moments || []).filter((mo) => line[mo.index]?.move);
-  if (!moments.length) return null;
-  return (
-    <section class="key-moves classic-moments">
-      <h2 class="slot-title">{t("review.classicMoments")}</h2>
-      <ol>
-        {moments.map((mo) => {
-          const mv = line[mo.index].move;
-          const on = at === mo.index;
-          const where = mv.pass ? t("common.pass") : coordLabel(mv.x, mv.y, r.game.size);
-          return (
-            <li class={`key-move ${on ? "on" : ""}`}>
-              <button type="button" class="key-head" aria-current={on ? "step" : undefined} onClick={() => C.reviewGoto(mo.index)}>
-                <Stone color={mv.color} size={12} />
-                <span>{C.tx(mo.title)}</span>
-                <em class="cm-at">
-                  {mo.index} · {where}
-                </em>
-              </button>
-              {on && <p>{C.tx(mo.note)}</p>}
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
-}
-
-/** The key moments: KataGo's key mistakes, or the offline estimate's turning points only. */
-function Moments() {
-  useSlice("analysis");
-  const r = state.review;
-  const m = r.model;
-  if (r.analyzing) return null;
-  // A classic opened without KataGo has its own curve and notes; nothing is missing.
-  if ((!m || m.confidence === "none") && r.leads) return null;
-  if (!m || m.confidence === "none") return <p class="muted">{t("report.noAnalysis")}</p>;
-  if (m.confidence !== "high") {
-    // Honesty: no loss and no better move from the estimate.
-    if (!m.moments.length) return <p class="muted">{t("review.noTurningPoints")}</p>;
-    return (
-      <section class="key-moves turning-points">
-        <h2 class="slot-title">{t("report.turningPoints")}</h2>
-        <ol>
-          {m.moments.map((mo) => {
-            const w = momentWords(m, mo);
-            return (
-              <li class={`key-move ${r.focus === mo.index ? "on" : ""}`}>
-                <button type="button" class="key-head" onClick={() => C.reviewGoto(mo.index)}>
-                  <Stone color={mo.color} size={12} />
-                  <span>
-                    {w.title} · {w.played}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-    );
-  }
-  return (
-    <section class="key-moves">
-      {r.keyMoves.length ? (
-        <>
-          <ol aria-label={t("report.moments")}>
-            {r.keyMoves.map((km) => (
-              <KeyMove km={km} />
-            ))}
-          </ol>
-        </>
-      ) : (
-        <p class="muted">{noMistakesText(r)}</p>
-      )}
-    </section>
-  );
-}
-
-/** The key moves; the curve stands in while they are looked for, and where there are none. */
-function MovesTab() {
-  useSlice("analysis");
-  const r = state.review;
-  const none = r.analyzing || (!r.meta.classic?.moments?.length && !r.model?.moments.length);
-  return (
-    <>
-      <Moments />
-      {none && r.model?.confidence !== "none" && <Chart />}
-    </>
-  );
-}
-
-/** A key moment tried again: the prompt, then KataGo's verdict. */
-function TryCard() {
-  const r = state.review;
-  const tr = r.trial;
-  const size = r.game.size;
-  const next = C.triable(r).some((m) => m.index > tr.index);
-  let text;
-  let tone = "";
-  if (tr.status === "open") text = t("try.prompt", [colorName(tr.color)]);
-  else if (tr.status === "judging") text = t("try.judging");
-  else if (tr.status === "good") {
-    text = t("try.good");
-    tone = "good";
-  } else {
-    text = t("try.bad", [formatPoints(tr.loss), tr.best ? coordLabel(tr.best.x, tr.best.y, size) : "—"]);
-    tone = "bad";
-  }
-  return (
-    <section class={`card try-card enter-up ${tone}`} aria-labelledby="try-title">
-      <h2 id="try-title" class="slot-title">
-        {t("try.title", [tr.index])}
-      </h2>
-      <p class="try-verdict" aria-live="polite">
-        {text}
-      </p>
-      <div class="actions wrap">
-        {tr.status === "bad" && (
-          <Button onClick={C.tryRetry}>
-            {t("try.again")}
-          </Button>
-        )}
-        {(tr.status === "good" || tr.status === "bad") && (
-          <Button kind={tr.status === "good" ? "secondary" : "ghost"} onClick={C.tryNext}>
-            {next ? t("try.next") : t("try.done")}
-          </Button>
-        )}
-        {(tr.status === "open" || tr.status === "judging") && (
-          <Button kind="ghost" onClick={C.closeTrial}>
-            {t("try.stop")}
-          </Button>
-        )}
-      </div>
-    </section>
-  );
-}
-
-/**
  * One quiet status line while the game is analysed, or when it is only estimated.
  * The parts of the review an analysis tick changes (this line, the chart,
  * the evaluation, the result's facts, the key moments) follow the
@@ -670,13 +490,11 @@ function ReviewStatus() {
   const progress = Math.round((r.analyzed / r.game.mainLine().length) * 100);
   const line = r.analyzing
     ? t(r.engine === "estimate" ? "review.estimating" : "review.analyzing", [progress])
-    : r.finer
-      ? t("review.finer", [progress])
-      : r.refining
-        ? t("story.refining")
-        : r.engine !== "katago" && !r.leads
-          ? t("review.estimateNote")
-          : "";
+    : r.refining
+      ? t("story.refining")
+      : r.engine !== "katago" && !r.leads
+        ? t("review.estimateNote")
+        : "";
   return (
     <p class="fine review-status" aria-live="polite">
       {line && <span>{line}</span>}
@@ -699,7 +517,7 @@ function ReviewPanel() {
   };
   return (
     <aside class="panel review-panel" aria-label={t("review.title")}>
-      <ResultLine />
+      <ResultLine compact={tab === "analysis" && !r.trial && !r.recount && !meta.classic && !!shownMoment(r)} />
       <ReviewStatus />
       {r.draft && <DraftBar />}
       {r.recount ? (
@@ -708,7 +526,10 @@ function ReviewPanel() {
         <TryCard />
       ) : (
         <>
-          <Segmented class="review-tabs" value={tab} options={tabs} onChange={setTab} label={t("review.tabs")} />
+          <div class="review-head">
+            <Segmented class="review-tabs" value={tab} options={tabs} onChange={setTab} label={t("review.tabs")} />
+            <MomentNumbers />
+          </div>
           <div class="review-tab" role="tabpanel" aria-label={tabs.find((x) => x.value === tab).label}>
             {tab === "analysis" && (
               <>
@@ -719,7 +540,7 @@ function ReviewPanel() {
                   </section>
                 )}
                 {meta.classic && <ClassicMoments classic={meta.classic} />}
-                <MovesTab />
+                <Moments />
                 <Variations />
               </>
             )}
@@ -743,8 +564,15 @@ function ReviewPanel() {
       )}
 
       <div class="panel-foot">
-        <LiveLine />
-        <ReviewNav />
+        {tab === "summary" && !r.trial && !r.recount ? (
+          // The large chart is on the page: the plain way along the game is enough.
+          <>
+            <LiveLine />
+            <ReviewNav />
+          </>
+        ) : (
+          <GameLine />
+        )}
         {!r.recount && <ReviewFoot />}
       </div>
     </aside>
@@ -768,7 +596,7 @@ function GameSummary() {
   const r = state.review;
   // The phases only say what the analysis can back: never for the offline
   // estimate, which can only point at turning points.
-  const m = r.analyzing ? null : r.model;
+  const m = r.analyzing || !r.settled ? null : r.model;
   if (!m?.phases?.length) return null;
   return (
     <section class="game-summary">

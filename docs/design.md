@@ -62,6 +62,8 @@ Rules: weights are 400, 500 (labels, buttons) and 600 (headings) only.
 Clocks and years take the serif at 400. Hierarchy comes from face, size and colour (`--text`, `--text-2`, `--text-3`). Numbers that change (clocks, captures, scores, move counts) use
 tabular figures. Nothing below 13 px. With **Larger text** every token but
 `--t-label` goes one step up (42/54, 27/36, 19/28, 17/27, 18/31, 15/22, 14/20).
+A large window (1680 × 940 and more) takes that step by itself, `--t-label`
+too, and a wider column; *Larger text* is then one step more.
 
 ## 3. Space and layout
 
@@ -165,6 +167,7 @@ else casts a shadow.
 | `--shadow-raised` | 0 0 0 .5px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.08) | none | the selected segment |
 | `--shadow-knob` | 0 1px 2px rgba(0,0,0,.25) | 0 1px 2px rgba(0,0,0,.25) | a switch's knob |
 | `--ring-selected` | 0 0 0 1px var(--text) | 0 0 0 1px var(--text) | the chosen card (its border, doubled) |
+| `--ring-mark` | inset 2px 0 0 var(--text) | inset 2px 0 0 var(--text) | the row whose position is on the board |
 | `--ring-line` | 0 0 0 1px var(--line-2) | 0 0 0 1px var(--line-2) | the running clock |
 | `--ring-track` | inset 0 0 0 1px var(--line) | 0 0 0 1px rgba(255,255,255,.14) | the win-rate bar |
 | `--ring-inset` | inset 0 0 0 1.5px | inset 0 0 0 1.5px | an outlined letter in the explorer; a colour follows |
@@ -383,29 +386,36 @@ force; the table gives the light standard palette.
   turns into its review on the same page; a game opened from the history
   opens in the same view. Board left, panel right: the result line (the
   result, the game's facts, the change of the estimate or why the game
-  was not rated), then three tabs (segmented control). *Key moves*: up to
-  three, the costliest open. The board plays its better line by itself, a
+  was not rated; one small line while a key move is on the page), then
+  three tabs (segmented control), with the key moves' numbers at the end
+  of the same row, always there. *Key moves*: up to three, one at a time,
+  the costliest first: what went wrong as the heading, why, the move and
+  what it cost, and the two lines to look at. The board plays its better line by itself, a
   stone every 0.6 s up to five, as numbered see-through stones (all at once
   with reduced motion), so the better way is seen, not read as coordinates.
   The text is what the move was about, what the better move does, and, with
   an accent rule at its left, one habit for the next game. Each sentence
   needs a fact on the board or in KataGo's ownership
-  (`src/web/js/app/moment-why.js`); without one, or when a closer look
-  finds another kind of reason than the first, the panel says there is no
-  simple reason, and gives no habit. The same thing missed again within
+  (`src/web/js/app/moment-why.js`), and that both of KataGo's closer looks
+  found it, the second twice as long; where they differ the milder of the
+  two readings is said, else only what is sure: where the points went, the
+  better move and what it does, and no habit. No key move is shown before
+  both looks are done, so none is taken back: until then there are the
+  line of the game and the progress. The same thing missed again within
   thirty moves is one key move, and moves of a decided game give way
-  (`explain.js`). The steps of the line are small numbers in a row with the
-  words of the one on the board. An offline estimate shows its turning
+  (`explain.js`). The step of the line on the board is said in words, with
+  a small arrow at each side. An offline estimate shows its turning
   points only, without a loss or a better move. *Whole game*: the balance
   chart (Black's lead above the line in Black's colour, White's below in
   White's; the key moves marked with their numbers, the one on the board in
   the accent), where the game left the book, and the game in three phases
-  (only when KataGo analysed it). While the analysis runs, and in a game
-  without key moves, the chart stands in the first tab. *Notes*: comment,
+  (only when KataGo analysed it). *Notes*: comment,
   marks, variation tree, and two small Undo / Redo buttons for the edits.
-  The evaluation of the position on the board is one line at the foot, over
-  the step controls (hovering a live candidate previews its continuation on
-  the board and shows its win rate and score delta there). A key move of a
+  At the foot, over every tab but *Whole game* (which has the large chart):
+  the move, who leads there, and the whole game as one line to move along
+  (a range input drawn as the lead, the key moves as dots; hovering a live
+  candidate previews its continuation on the board and shows its win rate
+  and score delta there). A key move of a
   KataGo-analysed game of your own has *Try again*: the board goes to the
   position before it and the panel shows one card with KataGo's verdict
   (no primary in it). Under the result of a game against the computer,

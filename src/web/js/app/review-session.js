@@ -8,9 +8,9 @@ import * as Audio from "../audio.js";
 import { state, update, toast, announce } from "./store.js";
 import { back, canGoBack, remember, isRestoring, resumeLive } from "./ctl-core.js";
 import { reviewFits } from "../play/review-model.js";
-import { isOwnGame, knownPoints, notePoints, queueAnalysis, storedAnalysis, storedCloser, takeOver } from "../play/analysis.js";
+import { isOwnGame, knownPoints, looksDone, notePoints, queueAnalysis, storedAnalysis, storedCloser, takeOver } from "../play/analysis.js";
 import { attach, detach, dropDraft, leaveModes, recordIdOf, startLive, stopLive } from "./review-position.js";
-import { analyzeReview, editTarget, edited, jumpToFirst, keyMovesOf, persist, refineKeyMoves, refreshModel, saveEdits, stopReviewWork } from "./review-analysis.js";
+import { analyzeReview, editTarget, edited, jumpToFirst, keyMovesOf as keyMistakes, persist, refineKeyMoves, refreshModel, saveEdits, settle, stopReviewWork } from "./review-analysis.js";
 import { recountToggle, tryMove } from "./review-try.js";
 import { record, toggleMark } from "./review-edit.js";
 import { gotoNode } from "./review-nav.js";
@@ -64,9 +64,6 @@ export function openReview(game, meta = {}) {
     leads: classicLeads(meta.classic, line),
     analyzing: false,
     analyzed: 0,
-    // The points are the quick look's (analyzeReview); `finer` holds the stronger network's while it goes over the game.
-    quick: false,
-    finer: null,
     engine: null,
     keyMoves: [],
     ownership: false,
@@ -86,6 +83,8 @@ export function openReview(game, meta = {}) {
     refining: false,
     // All of them are done, and stored with the game.
     closer: false,
+    // The key moves are final and may be shown: never before, so that none shown is taken back (review-analysis.js settle).
+    settled: false,
     // The review model (play/review-model.js buildReview), the board-click
     // mark tool (null | a MARK_KINDS entry) and the state of record edits.
     model: null,
@@ -112,7 +111,7 @@ export function openReview(game, meta = {}) {
   if (!points && rec) points = storedAnalysis(rec, game);
   if (points && rec?.closer) {
     review.refined = storedCloser(rec, game);
-    review.closer = Object.keys(review.refined).length > 0 || !!storedAnalysis(rec, game);
+    review.closer = true;
   }
   let existing = null;
   if (!points && id) {
@@ -126,8 +125,8 @@ export function openReview(game, meta = {}) {
     review.points = points.slice();
     review.analyzed = line.length;
     review.engine = points[0]?.source || null;
-    review.keyMoves = keyMovesOf(review);
-    refreshModel(review);
+    if (review.engine !== "katago" || !state.engine.available || (review.closer && looksDone(keyMistakes(review), review.refined))) settle(review);
+    else refreshModel(review);
   }
   update((s) => {
     s.review = review;
@@ -142,7 +141,7 @@ export function openReview(game, meta = {}) {
   else if (!points && review.leads && !state.engine.available) review.autoJump = false;
   else if (!points) analyzeReview(review, { existing });
   else {
-    if (review.autoJump) jumpToFirst(review);
+    if (review.settled && review.autoJump) jumpToFirst(review);
     // A stored review older than this model, or none: write it again.
     if (id && !reviewFits(rec?.report, game)) persist(review);
     refineKeyMoves(review);
@@ -187,8 +186,7 @@ function handOver(r) {
   if (!r || !(r.analyzing || r.refining)) return;
   const id = recordIdOf(r);
   if (!id) return;
-  if (r.finer) notePoints(id, r.game, r.finer);
-  else if (r.analyzing && !r.quick) notePoints(id, r.game, r.points);
+  if (r.analyzing) notePoints(id, r.game, r.points);
   if (isOwnGame(Games.getGame(id))) queueAnalysis(id);
 }
 
