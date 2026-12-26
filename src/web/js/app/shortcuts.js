@@ -23,7 +23,7 @@ export const SHORTCUTS = [
   { command: "game.pass", key: "p", shift: true, label: "common.pass", when: "idle" },
   { command: "game.hint", key: "h", shift: true, label: "common.hint", when: "idle" },
   { command: "game.review", key: "r", shift: true, label: "play.reviewSoFar", when: "idle" },
-  { command: "view.focus", key: ".", label: "play.focus", when: "noSheet" },
+  { command: "view.awake", key: ".", label: "play.showAround", when: "noSheet" },
   { command: "app.settings", key: ",", label: "nav.settings", when: "always" },
   { command: "go.today", key: "1", label: "nav.today", when: "noSheet", group: "spaces" },
   { command: "go.play", key: "2", label: "nav.play", when: "noSheet", group: "spaces" },

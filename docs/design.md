@@ -77,6 +77,7 @@ control), never for the distance between two things on a page.
 | `--s-6` | 32 px | between sections |
 | `--s-7` | 48 px | an empty state's breathing room |
 | `--s-8` | 64 px | the foot of a page |
+| `--name-line` | 30 px | the line of a player's name in a game: one height, large (their turn) or small |
 
 A page is a grid of two columns (`.place`):
 
@@ -122,8 +123,8 @@ one accent, two signals.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--bg` | #ECEEEA | #101413 | the page: a cool paper by day, the dark of a room by night |
-| `--surface` | #F7F8F5 | #1A1F1D | sheets, menus, fields |
+| `--bg` | #ECEEEA | #1A1F1D | the page: a cool paper by day, the dark of a room by night |
+| `--surface` | #F7F8F5 | #252B28 | sheets, menus, fields |
 | `--fill` | rgba(22,26,24,.05) | rgba(232,235,229,.06) | hover, selected rows, segmented track |
 | `--fill-2` | rgba(22,26,24,.1) | rgba(232,235,229,.12) | the selected row, empty tracks |
 | `--line` | rgba(22,26,24,.13) | rgba(232,235,229,.13) | hairlines |
@@ -131,14 +132,14 @@ one accent, two signals.
 | `--text` | #161A18 | #E8EBE5 | primary text, **primary button** |
 | `--text-2` | #4A514D | #B0B6B0 | secondary text |
 | `--text-3` | #5D6560 | #959C96 | tertiary text, disabled (≥ 4.5:1 on every background it is used on) |
-| `--on-primary` | #F4F6F2 | #101413 | text on the primary button and on a toast |
+| `--on-primary` | #F4F6F2 | #1A1F1D | text on the primary button and on a toast |
 | `--accent` | #1F4F93 | #8FB2EA | focus ring, selection, progress, board hints |
 | `--accent-soft` | rgba(31,79,147,.1) | rgba(143,178,234,.14) | the ground of a selected tool or a line being tried |
 | `--good` | #2B6A47 | #7CC49A | correct, won |
 | `--good-soft` | rgba(43,106,71,.1) | rgba(124,196,154,.13) | a finished unit's number |
 | `--bad` | #B23A22 | #EC8B70 | wrong, lost, mistake markers |
 | `--bad-soft` | rgba(178,58,34,.09) | rgba(236,139,112,.13) | the ground of an error notice |
-| `--on-bad` | #FFFFFF | #101413 | text on a `--bad` fill (an error toast, the solid danger button): 5.7:1 and 6.8:1 |
+| `--on-bad` | #FFFFFF | #1A1F1D | text on a `--bad` fill (an error toast, the solid danger button): 5.7:1 and 6.8:1 |
 | `--inv-good` | #7CC49A | #2B6A47 | the success mark on a toast, whose background is the inverse of the page (`--text`) |
 | `--inv-warn` | #E3B04B | #8A5A00 | the warning mark on a toast |
 | `--scrim` | rgba(16,20,19,.32) | rgba(0,0,0,.5) | behind a sheet |
@@ -195,8 +196,8 @@ force; the table gives the light standard palette.
   the way half the lines do, and what shows between the lines takes the eye
   from the stones (`scripts/tests/play-board-quiet.mjs` bounds both). The board is a block: its near side shows
   below it, 10 px, in its own shade. In the dark theme it is the same wood
-  in less light (multiplied, mean `#CCA36B`): black stones stand at ≥ 7:1 on
-  it as by day, lines and coordinates at ≥ 4.5:1 on both, white stones are
+  in less light (multiplied, mean `#B58F5D`), under 6:1 to the page so it does not glare:
+  black stones stand at ≥ 6:1 on it (≥ 7:1 by day), lines and coordinates at ≥ 4.5:1 on both, white stones are
   toned down 3 %. The stones, slate and shell, are shaded per pixel at the
   size they are drawn (`src/web/js/board-material.js`), lit by one large soft
   light at the upper left; thumbnails from 7 px a cell and the exported

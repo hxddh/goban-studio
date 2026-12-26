@@ -28,12 +28,12 @@ export const DEFAULT_SETTINGS = {
   playerRank: null, // self-assessed kyu (30…1) or dan as 0, -1 …; null = new player
   experience: null, // "new" | "rules" | "player"
   onboarded: false,
-  focus: false,
   largeText: false,
   teaching: null, // null = decide from the estimate (on for newer players)
   confirmMove: false, // two-click placement
   confirmProblemMove: false, // Two-click placement in problems
-  showEval: true, // the balance while playing, and the verdict on each move (play/verdict.js); new players see it from the start
+  showEval: false, // the balance while playing, and the verdict on each move (play/verdict.js): the review has both
+  evalNote: false, // to be said once, in the next game: the balance is off now, and where to turn it on (play.jsx EvalNote)
   timeControl: "none", // a time control of model/clock.js: none, move30, byo600+3x30, fis600+10
   liveAnalysis: true, // candidate overlay in review
   autoStrength: true, // follow the estimate when suggesting an opponent
@@ -104,9 +104,16 @@ export function normalizeSettings(raw) {
   // carried the rules in use; one of an onboarded player without them
   // (older still) played Japanese rules. Only a new profile has none.
   if (s.defaultRules === undefined && s.onboarded === true) out.defaultRules = "japanese";
+  // The balance was on by default, so a file cannot say whether it was
+  // chosen: it goes off for everyone once, and the next game says so.
+  if (s.evalNote === undefined && s.onboarded === true && s.showEval !== false) {
+    out.showEval = false;
+    out.evalNote = true;
+  }
+  delete out.focus; // the focus mode there was: every game is quiet now
   if (typeof out.timeControl !== "string" || !isTimeControl(out.timeControl)) out.timeControl = DEFAULT_SETTINGS.timeControl;
   for (const [k, allowed] of Object.entries(ONE_OF)) if (!allowed.includes(out[k])) out[k] = DEFAULT_SETTINGS[k];
-  for (const k of ["coords", "coordsAround", "tallBoard", "lastMoveMark", "onboarded", "focus", "largeText", "confirmMove", "confirmProblemMove", "showEval", "liveAnalysis", "autoStrength", "autoUpdateCheck", "firstCountSeen", "humanAsked", "humanHintDismissed"]) {
+  for (const k of ["coords", "coordsAround", "tallBoard", "lastMoveMark", "onboarded", "largeText", "confirmMove", "confirmProblemMove", "showEval", "evalNote", "liveAnalysis", "autoStrength", "autoUpdateCheck", "firstCountSeen", "humanAsked", "humanHintDismissed"]) {
     if (typeof out[k] !== "boolean") out[k] = DEFAULT_SETTINGS[k];
   }
   if (typeof out.againSkipped !== "string") out.againSkipped = "";

@@ -10,6 +10,7 @@ import { state } from "./store.js";
 import * as C from "./controller.js";
 import { Icon, MOD, MoreMenu } from "./parts.jsx";
 import { StatusChip } from "./status-chip.jsx";
+import { Words } from "./words.jsx";
 
 /** The places, in order (spaces.js SPACES, one list). */
 export const SPACES = C.SPACES.map((id) => ({ id, key: "nav." + id }));
@@ -104,7 +105,7 @@ export function Toolbar({ crumbs = [], title, titleLang = null, sub, children, c
             {(idx < crumbs.length - 1 || title || sub) && <Icon name="next" size={12} />}
           </>
         ))}
-        {title && <h1 lang={titleLang || undefined}>{title}</h1>}
+        {title && <h1 lang={titleLang || undefined}><Words>{title}</Words></h1>}
         {sub && <span class="tb-sub">{sub}</span>}
       </div>
       <div class="tb-actions">{children}</div>
@@ -112,6 +113,3 @@ export function Toolbar({ crumbs = [], title, titleLang = null, sub, children, c
   );
 }
 
-export function isFocus() {
-  return !!state.settings.focus && C.boardShown();
-}

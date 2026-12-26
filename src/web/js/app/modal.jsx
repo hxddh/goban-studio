@@ -9,6 +9,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { t } from "../i18n.js";
 import * as C from "./controller.js";
 import { IconButton } from "./parts.jsx";
+import { Words } from "./words.jsx";
 
 /**
  * The frame of a sheet. `onClose` is what its close button and a click
@@ -58,7 +59,7 @@ export function Modal({ column = false, stage = null, title, children, footer, w
       <div class={`sheet ${wide ? "wide" : ""} ${cls}`} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={labelledBy || "sheet-title"} ref={ref} onKeyDown={onKey}>
         {title && (
           <header class="sheet-head">
-            <h2 id="sheet-title">{title}</h2>
+            <h2 id="sheet-title"><Words>{title}</Words></h2>
             {onClose && <IconButton icon="close" label={t("common.close")} onClick={onClose} />}
           </header>
         )}

@@ -47,14 +47,18 @@ await test("board palettes: pale kaya, paper print, and in the dark theme light 
     assert.ok(r > g && g > b, `${p.key}: warm`);
     assert.ok(sat(p.base) >= 0.38, `${p.key}: saturation ${sat(p.base).toFixed(2)}`);
   }
-  // The dark board is light wood, only dimmer: 60–90 % of the light board's luminance (0.69 is about 13 % less
-  // lightness to the eye); the room around it is dark.
+  // The dark board is the same wood in the light of the room: about half the light board's luminance. Brighter it
+  // glares against the dark page (it was 8:1; by day the two are 1.5:1), so that is bounded too.
   const ratio = luminance(dark.base) / luminance(light.base);
-  assert.ok(ratio >= 0.6 && ratio <= 0.9, `dark/light luminance ${ratio.toFixed(2)}`);
-  // Stones, lines and coordinates: black stands at 7:1 or more on both boards (WCAG's highest level; the muddy dark
-  // board of v15–v17 is what this keeps out).
+  assert.ok(ratio >= 0.48 && ratio <= 0.65, `dark/light luminance ${ratio.toFixed(2)}`);
+  const css = fs.readFileSync(new URL("../../src/web/styles.css", import.meta.url), "utf8");
+  const page = css.slice(css.indexOf(':root[data-theme="dark"]')).match(/--bg: (#[0-9a-f]{6})/i)[1];
+  const glare = contrast(dark.base, page);
+  assert.ok(glare >= 4.5 && glare <= 6, `the dark board is ${glare.toFixed(1)}:1 to the page`);
+  // Stones, lines and coordinates: black stands at 7:1 by day and 6:1 at night, where white gains what black gives
+  // (the muddy dark board of v15–v17 is what this keeps out).
   const blackOn = (p) => contrast(p.stone.black.fill, p.base);
-  assert.ok(blackOn(light) >= 7 && blackOn(dark) >= 7, `black ${blackOn(light).toFixed(1)} / ${blackOn(dark).toFixed(1)}`);
+  assert.ok(blackOn(light) >= 7 && blackOn(dark) >= 6, `black ${blackOn(light).toFixed(1)} / ${blackOn(dark).toFixed(1)}`);
   for (const p of [light, dark]) {
     assert.ok(contrast(over(p.line, p.base), p.base) >= 4.5, `${p.key}: lines ${contrast(over(p.line, p.base), p.base).toFixed(1)}:1`);
     assert.ok(contrast(over(p.text, p.base), p.base) >= 4.5, `${p.key}: coordinates ${contrast(over(p.text, p.base), p.base).toFixed(1)}:1`);

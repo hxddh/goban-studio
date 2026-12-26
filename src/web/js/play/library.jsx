@@ -18,6 +18,7 @@ import { playersOf, relativeDay } from "./import.js";
 import { StageBoard, bareBoard, gameBoard, recordBoard } from "../app/stage.jsx";
 import { useJobs } from "../app/background.jsx";
 import { gameInProgress } from "./home.jsx";
+import { Words } from "../app/words.jsx";
 
 /** The list shows this many games at first ("Show all" for the rest). */
 const LIST_COMPACT = 8;
@@ -45,7 +46,7 @@ export function LibraryHome() {
     <>
       <div class="page library-home">
         <header class="page-head">
-          <h1>{t(TABS.find((x) => x.id === tab).key)}</h1>
+          <h1><Words>{t(TABS.find((x) => x.id === tab).key)}</Words></h1>
           <div class="word-tabs" role="group" aria-label={t("nav.library")}>
             {TABS.map((x) => (
               <button type="button" class={x.id === tab ? "on" : ""} data-tab={x.id} aria-pressed={x.id === tab} onClick={() => update((s) => (s.ui.libraryTab = x.id))}>

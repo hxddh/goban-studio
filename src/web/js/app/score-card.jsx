@@ -13,6 +13,7 @@ import { BLACK, WHITE, formatPoints } from "../rules.js";
 import { t } from "../i18n.js";
 import * as C from "./controller.js";
 import { Button, CountUp, Stone } from "./parts.jsx";
+import { Words } from "./words.jsx";
 
 /** "a · b · c" → one fact per line. */
 function lines(text) {
@@ -25,7 +26,7 @@ export function ScoreCard({ sc, komi, title, confirm, cancel, onConfirm, onCance
   const pending = sc.source === "pending";
   return (
     <section class="card score-card enter-up" aria-live="polite">
-      <h2>{title || t(s.method === "area" ? "score.titleArea" : "score.title")}</h2>
+      <h2><Words>{title || t(s.method === "area" ? "score.titleArea" : "score.title")}</Words></h2>
       <p class="muted">{pending ? t("score.judging") : sc.source === "katago" ? t("score.engineMarked") : t("score.manual")}</p>
       {children}
       <div class="score-pair">

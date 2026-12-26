@@ -11,6 +11,7 @@ import { Button, GradeDots } from "../app/parts.jsx";
 import { Toolbar } from "../app/chrome.jsx";
 import { StageBoard, problemBoard } from "../app/stage.jsx";
 import { cleanFirst, problemStatus } from "./progress.js";
+import { Words } from "../app/words.jsx";
 
 /** A problem's state in words, for its number's label. */
 function statusText(status, rec) {
@@ -112,7 +113,7 @@ export function TopicPage() {
       <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} sub={shape ? t("practice.shapes") : t("practice.problems")} />
       <div class="page topic-page">
         <header class="page-head">
-          <h1>{shape ? C.shapeName(shape) : t("topic." + topic)}</h1>
+          <h1><Words>{shape ? C.shapeName(shape) : t("topic." + topic)}</Words></h1>
           {!shape && <p class="muted">{t("topic." + topic + ".desc")}</p>}
         </header>
         {themes.length > 1 && (

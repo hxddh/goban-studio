@@ -3,7 +3,7 @@
  * top, focus mode, and putting back a place from the history.
  */
 import { state, update } from "./store.js";
-import { remember, setSetting, syncMenus } from "./ctl-core.js";
+import { remember, syncMenus } from "./ctl-core.js";
 import { boardShown, playShowsBoard } from "./game-session.js";
 import { reviewCurrentGame, showFinished } from "./game-end.js";
 import { maybeComputerMove, ponder } from "./game-turn.js";
@@ -106,10 +106,6 @@ export function goSpace(space) {
 
 function playReviewingNow() {
   return !!state.review && (state.review.meta.space || "play") === "play";
-}
-
-export function toggleFocus() {
-  setSetting("focus", !state.settings.focus);
 }
 
 /** Put the app back where a history entry says it was. */

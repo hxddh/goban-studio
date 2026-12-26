@@ -23,6 +23,7 @@ import { classicYear, colorName, moveNumbers } from "./game-view.js";
 import { rankText } from "./estimate-label.js";
 import { Chart } from "./review-chart.jsx";
 import { hoverPreview, liveCandidates } from "./review-reply.js";
+import { Words } from "./words.jsx";
 
 export function ReviewView() {
   const s = state;
@@ -348,7 +349,7 @@ function ResultLine() {
   if (classic) {
     return (
       <header class="review-result">
-        <h1 class="result-big">{C.tx(classic.title)}</h1>
+        <h1 class="result-big"><Words>{C.tx(classic.title)}</Words></h1>
         <span class="fine">{[classicYear(classic.date), `${C.tx(classic.blackName)} · ${C.tx(classic.whiteName)}`, C.resultText(classic.result)].join(" · ")}</span>
       </header>
     );
@@ -363,7 +364,7 @@ function ResultLine() {
   return (
     <header class="review-result" aria-live="polite">
       <div class="result-head">
-        <h2 class="result-big">{headline}</h2>
+        <h2 class="result-big"><Words>{headline}</Words></h2>
         {C.canRecount(r) && !r.recount && <MoreMenu id="review-result" label={t("review.resultMore")} items={[{ icon: "replay", label: t("recount.again"), onClick: C.startRecount }]} />}
       </div>
       {m && <span class="fine">{reviewFacts(m)}</span>}
@@ -481,7 +482,7 @@ function FreeBoardPanel() {
   return (
     <aside class="panel review-panel free-panel" aria-label={t("board.free")}>
       <header class="review-result">
-        <h2 class="result-big">{t("board.free")}</h2>
+        <h2 class="result-big"><Words>{t("board.free")}</Words></h2>
         <span class="fine">{t("board.freeHelp")}</span>
       </header>
       {empty && <Segmented class="free-size" label={t("board.size")} value={r.game.size} options={[9, 13, 19].map((n) => ({ value: n, label: `${n} × ${n}` }))} onChange={C.setFreeBoardSize} />}

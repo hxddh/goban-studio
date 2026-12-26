@@ -17,6 +17,7 @@ import { t } from "../i18n.js";
 import { state } from "./store.js";
 import * as C from "./controller.js";
 import { Button } from "./parts.jsx";
+import { Words } from "./words.jsx";
 
 /** The file names a person recognises, in their language. */
 function fileName(key) {
@@ -36,7 +37,7 @@ function Screen({ title, children, actions }) {
     // The page's main landmark (the screen replaces the whole app), the card its dialog.
     <main class="safe-screen" id="main" ref={ref}>
       <div class="safe-card" role="alertdialog" aria-modal="true" aria-labelledby="safe-title" aria-describedby="safe-body">
-        <h1 id="safe-title">{title}</h1>
+        <h1 id="safe-title"><Words>{title}</Words></h1>
         <div id="safe-body">{children}</div>
         <div class="safe-actions">{actions}</div>
       </div>

@@ -11,6 +11,7 @@ import * as C from "../app/controller.js";
 import { Dots, Icon, Segmented } from "../app/parts.jsx";
 import { Toolbar } from "../app/chrome.jsx";
 import { StageBoard, bareBoard } from "../app/stage.jsx";
+import { Words } from "../app/words.jsx";
 
 export const TOPICS = ["capture", "escape", "connect", "life", "kill", "race", "technique", "endgame", "whole"];
 
@@ -20,7 +21,7 @@ export function CatalogView() {
       <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} />
       <div class="page catalog">
         <header class="page-head">
-          <h1>{t("practice.catalog")}</h1>
+          <h1><Words>{t("practice.catalog")}</Words></h1>
         </header>
         <CatalogSections />
       </div>

@@ -6,7 +6,7 @@
 import { useEffect, useRef } from "preact/hooks";
 import { BLACK, WHITE, coordLabel, formatPoints, rulesetById } from "../rules.js";
 import { t, tn } from "../i18n.js";
-import { state, update, useClockTicks } from "./store.js";
+import { state, useClockTicks } from "./store.js";
 import * as C from "./controller.js";
 import { freshAtari } from "./insight.js";
 import { simulate } from "./story.js";
@@ -22,6 +22,8 @@ import { NarrowFold, Toolbar } from "./chrome.jsx";
 import { ReviewView } from "./review.jsx";
 import { classicYear, colorName, moveNumbers, rankLabel } from "./game-view.js";
 import { FirstCountNote } from "./beginner.jsx";
+import { MoveStrip, openingTip, verdictShown } from "./move-strip.jsx";
+import { Words } from "./words.jsx";
 
 // Shared with the review (review.jsx); classicYear and rankLabel are still imported from here.
 export { classicYear, rankLabel };
@@ -48,7 +50,6 @@ export function PlayView() {
   if (C.playReviewing()) return <ReviewView />;
   const g = s.game;
   const game = g.game;
-  const focus = s.settings.focus;
   const node = game.current;
   const scoring = g.scoring;
   const marks = [];
@@ -86,8 +87,8 @@ export function PlayView() {
   };
   return (
     <>
-      <Toolbar sub={focus ? null : gameFacts(g)}>{focus && <FocusTools />}</Toolbar>
-      <div class={`workspace ${focus ? "focus" : ""} ${scoring ? "is-scoring" : ""} ${node.result ? "is-over" : ""}`}>
+      <Toolbar sub={gameFacts(g)} />
+      <div class={`workspace ${scoring ? "is-scoring" : ""} ${node.result ? "is-over" : ""}`}>
         <section class="stage" aria-label={t("nav.play")}>
           <Board model={model} onPlay={C.humanPlay} onHover={(v) => (v ? C.canPlayHere(v.x, v.y) : true)} inert={paused} hidden={veil} />
           {veil && (
@@ -108,15 +109,14 @@ export function PlayView() {
             </div>
           )}
           {g.proposal && !scoring && !node.result && !g.passAsk && !paused && <ProposalBar />}
-          {focus && g.passAsk && !paused && <PassAsk float />}
         </section>
-        {!focus && <PlayPanel />}
+        <PlayPanel />
       </div>
     </>
   );
 }
 
-/** Size, komi, handicap, time and move: the game's facts, in one line. */
+/** Size, rules, komi, handicap and time: the game's facts, in one line. */
 function gameFacts(g) {
   const game = g.game;
   const clockText = g.clock ? timeText(timeWord(clockTime(g.clock)), game.size) : null;
@@ -126,7 +126,6 @@ function gameFacts(g) {
     t("play.komiN", [formatPoints(game.komi)]),
     game.handicap ? t("play.handicapN", [game.handicap]) : null,
     clockText,
-    game.moveNumber ? tn("play.moveN", game.moveNumber) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -157,11 +156,31 @@ function passText(g) {
   return t(last.color === g.humanColor ? "play.youPassed" : "play.theyPassed");
 }
 
-/** The status line: whose turn it is, after what a pass just played says. */
-function statusText(g) {
-  const passed = !g.scoring && !g.game.current.result ? passText(g) : "";
+/**
+ * What there is to say about the game beside whose turn it is, or "": a pass
+ * just played, a pause, a move that could not be made, stones in atari. Whose
+ * turn it is the players say themselves (PlayerRow); the line is then only
+ * read aloud.
+ */
+function statusNote(g) {
+  if (g.scoring || g.game.current.result) return "";
+  const passed = passText(g);
+  if (passed) return passed;
+  const failed = g.engineFailed && C.isComputerTurn();
+  return g.paused || g.pending || failed || (g.thinking && !C.isComputerTurn()) || newAtari(g) ? turnText(g) : "";
+}
+
+/** The status line: seen when there is something to say, always there for a screen reader. */
+function StatusLine({ g }) {
+  const note = statusNote(g);
+  const passed = passText(g);
   const now = turnText(g);
-  return passed ? `${passed} · ${now}` : now;
+  return (
+    <p class={`status-line ${note ? "" : "sr-only"}`} aria-live="off">
+      {note || now}
+      {passed && <span class="sr-only"> · {now}</span>}
+    </p>
+  );
 }
 
 /** The stones the computer's last move put in atari, on the player's turn with teaching on; else null. */
@@ -187,34 +206,11 @@ function turnText(g) {
   return t("play.yourTurn");
 }
 
-function FocusTools() {
-  const g = state.game;
-  const game = g.game;
-  const over = !!game.current.result;
-  const playing = game.phase === "playing" && !over && !g.scoring;
-  const myTurn = g.opponent === "human" || game.turn === g.humanColor;
-  const canUndo = !!game.current.parent && !g.thinking;
-  const timed = !!g.clock && playing;
-  return (
-    <div class="focus-tools" role="toolbar" aria-label={t("play.focus")}>
-      <span class="focus-status">
-        <Stone color={game.turn} size={12} /> {statusText(g)}
-      </span>
-      {g.clock && <ClockFace color={game.turn} mini />}
-      {timed && <IconButton icon={g.paused ? "resume" : "pause"} label={t(g.paused ? "play.resume" : "play.pause")} active={!!g.paused} onClick={C.togglePause} />}
-      <IconButton icon="pass" label={t("common.pass")} onClick={C.requestPass} disabled={!playing || g.paused || !myTurn || g.thinking || !!g.pending} />
-      <IconButton icon="undo" label={t("common.undo")} onClick={C.undo} disabled={!playing || g.paused || !canUndo} />
-      <IconButton icon="focus" label={t("play.exitFocus")} active onClick={C.toggleFocus} />
-    </div>
-  );
-}
-
 /**
- * The pass waiting for its confirmation: in the panel (or over the board
- * in focus mode, which has no panel). Its button takes the focus, and gives
- * it back when the question goes.
+ * The pass waiting for its confirmation, in the panel. Its button takes the
+ * focus, and gives it back when the question goes.
  */
-function PassAsk({ float = false }) {
+function PassAsk() {
   const ref = useRef(null);
   useEffect(() => {
     const prev = /** @type {HTMLElement | null} */ (document.activeElement);
@@ -224,7 +220,7 @@ function PassAsk({ float = false }) {
     };
   }, []);
   return (
-    <div class={`pass-ask enter-up ${float ? "float-bar" : ""}`} role="group" aria-label={t("play.passConfirm")} ref={ref}>
+    <div class="pass-ask enter-up" role="group" aria-label={t("play.passConfirm")} ref={ref}>
       <p>{C.passAskText()}</p>
       <div class="actions">
         <Button kind="primary" size="sm" onClick={C.passNow}>
@@ -258,6 +254,7 @@ function PlayerRow({ color }) {
   } else name = colorName(color);
   const fx = g.captureFx && g.captureFx.color === color && performance.now() - g.captureFx.at < 1200 ? g.captureFx : null;
   const showPause = active && !!g.clock && !g.pending;
+  const timed = !!g.clock && !over;
   return (
     <div class={`player ${active ? "active" : ""}`}>
       <Stone color={color} size={36} />
@@ -275,14 +272,9 @@ function PlayerRow({ color }) {
       {g.clock && (
         <span class="clock-group">
           <ClockFace color={color} active={active && !g.paused} />
+          {/* Its place is kept beside the other clock, so neither moves with the turn. */}
+          {timed && !showPause && <span class="clock-pause" />}
           {showPause && <IconButton icon={g.paused ? "resume" : "pause"} size={14} label={t(g.paused ? "play.resume" : "play.pause")} active={!!g.paused} class="clock-pause" onClick={C.togglePause} />}
-        </span>
-      )}
-      {active && g.thinking && C.isComputerTurn() && (
-        <span class="thinking" aria-hidden="true">
-          <i />
-          <i />
-          <i />
         </span>
       )}
     </div>
@@ -293,12 +285,11 @@ function PlayerRow({ color }) {
  * One side's clock. It re-renders on each tick by itself
  * (store.js useClockTicks); a tick no longer re-renders the app.
  */
-function ClockFace({ color, active = false, mini = false }) {
+function ClockFace({ color, active = false }) {
   useClockTicks();
   const clock = state.game?.clock;
   const side = clock ? clock[color === BLACK ? "b" : "w"] : null;
   if (!side) return null;
-  if (mini) return <span class="clock mini">{formatClock(side)}</span>;
   const low = side.left <= 10 && active;
   return (
     <span class="clock-face">
@@ -310,14 +301,24 @@ function ClockFace({ color, active = false, mini = false }) {
   );
 }
 
+/**
+ * The balance, when it is asked for (Settings; off by default: a game is
+ * played, its review judges it). Between two searches it keeps the last
+ * one, dimmed, and before the first its place is empty: nothing under it moves.
+ */
 function EvalBar() {
   const g = state.game;
-  const e = g.eval;
-  if (!state.settings.showEval || !e || !Number.isFinite(e.winrate)) return null;
+  const known = g.eval && Number.isFinite(g.eval.winrate) ? g.eval : null;
+  const last = useRef({ g: null, e: null });
+  if (last.current.g !== g) last.current = { g, e: null };
+  if (known) last.current.e = known;
+  if (!state.settings.showEval || g.scoring || g.game.current.result) return null;
+  const e = known || last.current.e;
+  if (!e) return <div class="eval-bar empty" aria-hidden="true" />;
   const b = Math.round(e.winrate * 100);
   const lead = e.scoreLead;
   return (
-    <div class="eval-bar" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={b} aria-label={t("play.evalLabel")}>
+    <div class={`eval-bar ${known ? "" : "stale"}`} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={b} aria-label={t("play.evalLabel")}>
       <div class="eval-track">
         <i style={{ width: `${b}%` }} />
       </div>
@@ -326,19 +327,14 @@ function EvalBar() {
   );
 }
 
-/** The verdict on the player's last move (play/verdict.js), when the balance is shown or the game teaches. */
-function verdictShown(g) {
-  return g.opponent === "ai" && !!g.verdicts && (state.settings.showEval || C.teachingOn());
-}
-
 function LastVerdict() {
   const g = state.game;
-  if (!verdictShown(g) || g.pending) return null;
+  if (!verdictShown(g) || g.scoring || g.game.current.result) return null;
   const line = g.game.mainLine();
   const node = [...line].reverse().find((n) => n.move && !n.move.pass && n.move.color === g.humanColor);
   const loss = node ? g.verdicts[node.id] : null;
   const v = verdictOf(loss, state.settings.playerRank);
-  if (!v) return null;
+  if (!v || g.pending) return <p class="verdict" aria-hidden="true" />;
   const pts = formatPoints(Math.round(loss * 2) / 2);
   return (
     <p class={`verdict v-${v}`} aria-live="polite">
@@ -348,70 +344,24 @@ function LastVerdict() {
   );
 }
 
-/** How many of the last moves the closed list shows. */
-const RECENT = 5;
-
-function MoveStrip() {
-  const g = state.game;
-  const game = g.game;
-  const ref = useRef(null);
-  const line = game.mainLine().slice(1);
-  // The last five in a line, or all of them (kept for the session).
-  const all = state.ui.allMoves;
-  useEffect(() => {
-    const el = ref.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [line.length, all]);
-  const peek = (i) => {
-    if (g.paused) return;
-    C.reviewCurrentGame();
-    C.reviewGoto(i);
+/** Once, in the first game after the balance went off by default: where it is now (data/settings.js evalNote). */
+function EvalNote() {
+  const done = (on) => {
+    C.setSetting("evalNote", false);
+    if (on) C.setSetting("showEval", true);
   };
-  // Before the first move, one quiet line (the opening tip while
-  // teaching, else where to start and how to find the keys) instead of a
-  // heading, "No moves yet" and a table of keys.
-  const tip = line.length < 12 && C.teachingOn() && g.opponent === "ai" && game.size >= 13;
-  const from = all ? 0 : Math.max(0, line.length - RECENT);
   return (
-    <section class={`moves ${all && line.length ? "open" : ""}`} aria-label={t("play.moveList")}>
-      {tip && <p class="quiet-note opening-tip">{t("tip.opening." + (Math.floor(line.length / 4) + 1))}</p>}
-      {line.length === 0 ? (
-        !tip && (
-          <p class="moves-empty fine">
-            {t("play.firstMove")}{" "}
-            <button type="button" class="link" onClick={() => C.openSheet("shortcuts")}>
-              {t("play.keys")}
-            </button>
-          </p>
-        )
-      ) : (
-        <ol class="move-grid" ref={ref}>
-          {/* A pair a row, Black first: when White plays first (handicap), the row starts with an empty cell. */}
-          {all && line[0]?.move?.color === WHITE && <li class="gap" aria-hidden="true" />}
-          {line.slice(from).map((n, k) => {
-            const i = from + k + 1;
-            const m = n.move;
-            const v = verdictShown(g) ? verdictOf(g.verdicts[n.id], state.settings.playerRank) : null;
-            const marked = v === "slack" || v === "mistake";
-            return (
-              <li class={`${i === line.length ? "last" : ""} ${marked ? `v-${v}` : ""}`}>
-                <button type="button" disabled={!!g.paused} onClick={() => peek(i)} title={marked ? `${t("play.peek")} · ${t(`play.verdict.${v}Short`)}` : t("play.peek")}>
-                  <span class="mn">{i}</span>
-                  <Stone color={m.color} size={8} />
-                  <span>{m.pass ? t("common.pass") : coordLabel(m.x, m.y, game.size)}</span>
-                  {marked && <i class="v-dot" aria-label={t(`play.verdict.${v}Short`)} />}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      {line.length > RECENT && (
-        <button type="button" class="link quiet moves-all" aria-expanded={!!all} onClick={() => update((s) => (s.ui.allMoves = !all))}>
-          {t(all ? "play.lastMoves" : "play.allMoves")}
-        </button>
-      )}
-    </section>
+    <div class="eval-note">
+      <p class="fine">{t("play.evalNote")}</p>
+      <div class="actions">
+        <Button kind="ghost" size="sm" onClick={() => done(false)}>
+          {t("play.evalNote.ok")}
+        </Button>
+        <Button kind="ghost" size="sm" onClick={() => done(true)}>
+          {t("play.evalNote.show")}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -420,7 +370,7 @@ function TeachCard() {
   const p = g.pending;
   return (
     <section class="card teach enter-up" role="alertdialog" aria-live="assertive" aria-labelledby="teach-title">
-      <h2 id="teach-title">{t("teach.title")}</h2>
+      <h2 id="teach-title"><Words>{t("teach.title")}</Words></h2>
       <p>{warningText(formatPoints(p.loss), p.reason)}</p>
       <div class="actions wrap">
         <Button kind="primary" onClick={C.teachTakeBack}>
@@ -449,6 +399,8 @@ function PlayPanel() {
   const veil = paused && g.rated && g.opponent === "ai";
   const myTurn = g.opponent === "human" || game.turn === g.humanColor;
   const canUndo = !!game.current.parent && !g.thinking;
+  const note = statusNote(g);
+  const tip = playing && !note && !g.pending && !g.hint && !g.passAsk && !g.ghost ? openingTip(g) : null;
   return (
     <aside class="panel play-panel" aria-label={t("play.panel")}>
       <h1 class="sr-only">{t("nav.play")}</h1>
@@ -459,11 +411,7 @@ function PlayPanel() {
       {!veil && <EvalBar />}
       {!veil && <LastVerdict />}
       <div class="panel-state" key={g.scoring ? "scoring" : over ? "over" : g.pending ? "pending" : "play"}>
-        {!g.scoring && !over && (
-          <p class="status-line" aria-live="off">
-            {statusText(g)}
-          </p>
-        )}
+        {!g.scoring && !over && <StatusLine g={g} />}
         {g.engineFailed && playing && C.isComputerTurn() && (
           <div class="actions">
             <Button kind="primary" icon="resume" onClick={C.retryComputerMove}>
@@ -481,6 +429,8 @@ function PlayPanel() {
           </p>
         )}
         {g.ghost && <p class="fine">{t("play.confirmHint")}</p>}
+        {tip && <p class="quiet-note opening-tip">{tip}</p>}
+        {state.settings.evalNote && playing && !g.pending && !g.passAsk && <EvalNote />}
       </div>
       {!veil && !g.scoring && (
         <NarrowFold label={t("play.moveList")}>
@@ -509,7 +459,6 @@ function PlayPanel() {
               { icon: "redo", label: t("common.redo"), kbd: `${SHIFT}${MOD}Z`, onClick: C.redo, disabled: paused || !C.canRedo() },
               { icon: "chart", label: t("play.reviewSoFar"), onClick: C.reviewCurrentGame, disabled: paused || game.mainLine().length < 2 },
               { icon: "check", label: t("play.countNow"), onClick: C.acceptCount, disabled: paused || game.moveNumber < game.size * 2 },
-              { icon: "focus", label: t("play.focus"), kbd: `${MOD}.`, onClick: C.toggleFocus },
               "-",
               { icon: "save", label: g.saved ? t("play.saveAgain") : t("play.save"), onClick: () => C.saveToLibrary(), disabled: game.moveNumber === 0 },
               { icon: "share", label: t("common.exportSgf"), onClick: () => C.exportSGF(), disabled: veil },

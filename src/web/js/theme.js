@@ -7,9 +7,9 @@
  * There is one board in two styles, each in a light and a dark version:
  *
  *   standard   pale kaya: a warm, light wood the stones stand out on. In
- *              the dark theme the board stays light wood, a little dimmer,
- *              and only the room around it is dark: black stones keep
- *              their contrast with the board, which is what play needs
+ *              the dark theme it is the same wood in less light, not so
+ *              bright that it glares against the dark page: black stones
+ *              keep their contrast with it, and white ones gain some
  *   contrast   a plain, very legible board: near-white (light) or
  *              near-black (dark), strong lines, flat stones with clear
  *              rims. Chosen in Settings → Board, and used by itself when
@@ -58,13 +58,13 @@ const STANDARD_DARK = {
   key: "standard-dark",
   dark: true,
   wood: true,
-  // The light board's wood, multiplied by this: the same board in less light.
-  woodTint: "#E1D6C7",
-  base: "#CCA36B",
+  // The light board's wood, multiplied by this: the same board in the light of the room (under 6:1 to the page; brighter, it glares).
+  woodTint: "#C8BCAD",
+  base: "#B58F5D",
   line: "rgba(26, 17, 6, 0.8)",
   edge: "rgba(26, 17, 6, 0.9)",
   star: "rgba(26, 17, 6, 0.9)",
-  text: "rgba(36, 22, 6, 0.82)",
+  text: "rgba(30, 18, 5, 0.9)",
   shadow: "30, 18, 4",
   whiteDim: 0.02,
   stone: {
@@ -74,8 +74,8 @@ const STANDARD_DARK = {
   },
   onBlack: "#E9E3D6",
   onWhite: "#241F18",
-  // The board stays light wood, a little dimmer: the light board's signals, a shade deeper (≥ 3:1 on it).
-  tones: { accent: "#1B4480", good: "#185432", bad: "#8E2E1F" },
+  // The same wood in less light: the light board's signals, a shade deeper (≥ 3:1 on it).
+  tones: { accent: "#173B70", good: "#134628", bad: "#7E2618" },
   thumb: { line: "rgba(22, 15, 6, 0.5)" },
 };
 

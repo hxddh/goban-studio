@@ -544,7 +544,7 @@ try {
     // While typing in a field: ⌘Z and ⌘S belong to the field.
     const typing = { typing: true };
     assert.deepEqual(["z", "s"].map((k) => m(k, false, typing)), [null, null]);
-    assert.deepEqual([".", "2", "n"].map((k) => m(k, false, typing)), ["view.focus", "go.play", "file.new"]);
+    assert.deepEqual([".", "2", "n"].map((k) => m(k, false, typing)), ["view.awake", "go.play", "file.new"]);
     assert.deepEqual(K.menuKey("game.pass"), { key: "p", shift: true });
     assert.deepEqual(K.menuKey("file.new"), { key: "n" });
     assert.deepEqual(K.menuKey("game.resign"), {});

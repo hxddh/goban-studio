@@ -19,7 +19,8 @@ import { expose, renderCounter, testHandles } from "./debug.js";
 import { store } from "../data/store.js";
 import * as C from "./controller.js";
 import * as S from "../solver.js";
-import { Nav, isFocus } from "./chrome.jsx";
+import { Nav } from "./chrome.jsx";
+import { quietGame, toggleAwake, watchPointer } from "./quiet.js";
 import { MOD, SHIFT, isMac } from "./parts.jsx";
 import { PlayView } from "./play.jsx";
 import { ReviewView } from "./review.jsx";
@@ -86,17 +87,16 @@ function LiveRegion() {
 
 /** The app itself: the four places, the page of the space, and what lies over them. */
 function Shell({ s }) {
-  const focus = isFocus();
   // The game that ends turns into its review on the same page (no new place).
   const reviewKey = s.review && !(s.review.source === "current" && s.review.meta.inPlace) ? "review-" + s.review.source : "";
   const page = s.space === "practice" ? s.practice.view : s.space === "library" ? (s.play.explorer ? "explorer" : "list") : s.space === "play" ? s.play.view : "today";
   const place = s.space + reviewKey + page;
   const covered = s.sheet?.kind === "onboarding";
   return (
-    <div class={`app ${focus ? "focus" : ""}`} data-space={s.space}>
+    <div class={`app ${quietGame(s) ? "quiet" : ""}`} data-space={s.space}>
       <div class="drag" data-drag />
       {/* Onboarding covers the app: what is under it can be neither focused nor read. */}
-      {!focus && <Nav inert={covered} menu={pageMenu() ? pageMenuItems : null} />}
+      <Nav inert={covered} menu={pageMenu() ? pageMenuItems : null} />
       <main class="main" id="main" inert={covered || undefined}>
         {s.storeProblem && <ReadOnlyBanner />}
         <TaskNotice />
@@ -158,7 +158,7 @@ const COMMANDS = {
   // Only where the game is: in another space the board is not on screen,
   // and saving a game you cannot see would be a surprise.
   "game.save": () => state.space === "play" && !!state.game && C.saveToLibrary(),
-  "view.focus": () => C.toggleFocus(),
+  "view.awake": () => toggleAwake(),
   "view.coords": () => C.setSetting("coords", !state.settings.coords),
   "view.numbers": () => {
     const cur = state.settings.numbers;
@@ -204,7 +204,7 @@ function menuSpec() {
     {
       title: t("menu.view"),
       items: [
-        { label: t("play.focus"), command: "view.focus", ...menuKey("view.focus"), checked: !!s.focus },
+        { label: t("play.showAround"), command: "view.awake", ...menuKey("view.awake") },
         { label: t("settings.coordinates"), command: "view.coords", checked: !!s.coords },
         { label: t("settings.moveNumbers"), command: "view.numbers", checked: !!s.numbers && s.numbers !== "off" },
         { label: t("settings.showEval"), command: "view.eval", checked: !!s.showEval },
@@ -297,7 +297,6 @@ function onKeyDown(e) {
 
     // The explorer: Esc goes back to the Library.
     if (state.space === "library" && state.play.explorer) return C.closeExplorer();
-    if (state.settings.focus) return C.toggleFocus();
     return;
   }
   if (state.sheet?.kind === "onboarding") return;
@@ -414,6 +413,7 @@ export async function start() {
   );
   announceReady();
   document.addEventListener("keydown", onKeyDown);
+  watchPointer();
   document.addEventListener("paste", onPaste);
   installKeys();
   // Mouse back/forward buttons move through history.

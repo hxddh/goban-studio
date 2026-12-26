@@ -79,7 +79,7 @@
 
   /* Type (§2) */
   --t-display: 600 36px/48px var(--serif);
-  --t-title: 600 24px/32px var(--serif);
+  --t-title: 600 24px/32px var(--serif); --name-line: 30px;
   --t-head: 600 17px/26px var(--serif);
   --t-body: 400 15px/24px var(--font);
   --t-read: 400 16px/28px var(--font);
@@ -138,23 +138,23 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #101413;
-  --surface: #1a1f1d;
+  --bg: #1a1f1d;
+  --surface: #252b28;
   --fill: rgba(232, 235, 229, 0.06);
   --fill-2: rgba(232, 235, 229, 0.12);
   --line: rgba(232, 235, 229, 0.13);
   --line-2: rgba(232, 235, 229, 0.3);
   --text: #e8ebe5;
   --text-2: #b0b6b0;
-  --text-3: #959c96; /* 6.6:1 on the page */
-  --on-primary: #101413;
+  --text-3: #959c96; /* 5.9:1 on the page */
+  --on-primary: #1a1f1d;
   --accent: #8fb2ea;
   --accent-soft: rgba(143, 178, 234, 0.14);
   --good: #7cc49a;
   --good-soft: rgba(124, 196, 154, 0.13);
   --bad: #ec8b70;
   --bad-soft: rgba(236, 139, 112, 0.13);
-  --on-bad: #101413; /* 7.6:1 on the lighter dark-theme --bad */
+  --on-bad: #1a1f1d; /* 6.8:1 on the lighter dark-theme --bad */
   --inv-good: #2b6a47;
   --inv-warn: #8a5a00;
   --scrim: rgba(0, 0, 0, 0.5);
@@ -175,7 +175,7 @@
 /* Larger text (View menu, ⌘= / ⌘−). The same type tokens,
  * one step up; weights and hierarchy unchanged. */
 :root[data-text="large"] {
-  --t-display: 600 42px/54px var(--serif); --t-title: 600 27px/36px var(--serif); --t-head: 600 19px/28px var(--serif);
+  --t-display: 600 42px/54px var(--serif); --t-title: 600 27px/36px var(--serif); --t-head: 600 19px/28px var(--serif); --name-line: 36px;
   --t-body: 400 17px/27px var(--font); --t-read: 400 18px/31px var(--font); --t-small: 400 15px/22px var(--font);
   --t-caption: 500 14px/20px var(--font);
 }
@@ -207,6 +207,8 @@ body {
 #root { height: 100%; }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { font-weight: 600; text-wrap: balance; }
+/* A heading breaks between words, never inside one (app/words.jsx says where they end). */
+:root:is(:lang(zh), :lang(ja)) :is(h1, h2):has(wbr) { word-break: keep-all; overflow-wrap: anywhere; }
 button { font: inherit; color: inherit; }
 input, textarea { font: inherit; color: inherit; }
 input[type="text"], input[type="search"], textarea { user-select: text; -webkit-user-select: text; }
@@ -278,8 +280,6 @@ kbd { font: 500 13px/1 var(--font); padding: 3px var(--s-15); border-radius: var
 .tb-actions:empty { display: none; }
 .tool-group { display: flex; align-items: center; gap: var(--s-05); }
 .tool-sep { width: 1px; height: 18px; background: var(--line-2); margin: 0 var(--s-2); }
-.focus-tools { display: flex; align-items: center; gap: var(--s-1); }
-.focus-status { display: inline-flex; align-items: center; gap: var(--s-2); margin-right: var(--s-2); color: var(--text-2); }
 .tool { position: relative; display: inline-flex; }
 .tool-tip {
   position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: var(--z-tooltip); padding: var(--s-05) var(--s-2);
@@ -290,10 +290,19 @@ kbd { font: 500 13px/1 var(--font); padding: 3px var(--s-15); border-radius: var
 .tool:has(:focus-visible) .tool-tip { opacity: 1; visibility: visible; transition-delay: 0s; }
 /* The last tools sit at the window's edge: their names open towards the inside. */
 .tool-group .tool:nth-last-child(-n + 3) .tool-tip { left: auto; right: 0; transform: none; }
-/* Focus: the board alone, its few tools in the strip above it. */
-.app.focus .place { grid-template-columns: var(--side); }
-.app.focus .toolbar { grid-column: 1; grid-row: 1; align-self: start; min-height: var(--top); margin: calc(var(--top) * -1) 0 0; }
-.app.focus .tb-actions { margin-left: auto; }
+/* A game being played (app/quiet.js): the board, the two players, the few things a player does. What is
+ * around them keeps its place, unseen, until the pointer comes over the column or the keyboard reaches it. */
+.topnav, .toolbar, .play-panel .moves, .play-panel .narrow-fold { transition: opacity var(--dur-3) var(--ease-out); }
+:root:not([data-awake]) .app.quiet :is(.topnav, .toolbar, .play-panel .moves:not(.open), .play-panel .narrow-fold:not(.open)):not(:hover, :focus-within) { opacity: 0; }
+.app.quiet .panel-foot { border-top-color: transparent; }
+.app.quiet .panel-foot .btn { color: var(--text-2); }
+.app.quiet .panel-foot .btn:hover { color: var(--text); }
+/* The computer thinks for a moment each turn: the words do not blink with it. */
+.app.quiet .panel-foot .btn:disabled { opacity: 1; }
+/* A finger does not hover: the first touch shows them, the next one uses them. */
+@media (hover: none) {
+  :root:not([data-awake]) .app.quiet :is(.topnav, .play-panel .moves:not(.open)) { pointer-events: none; }
+}
 
 /* Scrollbars are drawn here: a thin thumb and no track, the same in WebKit and
  * WebView2. The system's own put a white strip beside the text, and on macOS a
@@ -654,6 +663,14 @@ button.group-row:hover { background: var(--fill); }
 .player-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .player-name strong { font: var(--t-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .player-name span { font: var(--t-small); color: var(--text-3); }
+/* In a game whose turn it is is said here and nowhere else: that name is larger and darker. Every line
+ * keeps its height and every number its place, whoever's turn it is. */
+.play-panel .players { border-bottom: 0; }
+.play-panel .player { min-height: 72px; padding: 0; border-top: 0; }
+.play-panel .player .stone { transition: opacity var(--dur-2); }
+.play-panel .player-name strong { font: var(--t-label); line-height: var(--name-line); transition: color var(--dur-2); }
+.play-panel .player.active .player-name strong { font: var(--t-title); line-height: var(--name-line); }
+.app.quiet .player:not(.active) .stone { opacity: 0.55; }
 .player-caps { position: relative; font: var(--t-small); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .player-caps.bump { animation: bump var(--dur-3) var(--ease-out); }
 .cap-fx { position: absolute; right: 0; top: -14px; font-style: normal; font: 600 13px/1 var(--font); color: var(--text); animation: rise 1.1s var(--ease-out) forwards; }
@@ -666,7 +683,6 @@ button.group-row:hover { background: var(--fill); }
 .clock.low { color: var(--bad); animation: clock-pulse 1s ease-in-out infinite; }
 .clock-byo { font: var(--t-small); color: var(--text-3); font-variant-numeric: tabular-nums; }
 @keyframes clock-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
-.clock.mini { font: var(--t-label); }
 .thinking { display: inline-flex; gap: 3px; }
 .thinking i { width: 4px; height: 4px; border-radius: 50%; background: var(--text-3); animation: think 2.4s infinite ease-in-out; }
 .thinking i:nth-child(2) { animation-delay: 0.4s; }
@@ -677,15 +693,20 @@ button.group-row:hover { background: var(--fill); }
 /* The state of the game */
 .panel-state { display: flex; flex-direction: column; gap: var(--s-3); animation: fade-in var(--dur-2) var(--ease-out); }
 .status-line { font: var(--t-title); font-variant-numeric: tabular-nums; }
+.play-panel .status-line { font: var(--t-body); color: var(--text-2); }
+.eval-note { display: flex; flex-direction: column; gap: var(--s-1); }
 .note { display: flex; gap: var(--s-15); align-items: flex-start; font: var(--t-body); color: var(--text-2); }
 .note .icon { margin-top: var(--s-05); color: var(--accent); }
-.eval-bar { display: flex; flex-direction: column; gap: var(--s-15); }
+.eval-bar { display: flex; flex-direction: column; gap: var(--s-15); transition: opacity var(--dur-2); }
+.play-panel .eval-bar { min-height: 26px; }
+.eval-bar.stale { opacity: 0.6; }
 .panel-foot .eval-bar { flex-flow: row wrap; align-items: center; gap: var(--s-1) var(--s-3); }
 .panel-foot .eval-track { flex: 1; min-width: 90px; }
 .eval-track { position: relative; height: 4px; border-radius: var(--r-pill); background: var(--eval-white); box-shadow: var(--ring-track); overflow: hidden; }
 .eval-track::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--line-2); pointer-events: none; }
 .eval-track i { display: block; height: 100%; background: var(--eval-black); transition: width var(--dur-3) var(--ease-out); }
 /* the verdict on the player's last move: a quiet line, a dot for a slack move or a mistake */
+.play-panel .verdict { translate: none !important; min-height: 20px; margin-top: calc(var(--s-3) * -1); }
 .verdict { display: flex; align-items: center; gap: var(--s-15); margin: 0; font: var(--t-small); color: var(--text-2); }
 .verdict > i { width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--good); }
 .verdict.v-slack > i { background: var(--text-3); }
@@ -748,11 +769,6 @@ button.group-row:hover { background: var(--fill); }
 .opening-tip { font: var(--t-small); margin-bottom: var(--s-2); }
 .pass-ask { display: flex; flex-direction: column; gap: var(--s-2); }
 .pass-ask p { margin: 0; font: var(--t-body); color: var(--text); }
-.pass-ask.float-bar {
-  flex-direction: row; align-items: center; background: var(--surface); white-space: normal; max-width: min(520px, calc(100% - var(--s-6)));
-  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
-}
-.pass-ask.float-bar .actions { flex: none; }
 .unrated-note { color: var(--text-3); }
 .score-legend { color: var(--text-3); }
 .score-legend summary { cursor: pointer; width: fit-content; }
