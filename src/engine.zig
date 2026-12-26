@@ -21,7 +21,7 @@
 //! (process discarded, the next request starts a fresh one), and the page
 //! falls back to its offline engine.
 //!
-//! Up to three KataGo processes, one per `Slot`, all driven by the same
+//! Up to four KataGo processes, one per `Slot`, all driven by the same
 //! worker thread (the page runs one search at a time anyway):
 //!
 //!   * `standard`  the shipped b6c96 network: the opponent ladder (its
@@ -31,7 +31,12 @@
 //!                 first use: analysis, review, hints and the top level;
 //!   * `human`     the optional human SL model (`-human-model`, with the
 //!                 b6c96 network for the short search that decides passes),
-//!                 started only when a human-style game asks for a move.
+//!                 started only when a human-style game asks for a move;
+//!   * `line`      the strong network again, as KataGo's `analysis` mode:
+//!                 several positions of one game at once, one thread each,
+//!                 which goes over a whole game more than twice as fast as
+//!                 one position at a time. It runs only while a game is
+//!                 being gone over, and stops with it.
 //!
 //! The optional networks live in the app's data directory; their paths are
 //! fixed at start-up and a process is only started when its file exists.
@@ -60,6 +65,8 @@ pub const Slot = enum(u2) {
     standard = 0,
     strong = 1,
     human = 2,
+    /// Whole games (`studio.katagoAnalyzeLine`); never named by the page.
+    line = 3,
 
     pub fn parse(text: []const u8) ?Slot {
         inline for (.{ "standard", "strong", "human" }, 0..) |name, i| {
@@ -68,7 +75,7 @@ pub const Slot = enum(u2) {
         return null;
     }
 };
-pub const slot_count = 3;
+pub const slot_count = 4;
 
 /// The network the package ships for the standard slot (engine/model/README.md).
 pub const standard_network = "g170-b6c96-s175395328-d26788732";
@@ -204,6 +211,9 @@ pub const Engine = struct {
     running_preferred: bool = false,
     /// The watchdog killed the current process (under `write_lock`).
     killed: bool = false,
+    /// The current process was given up because its request was cancelled
+    /// while it was still loading (under `write_lock`): not a fault of the build.
+    dropped: bool = false,
     /// The running process, for the watchdog's kill from the UI thread.
     /// Set and cleared under `write_lock`, and cleared before the child is
     /// reaped, so the handle (pid / process HANDLE) is still valid
@@ -468,7 +478,7 @@ pub const Engine = struct {
             const choice = engine_build.choose(resolved.preferred != null, build.capable, build.failed.load(.acquire));
             if (choice == .preferred) {
                 if (self.spawn(resolved.preferred.?, &resolved, extra, override)) |_| {
-                    if (self.command("name")) |_| {
+                    if (self.probe()) |_| {
                         self.running_preferred = true;
                         return;
                     } else |err| {
@@ -489,12 +499,15 @@ pub const Engine = struct {
     /// starts the plain build).
     fn preferredFailed(self: *@This(), err: anyerror, reason: engine_build.Fallback) !void {
         var killed = false;
+        var dropped = false;
         if (self.write_lock) |lock| {
             lock.lockUncancelable(self.io);
             killed = self.killed;
+            dropped = self.dropped;
             lock.unlock(self.io);
         } else killed = self.killed;
         self.deinit(self.io);
+        if (dropped) return err;
         if (self.build) |build| {
             const why: engine_build.Fallback = if (killed) .timed_out else reason;
             build.reason.store(@intFromEnum(why), .release);
@@ -506,12 +519,16 @@ pub const Engine = struct {
     fn spawn(self: *@This(), binary: []const u8, resolved: *const Paths, extra: []const u8, override: []const u8) !void {
         const standard_argv = [_][]const u8{ binary, "gtp", "-model", resolved.model, "-config", resolved.config, "-override-config", override };
         const strong_argv = [_][]const u8{ binary, "gtp", "-model", extra, "-config", resolved.config, "-override-config", override };
+        var line_buf: [std.Io.Dir.max_path_bytes + 700]u8 = undefined;
+        const line_override = std.fmt.bufPrint(&line_buf, "{s},numAnalysisThreads={d},numSearchThreads=1", .{ override, lineThreads(std.Thread.getCpuCount() catch 4, metalBuild(binary)) }) catch return error.InvalidRequest;
+        const line_argv = [_][]const u8{ binary, "analysis", "-model", extra, "-config", resolved.config, "-override-config", line_override };
         const human_argv = [_][]const u8{ binary, "gtp", "-model", resolved.model, "-human-model", extra, "-config", resolved.human_config, "-override-config", override };
         var child = try std.process.spawn(self.io, .{
             .argv = switch (self.slot) {
                 .standard => &standard_argv,
                 .strong => &strong_argv,
                 .human => &human_argv,
+                .line => &line_argv,
             },
             .stdin = .pipe,
             .stdout = .pipe,
@@ -525,8 +542,12 @@ pub const Engine = struct {
         if (self.write_lock) |lock| {
             lock.lockUncancelable(self.io);
             self.killed = false;
+            self.dropped = false;
             lock.unlock(self.io);
-        } else self.killed = false;
+        } else {
+            self.killed = false;
+            self.dropped = false;
+        }
         self.setKillId(child.id);
         self.setStdin(stdin);
         self.stdout = stdout;
@@ -612,6 +633,32 @@ pub const Engine = struct {
         return self.readReply();
     }
 
+    /// One command that is answered only once the backend is up and the
+    /// network loaded.
+    pub fn probe(self: *@This()) !void {
+        if (self.slot != .line) {
+            _ = try self.command("name");
+            return;
+        }
+        try self.writeAll("{\"id\":\"ready\",\"action\":\"query_version\"}\n");
+        _ = try self.readJson();
+    }
+
+    /// The next line of the `analysis` mode's output that is a JSON object.
+    pub fn readJson(self: *@This()) ![]const u8 {
+        if (!self.reader_ready) return error.EngineMissing;
+        var lines: usize = 0;
+        while (lines < 1000) : (lines += 1) {
+            const raw = self.reader.interface.takeDelimiterInclusive('\n') catch |err| switch (err) {
+                error.EndOfStream => return error.EngineExited,
+                else => return err,
+            };
+            const line = std.mem.trim(u8, raw, " \t\r\n");
+            if (line.len > 1 and line[0] == '{' and line[line.len - 1] == '}') return line;
+        }
+        return error.EngineProtocol;
+    }
+
     fn keepLine(self: *@This(), line: []const u8) void {
         if (std.mem.startsWith(u8, line, "info ")) {
             // Keep only the latest report: it has the most visits.
@@ -667,6 +714,29 @@ pub const Engine = struct {
         return error.EngineProtocol;
     }
 };
+
+/// How many positions the `line` slot searches at once: half the
+/// processor's threads, so that the rest of the computer (and this window)
+/// stays quick, but never fewer than the four a single search uses. A GPU
+/// takes positions together, so there it is always eight.
+pub fn lineThreads(cpus: usize, gpu: bool) usize {
+    if (gpu) return 8;
+    return std.math.clamp(cpus / 2, @min(4, @max(1, cpus)), 8);
+}
+
+fn metalBuild(binary: []const u8) bool {
+    return std.mem.endsWith(u8, binary, "katago-metal");
+}
+
+test "positions searched at once: four on a small computer, half its threads on a larger one" {
+    try std.testing.expectEqual(@as(usize, 1), lineThreads(1, false));
+    try std.testing.expectEqual(@as(usize, 2), lineThreads(2, false));
+    try std.testing.expectEqual(@as(usize, 4), lineThreads(4, false));
+    try std.testing.expectEqual(@as(usize, 4), lineThreads(8, false));
+    try std.testing.expectEqual(@as(usize, 6), lineThreads(12, false));
+    try std.testing.expectEqual(@as(usize, 8), lineThreads(32, false));
+    try std.testing.expectEqual(@as(usize, 8), lineThreads(4, true));
+}
 
 /// A value KataGo can take in `-override-config`. KataGo splits that
 /// argument at commas, each item at its first `=`, and trims spaces, with
@@ -724,6 +794,7 @@ test "human profiles are validated before they reach KataGo" {
     try std.testing.expectEqual(Slot.human, Slot.parse("human").?);
     try std.testing.expectEqual(Slot.standard, Slot.parse("standard").?);
     try std.testing.expect(Slot.parse("/tmp/x.bin.gz") == null);
+    try std.testing.expect(Slot.parse("line") == null);
 }
 
 test "stopping a process that ignores SIGTERM does not hang" {

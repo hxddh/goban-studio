@@ -627,7 +627,7 @@ await test("the downloader fetches only pinned KataGo files, verified before use
 await test("the packaged self-test checks the downloads only when the workflow asks", () => {
   const st = fs.readFileSync(path.join(root, "src/web/js/selftest.js"), "utf8").replace(/\r\n/g, "\n");
   assert.match(st, /if \(cfg\.models\) await modelChecks\(checks, report, cfg\)/);
-  for (const k of ["modelsResume", "modelsHuman", "modelsStrong", "modelsRemove"]) assert.ok(st.includes(`checks.${k} =`), k);
+  for (const k of ["modelsResume", "modelsHuman", "modelsStrong", "modelsLine", "modelsRemove"]) assert.ok(st.includes(`checks.${k} =`), k);
   const app = fs.readFileSync(path.join(root, "scripts/selftest-app.mjs"), "utf8").replace(/\r\n/g, "\n");
   assert.match(app, /GOBAN_MODELS_DIR: modelsDir/);
   assert.match(app, /fs\.rmSync\(modelsDir/);

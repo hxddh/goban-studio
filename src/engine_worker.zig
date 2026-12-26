@@ -103,6 +103,8 @@ pub const Worker = struct {
     running_deadline_ms: i64 = 0,
     /// The request the watchdog killed: it fails with `Timeout`.
     timed_out_seq: u64 = 0,
+    /// The `line` process has answered once: it reads its input now.
+    line_ready: bool = false,
 
     // --- set on the UI thread before the worker starts
     wake_context: ?*anyopaque = null,
@@ -134,6 +136,7 @@ pub const Worker = struct {
                 .standard => "",
                 .strong => strong_model,
                 .human => human_model,
+                .line => strong_model,
             });
         }
     }
@@ -167,7 +170,18 @@ pub const Worker = struct {
     /// by KataGo's command loop at any other moment.
     fn signalCancelLocked(self: *Worker, seq: u64) void {
         self.cancel_seq = seq;
-        self.engines[@intFromEnum(self.running_slot)].writeUnlocked("\n") catch {};
+        const engine = &self.engines[@intFromEnum(self.running_slot)];
+        if (self.running_slot != .line) {
+            engine.writeUnlocked("\n") catch {};
+        } else if (self.line_ready) {
+            engine.writeUnlocked("{\"id\":\"stop\",\"action\":\"terminate_all\"}\n") catch {};
+        } else {
+            // Still loading its network, and deaf until it has (whoever
+            // cancelled it, the computer's move, does not wait for that);
+            // or not needed again.
+            engine.dropped = true;
+            engine.killUnlocked();
+        }
     }
 
     pub const Submitted = struct {
@@ -196,8 +210,10 @@ pub const Worker = struct {
         return out;
     }
 
-    /// Cancel one request. UI thread.
-    pub fn cancel(self: *Worker, seq: u64) CancelResult {
+    /// Cancel one request. `release`: its whole game is not wanted any more
+    /// (rather than put off for the computer's move), so the `line` process
+    /// goes with it. UI thread.
+    pub fn cancel(self: *Worker, seq: u64, release: bool) CancelResult {
         self.lock.lockUncancelable(self.io);
         defer self.lock.unlock(self.io);
         if (self.has_pending and self.pending.seq == seq) {
@@ -205,6 +221,7 @@ pub const Worker = struct {
             return .removed_pending;
         }
         if (self.running_seq == seq) {
+            if (release and self.running_slot == .line) self.line_ready = false;
             if (self.cancel_seq != seq) self.signalCancelLocked(seq);
             return .signalled_running;
         }
@@ -260,10 +277,13 @@ pub const Worker = struct {
             defer self.engine_lock.unlock(self.io);
             self.engines[@intFromEnum(slot)].deinit(self.io);
             self.states[@intFromEnum(slot)].invalidate();
+            // The same file.
+            if (slot == .strong) self.engines[@intFromEnum(engine_mod.Slot.line)].deinit(self.io);
             return true;
         }
         self.lock.lockUncancelable(self.io);
         self.stop_after[@intFromEnum(slot)] = true;
+        if (slot == .strong) self.stop_after[@intFromEnum(engine_mod.Slot.line)] = true;
         self.lock.unlock(self.io);
         return false;
     }
@@ -276,7 +296,9 @@ pub const Worker = struct {
         self.quit = true;
         self.has_pending = false;
         if (started) {
-            for (&self.engines) |*engine| engine.writeUnlocked("\nquit\n") catch {};
+            for (&self.engines) |*engine| {
+                if (engine.slot == .line) engine.killUnlocked() else engine.writeUnlocked("\nquit\n") catch {};
+            }
         }
         self.cond.signal(self.io);
         self.lock.unlock(self.io);
@@ -344,7 +366,7 @@ pub const Worker = struct {
     fn publish(self: *Worker, result: engine_request.Result) void {
         while (true) {
             self.lock.lockUncancelable(self.io);
-            if (self.running_seq == result.seq) {
+            if (self.running_seq == result.seq and !result.partial) {
                 self.running_seq = 0;
                 self.running_deadline_ms = 0;
             }
@@ -473,10 +495,58 @@ pub const Worker = struct {
         result.outcome = .ok;
     }
 
+    /// A whole game (`req.turns` of it), several positions at once, each
+    /// handed over as it is ready. The process starts for this and ends with
+    /// it: a second copy of the network is not kept in memory for later. A
+    /// cancelled pass leaves it running, for it is asked to go on soon.
+    fn processLine(self: *Worker, req: *const engine_request.Request, result: *engine_request.Result) !void {
+        if (req.slot != .line or req.turns_len == 0) return error.InvalidRequest;
+        const query = try engine_request.lineQuery(engine_request.result_allocator, req);
+        defer engine_request.result_allocator.free(query);
+        self.touched = true;
+        const engine = &self.engines[@intFromEnum(engine_mod.Slot.line)];
+        if (engine.child == null) {
+            self.setLineReady(false);
+            try engine.start();
+            if (!engine.running_preferred) try engine.probe();
+            self.setLineReady(true);
+        }
+        try self.launch(req.seq, query);
+        const budget = deadlineMs(req.max_time, false);
+        self.extendDeadline(budget);
+        var left = req.turns_len;
+        while (left > 0) {
+            const text = try engine.readJson();
+            switch (engine_request.lineReply(engine_request.result_allocator, text, req.seq)) {
+                .other => continue,
+                .stopped => if (self.isCancelled(req.seq)) return error.Cancelled else continue,
+                .refused => return error.EngineRejected,
+                .point => |turn| {
+                    if (turn < req.position.setup_len) return error.EngineProtocol;
+                    const info = try engine_request.result_allocator.dupe(u8, text);
+                    self.publish(.{ .seq = req.seq, .outcome = .ok, .info = info, .partial = true, .turn = @intCast(turn - req.position.setup_len) });
+                    self.notify();
+                    self.extendDeadline(budget);
+                    left -= 1;
+                },
+            }
+        }
+        result.outcome = .ok;
+        self.setLineReady(false);
+        engine.deinit(self.io);
+    }
+
+    fn setLineReady(self: *Worker, ready: bool) void {
+        self.lock.lockUncancelable(self.io);
+        defer self.lock.unlock(self.io);
+        self.line_ready = ready;
+    }
+
     fn processInner(self: *Worker, req: *const engine_request.Request, result: *engine_request.Result) !void {
         self.touched = false;
         if (self.isCancelled(req.seq)) return error.Cancelled;
         if (req.kind == .human_policy) return self.processPolicy(req, result);
+        if (req.kind == .line) return self.processLine(req, result);
         if (req.slot == .human and !engine_mod.validProfile(req.profileText())) return error.InvalidRequest;
         self.touched = true;
         const engine = &self.engines[@intFromEnum(req.slot)];
@@ -648,3 +718,108 @@ test "the watchdog budget is maxTime plus a grace, long for a cold start" {
     try std.testing.expectEqual(@as(i64, 600_000 + warm_grace_ms), deadlineMs(-1, false));
 }
 
+
+/// A `Worker` for the tests, with KataGo's root at `root`; waits for results.
+const TestWorker = struct {
+    worker: *Worker,
+    env: std.process.Environ.Map,
+    points: usize = 0,
+
+    fn next(self: *TestWorker, ms: i64) ?engine_request.Result {
+        const io = std.testing.io;
+        const until = std.Io.Timestamp.now(io, .awake).toMilliseconds() + ms;
+        while (std.Io.Timestamp.now(io, .awake).toMilliseconds() < until) {
+            var one: [1]engine_request.Result = undefined;
+            if (self.worker.takeResults(&one) == 1) {
+                if (one[0].info) |info| engine_request.result_allocator.free(info);
+                if (!one[0].partial) return one[0];
+                self.points += 1;
+                continue;
+            }
+            std.Io.sleep(io, .fromMilliseconds(2), .awake) catch {};
+        }
+        return null;
+    }
+};
+
+test "a whole game: each position once, stopped at once for a move, taken up again, and its process ends with it" {
+    if (builtin.os.tag == .windows) return error.SkipZigTest;
+    const io = std.testing.io;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    var dir_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    const root = dir_buf[0..try tmp.dir.realPath(io, &dir_buf)];
+    const platform = @tagName(builtin.os.tag);
+    try tmp.dir.createDirPath(io, "model");
+    try tmp.dir.createDirPath(io, platform);
+    for ([_][]const u8{ "model/model.txt.gz", "model/gtp.cfg", "strong.bin.gz" }) |f| try tmp.dir.writeFile(io, .{ .sub_path = f, .data = "x" });
+    // A stand-in for KataGo: `gtp` answers every search with D4; `analysis`
+    // answers three positions of a query and leaves the rest until a query
+    // for fewer comes, as a slow computer would.
+    const script =
+        \\#!/bin/sh
+        \\if [ "$1" = analysis ]; then
+        \\  while read -r line; do
+        \\    case "$line" in
+        \\      *query_version*) echo 'a line of the log'; echo '{"id":"ready","action":"query_version"}';;
+        \\      *terminate_all*) echo '{"id":"L1","turnNumber":3,"noResults":true}'; echo '{"id":"stop","action":"terminate_all"}';;
+        \\      *) id=$(echo "$line" | sed 's/.*"id":"\(L[0-9]*\)".*/\1/')
+        \\         turns=$(echo "$line" | sed 's/.*"analyzeTurns":\[\(.*\)\].*/\1/' | tr , ' ')
+        \\         n=0; for t in $turns; do n=$((n+1)); [ $n -le 3 ] && echo "{\"id\":\"$id\",\"turnNumber\":$t}"; done;;
+        \\    esac
+        \\  done
+        \\else
+        \\  while read -r line; do
+        \\    case "$line" in
+        \\      kata-search*) echo '='; echo 'info move D4 visits 1'; echo 'play D4'; echo;;
+        \\      '') ;;
+        \\      *) echo '='; echo;;
+        \\    esac
+        \\  done
+        \\fi
+    ;
+    var path_buf: [64]u8 = undefined;
+    try tmp.dir.writeFile(io, .{ .sub_path = try std.fmt.bufPrint(&path_buf, "{s}/katago", .{platform}), .data = script, .flags = .{ .permissions = .executable_file } });
+    var strong_buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    const strong = try std.fmt.bufPrint(&strong_buf, "{s}/strong.bin.gz", .{root});
+
+    var t = TestWorker{ .worker = try std.heap.page_allocator.create(Worker), .env = .init(std.testing.allocator) };
+    defer t.env.deinit();
+    try t.env.put("GOBAN_KATAGO_DIR", root);
+    try t.env.put("TMPDIR", root);
+    t.worker.init(io, &t.env, strong, "");
+    t.worker.build.capable = false;
+
+    const req = try std.testing.allocator.create(engine_request.Request);
+    defer std.testing.allocator.destroy(req);
+    req.* = .{ .seq = 1, .kind = .line, .slot = .line, .visits = 8, .max_time = 8 };
+    req.position.size = 9;
+    req.position.moves_len = try engine_request.parseMoves("B E5 W C3 B G7 W C7 B G3", 9, true, &req.position.moves);
+    for (0..6) |i| req.turns[i] = @intCast(i);
+    req.turns_len = 6;
+    _ = try t.worker.submit(req);
+    while (t.points < 3) if (t.next(20)) |_| return error.TestUnexpectedResult;
+
+    // The computer's move: the pass stops, and the move is searched.
+    var move = engine_request.Request{ .seq = 2 };
+    move.position.size = 9;
+    const s2 = try t.worker.submit(&move);
+    try std.testing.expectEqual(@as(u64, 1), s2.superseded_seq);
+    const stopped = t.next(5000).?;
+    try std.testing.expectEqual(@as(u64, 1), stopped.seq);
+    try std.testing.expectEqual(engine_request.Outcome.cancelled, stopped.outcome);
+    const played = t.next(5000).?;
+    try std.testing.expectEqualStrings("D4", played.play());
+
+    // The rest of the game; what is left over from the first query is not taken for it.
+    req.seq = 3;
+    for (3..6, 0..) |turn, i| req.turns[i] = @intCast(turn);
+    req.turns_len = 3;
+    t.points = 0;
+    _ = try t.worker.submit(req);
+    const done = t.next(5000).?;
+    try std.testing.expectEqual(engine_request.Outcome.ok, done.outcome);
+    try std.testing.expectEqual(@as(usize, 3), t.points);
+    try std.testing.expect(t.worker.engines[@intFromEnum(engine_mod.Slot.line)].child == null);
+    t.worker.shutdown();
+}

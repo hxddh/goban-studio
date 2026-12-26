@@ -22,6 +22,7 @@
  */
 import { BLACK, EMPTY } from "./rules.js";
 import * as KataGo from "./katago.js";
+import * as Line from "./katago-line.js";
 import { chooseMove as chooseLocal, evaluate as evaluateLocal } from "./ai.js";
 import { scheduler } from "./scheduler.js";
 import { impl, implLabel, ladder as ladderOf, levelFor } from "./opponents.js";
@@ -394,19 +395,44 @@ export async function hint(game, { signal, lane = "move", node = game.current } 
 export async function analyzeNode(game, node, visits = 48, { signal, lane = "background", status = null, quick = false } = {}) {
   const { analysis: a, cancelled } = await (quick ? searchQ : analysisR)(game, { node, visits, signal, lane });
   if (cancelled && status) status.stopped = true;
-  if (a && a.moves.length) {
-    const top = a.moves[0];
-    return {
-      source: "katago",
-      winrate: top.winrate,
-      scoreLead: top.scoreLead,
-      best: toMove(top),
-      pv: top.pv || [],
-      moves: a.moves,
-      ownership: a.ownership,
-    };
-  }
-  return null;
+  return pointOf(a);
+}
+
+/** What the review keeps of a search: null when it found nothing. */
+function pointOf(a) {
+  if (!a?.moves?.length) return null;
+  const top = a.moves[0];
+  return { source: "katago", winrate: top.winrate, scoreLead: top.scoreLead, best: toMove(top), pv: top.pv || [], moves: a.moves, ownership: a.ownership };
+}
+
+/**
+ * Many positions of one game with the stronger network, several at a time
+ * (katago-line.js), as one background request: `onPoint(node, point)` as
+ * each is ready. A computer's move stops it, and it goes on afterwards with
+ * what is left. Resolves the positions it could not do (all of them without
+ * the stronger network): the caller asks for those one by one.
+ * `visits` are the network's own (not scaled).
+ * @param {any} game
+ * @param {any[]} nodes
+ * @param {{ visits: number, signal?: AbortSignal | null, onPoint: (node: any, point: any) => void }} opts
+ */
+export async function analyzeMany(game, nodes, { visits, signal = null, onPoint }) {
+  const left = new Set(nodes);
+  if (left.size < 2 || analysisEngine() !== "strong") return nodes;
+  await askKataGo(
+    (sig, out) =>
+      Line.analyzeNodes(game, [...left], {
+        visits,
+        signal: sig,
+        status: out,
+        onPoint: (node, a) => {
+          const p = pointOf(a);
+          if (p && !sig.aborted && left.delete(node)) onPoint(node, p);
+        },
+      }),
+    { lane: "background", signal },
+  );
+  return nodes.filter((n) => left.has(n));
 }
 
 /**

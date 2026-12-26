@@ -142,11 +142,11 @@ const failed = Object.entries(checks).filter(([, value]) => value !== true).map(
 // userPath: a language change, a lesson, a problem, a classic, the
 // explorer, a move and its review, each read back from the page
 // (report.userPath has every step).
-// modelsResume/modelsHuman/modelsStrong/modelsRemove: the pinned
+// modelsResume/modelsHuman/modelsStrong/modelsLine/modelsRemove: the pinned
 // downloads stop, resume, verify, run on their own KataGo processes and are
 // removed again.
 const required = ["bridge", "ui", "analyze19", "analyze9", "handicapMove", "async", "stream", "incremental", "cancel", "menus", "languages", "localFiles", "userPath"];
-if (withModels) required.push("modelsResume", "modelsHuman", "modelsStrong", "modelsRemove");
+if (withModels) required.push("modelsResume", "modelsHuman", "modelsStrong", "modelsLine", "modelsRemove");
 const ok = report.ok === true && report.boardSize === 19 && required.every((k) => checks[k] === true) && failed.length === 0 && report.modelsChecked === withModels;
 console.log(JSON.stringify(report, null, 2));
 if (!ok) {

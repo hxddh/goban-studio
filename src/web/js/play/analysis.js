@@ -45,6 +45,15 @@ export const visitsFor = (size) => (size === 19 ? 40 : size === 13 ? 56 : 80);
 export const QUICK_VISITS = 16;
 
 /**
+ * Searches per position when the stronger network goes over a whole game,
+ * several positions at once (engine.js analyzeMany). Few: against a search
+ * of 100, 8 judged what a move cost as well as 20 did (60 positions of three
+ * games: half within 0.3 points; docs/review-v25-zh.md), and the
+ * mistakes that matter get a closer look each (lookCloser).
+ */
+export const lineVisits = (size) => (size === 19 ? 8 : size === 13 ? 12 : 16);
+
+/**
  * Analyse every position of the main line. Returns an array aligned with
  * game.mainLine(); null when cancelled (a search too). Falls back to the offline estimate
  * per position when KataGo is not there. Every search is one job of the
@@ -56,14 +65,21 @@ export const QUICK_VISITS = 16;
  */
 export async function analyzeLine(game, { visits = 40, signal = null, lane = "background", quick = false, onProgress, onPoint, existing = null } = {}) {
   const line = game.mainLine();
-  const points = new Array(line.length).fill(null);
+  const points = line.map((_, i) => existing?.[i] || null);
+  let done = points.filter(Boolean).length;
+  if (done) onProgress?.(done, line.length);
+  const keep = (i, p) => {
+    points[i] = p;
+    onPoint?.(i, p);
+    onProgress?.(++done, line.length);
+  };
+  if (!quick && lane === "background") {
+    const at = new Map(line.map((node, i) => [node, i]));
+    await Engine.analyzeMany(game, line.filter((_, i) => !points[i]), { visits: lineVisits(game.size), signal, onPoint: (node, p) => keep(at.get(node), p) });
+  }
   for (let i = 0; i < line.length; i++) {
     if (signal?.aborted) return null;
-    if (existing?.[i]) {
-      points[i] = existing[i];
-      onProgress?.(i + 1, line.length);
-      continue;
-    }
+    if (points[i]) continue;
     let p = null;
     const status = { stopped: false };
     try {
@@ -74,9 +90,7 @@ export async function analyzeLine(game, { visits = 40, signal = null, lane = "ba
     // A cancelled search is not an answer: never store an estimate for it.
     if (signal?.aborted || status.stopped) return null;
     if (!p) p = Engine.estimateNode(game, line[i]);
-    points[i] = p;
-    onPoint?.(i, p);
-    onProgress?.(i + 1, line.length);
+    keep(i, p);
     await new Promise((r) => setTimeout(r, 0));
   }
   return points;
@@ -92,7 +106,7 @@ const closerVisits = (size) => (size === 19 ? 120 : size === 13 ? 160 : 200);
  * position before it, so that the loss, the better line and the reason all
  * come from looks of the same depth. A mistake can turn out smaller than it
  * seemed; the one that takes its place is looked at too, up to CLOSER_MOST
- * in all. The review, the drills and Today all read what it finds, which
+ * in all. The mistakes known at the start are looked at together. The review, the drills and Today all read what it finds, which
  * the game's file keeps (storeAnalysis `closer`).
  *
  * `refined` ({ index: look }) is what is known already; a new object is
@@ -108,18 +122,38 @@ export async function lookCloser(game, points, { humanColor = null, refined = {}
   let out = refined || {};
   let done = true;
   const tried = new Set();
-  const next = () => (tried.size < CLOSER_MOST ? keyMovesOf(game, points, humanColor, out).find((km) => !out[km.index] && !tried.has(km.index)) : null);
-  for (let km = next(); km; km = next()) {
+  const next = () => keyMovesOf(game, points, humanColor, out).filter((km) => !out[km.index] && !tried.has(km.index)).slice(0, CLOSER_MOST - tried.size);
+  for (let kms = next(); kms.length; kms = next()) {
     if (signal?.aborted) return null;
-    tried.add(km.index);
-    const look = (i) => Engine.analyzeNode(game, line[i], visits, { signal, lane }).catch(() => null);
-    const after = await look(km.index);
-    const before = after && !signal?.aborted ? await look(km.index - 1) : null;
-    if (signal?.aborted) return null;
-    if (after && before) {
-      out = { ...out, [km.index]: { ...after, before } };
+    const seen = new Map();
+    const keep = (index) => {
+      const after = seen.get(line[index]);
+      const before = seen.get(line[index - 1]);
+      if (!after || !before || out[index]) return;
+      out = { ...out, [index]: { ...after, before } };
       onLook?.(out);
-    } else done = false;
+    };
+    const wanted = [...new Set(kms.flatMap((km) => [line[km.index - 1], line[km.index]]))];
+    await Engine.analyzeMany(game, wanted, {
+      visits: Engine.scaledVisits(visits, "strong"),
+      signal,
+      onPoint: (node, p) => {
+        seen.set(node, p);
+        for (const km of kms) keep(km.index);
+      },
+    });
+    for (const km of kms) {
+      if (signal?.aborted) return null;
+      tried.add(km.index);
+      if (out[km.index]) continue;
+      for (const i of [km.index, km.index - 1]) {
+        if (!seen.has(line[i])) seen.set(line[i], await Engine.analyzeNode(game, line[i], visits, { signal, lane }).catch(() => null));
+        if (signal?.aborted) return null;
+        if (!seen.get(line[i])) break;
+      }
+      keep(km.index);
+      if (!out[km.index]) done = false;
+    }
   }
   return { refined: out, done };
 }

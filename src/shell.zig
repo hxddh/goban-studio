@@ -83,6 +83,8 @@ pub const Job = struct {
     /// the worker is doing, so no request can hang. The worker's own
     /// watchdog (engine_worker.zig) normally fires long before.
     deadline_ms: i64 = 0,
+    /// Whole games: how far each position handed over pushes `deadline_ms` on.
+    step_ms: i64 = 0,
 
     pub fn idText(self: *const Job) []const u8 {
         return self.id[0..self.id_len];
