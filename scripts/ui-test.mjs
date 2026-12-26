@@ -250,6 +250,13 @@ async function snap(page, name, mask = []) {
   // pixelmatch's OKLab metric at 0.2 counts within 0.02 points of the old YIQ one on these
   // screens (a 1 px shift, a moved block); CI's browser measures at most 0.81% against them.
   const n = pixelmatch(a.data, b.data, diff.data, a.width, a.height, { threshold: 0.2 });
+  // A surface that changed its colour a little everywhere passes pixel by pixel: the pictures' mean colours are compared too (0–255).
+  const shift = [0, 1, 2].map((c) => {
+    let sum = 0;
+    for (let i = c; i < a.data.length; i += 4) sum += a.data[i] - b.data[i];
+    return Math.abs(sum) / (a.width * a.height);
+  });
+  if (Math.max(...shift) > 1.5) throw new Error(`${name}: the picture's mean colour moved by ${shift.map((v) => v.toFixed(1)).join(", ")} (run \`npm run ui-update\`, look at it, and commit it)`);
   const ratio = n / (a.width * a.height);
   if (ratio > 0.012) {
     fs.mkdirSync(diffDir, { recursive: true });

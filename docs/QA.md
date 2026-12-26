@@ -14,8 +14,8 @@ disagrees with the content.
 | --- | --- | --- |
 | Static checks | `npm run lint` | 0 warnings allowed |
 | Type checking | `npm run typecheck` | 0 errors allowed |
-| Unit and data tests | `npm test` | 714 checks in 80 files |
-| Interface tests | `npm run ui-test` | 175 checks, 30 visual baselines |
+| Unit and data tests | `npm test` | 806 checks in 82 files |
+| Interface tests | `npm run ui-test` | 185 checks, 30 visual baselines |
 | Zig tests | `npm run test:native` | 98 pass on Linux, 3 more are skipped there |
 | Content | `npm run release-check` | 23 units · 104 lessons · 377 steps · 543 problems in 30 themes · 384 whole-board questions · 20 classics |
 <!-- /counts -->
@@ -203,7 +203,7 @@ is the harness, `scripts/ui-tests/*.mjs` hold each area's checks.
   median of three runs.
 - **Visual regression**: Today, Play, Practice, the Library, Settings and
   the post-game review at 1200, 1440 and 1920 px against
-  `tests/visual/*.png` (1.2 % pixel tolerance, time-dependent parts masked,
+  `tests/visual/*.png` (1.2 % pixel tolerance and the mean colour within 1.5 of 255, time-dependent parts masked,
   one pinned font so the runner's fonts do not matter). Diffs are uploaded
   on failure. With `CI` set, a missing baseline fails the run instead of
   being written; locally it is written for you to review and commit
