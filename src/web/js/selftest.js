@@ -182,6 +182,7 @@ async function modelChecks(checks, report, cfg = {}) {
 
   await mark("whole game");
   // A game's positions several at a time, as the review asks for them.
+  Engine.setModels({ human: human.status === "ready", strong: strong.status === "ready" });
   const line = g19.mainLine();
   const got = new Set();
   t = now();
