@@ -14,8 +14,8 @@ disagrees with the content.
 | --- | --- | --- |
 | Static checks | `npm run lint` | 0 warnings allowed |
 | Type checking | `npm run typecheck` | 0 errors allowed |
-| Unit and data tests | `npm test` | 714 checks in 80 files |
-| Interface tests | `npm run ui-test` | 175 checks, 30 visual baselines |
+| Unit and data tests | `npm test` | 806 checks in 82 files |
+| Interface tests | `npm run ui-test` | 185 checks, 30 visual baselines |
 | Zig tests | `npm run test:native` | 98 pass on Linux, 3 more are skipped there |
 | Content | `npm run release-check` | 23 units · 104 lessons · 377 steps · 543 problems in 30 themes · 384 whole-board questions · 20 classics |
 <!-- /counts -->
@@ -74,8 +74,11 @@ player's first minutes walked with the app's own controller, each step
 read back from the page — the language changed and changed back, the first
 lesson with its first step, the first problem with its goal, the first
 classic in review with its record, the openings explorer with book moves,
-a new two-player 9×9 game with "1 move" after a move, and that game's
-review. `report.userPath` has each step's time and what it saw, or what
+a new two-player 9×9 game with one move in its list after a move and
+every button of the game standing clear in the window, and that game's
+review. On Windows the script also measures the window: it must lie inside
+the screen's work area, and its smallest size must fit it (the runner's
+screen is small; a larger one is reported, not failed). `report.userPath` has each step's time and what it saw, or what
 it waited for. The start (language, place, sheet, game) is put back. On
 release builds the optional network downloads are checked as well.
 
@@ -185,6 +188,13 @@ is the harness, `scripts/ui-tests/*.mjs` hold each area's checks.
 - **Accessibility**: an audit of every place (`scripts/a11y-audit.js`), a
   visible focus ring at every Tab stop, the board's spoken moves, points
   and turn, problem and lesson announcements, radio groups and menus.
+- **The quiet game**: over eight moves, with and without clocks, every
+  frame's words in the column and where they stand: none moves, and only
+  the turn and the clocks change; what is unseen comes and goes with the
+  pointer and Ctrl+.
+- **Small windows**: at what a 1080p screen leaves at 150 % and 175 %, at
+  1366 × 768 at 100 % and 125 %, and at 720 × 600, every button of a game, of the
+  places and of New game can be pressed where it stands.
 - **The board**: palettes in light, dark and high contrast, thumbnails,
   narrow windows (720 and 800 px wide) with the controls in view.
 - **Budgets**: first render 1500 ms, board click to painted stone 60 ms, a
@@ -193,7 +203,7 @@ is the harness, `scripts/ui-tests/*.mjs` hold each area's checks.
   median of three runs.
 - **Visual regression**: Today, Play, Practice, the Library, Settings and
   the post-game review at 1200, 1440 and 1920 px against
-  `tests/visual/*.png` (1.2 % pixel tolerance, time-dependent parts masked,
+  `tests/visual/*.png` (1.2 % pixel tolerance and the mean colour within 1.5 of 255, time-dependent parts masked,
   one pinned font so the runner's fonts do not matter). Diffs are uploaded
   on failure. With `CI` set, a missing baseline fails the run instead of
   being written; locally it is written for you to review and commit

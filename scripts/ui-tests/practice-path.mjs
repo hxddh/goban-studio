@@ -48,7 +48,7 @@ export default async function ({ check, assert, fresh, onboard, audit, origin })
       if (localStorage.getItem("goban9:settings.json")) return;
       const at = Date.now() - 86400000;
       const done = { done: true, step: 0, at };
-      localStorage.setItem("goban9:settings.json", JSON.stringify({ v: 13, onboarded: true, lang, experience: "new", playerRank: 30, opponentRank: 30, captureWins: 2 }));
+      localStorage.setItem("goban9:settings.json", JSON.stringify({ v: 13, onboarded: true, evalNote: false, lang, experience: "new", playerRank: 30, opponentRank: 30, captureWins: 2 }));
       localStorage.setItem("goban9:profile.json", JSON.stringify({ v: 13, rating: {}, history: [], games: [], problems: {}, mistakes: [], lessons: { "stones-board": done, "stones-liberties": done, "stones-capture": done }, classics: {}, week: null, placement: null, days: {}, marks: {}, seed: "path-test" }));
     }, lang);
     await page.goto(origin + "/");

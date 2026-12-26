@@ -14,7 +14,7 @@ export default async function ({ check, assert, fresh, clickPoint, origin }) {
     const at = Date.now() - 86400000;
     const drill = (index, loss, best) => ({ id: `last-${index}`, gameId: "last", index, loss, size: 19, color: 1, sgf: SGF, played: { x: 5, y: 16 }, best, accept: [best], theme: "ladder", why: { key: "why.stake.shared", params: ["R6"] }, rule: { key: "why.rule.shared", params: [] }, createdAt: at, due: at, tries: 0 });
     return {
-      "settings.json": { v: 13, lang: "en", onboarded: true, experience: "player", playerRank: 12 },
+      "settings.json": { v: 13, lang: "en", onboarded: true, evalNote: false, experience: "player", playerRank: 12 },
       "profile.json": { ...newProfile(), mistakes: [drill(5, 9, { x: 16, y: 13 }), drill(7, 4, { x: 2, y: 5 })] },
       "games/last.json": { v: 13, id: "last", createdAt: at, updatedAt: at, finishedAt: at, source: "game", sgf: SGF, meta: { opponent: "ai", humanColor: 1, rank: 12, size: 19, rules: "japanese", komi: 6.5, handicap: 0, moves: 8, result: "W+R" } },
     };

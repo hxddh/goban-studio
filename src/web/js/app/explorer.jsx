@@ -13,6 +13,7 @@ import * as X from "./explorer-ctl.js";
 import { Button, IconButton, Segmented } from "./parts.jsx";
 import { Board } from "./parts.jsx";
 import { Toolbar } from "./chrome.jsx";
+import { Words } from "./words.jsx";
 
 const pct = (w) => `${Math.round(w * 100)}%`;
 
@@ -127,7 +128,7 @@ function ExplorerPanel({ cands }) {
         ]}
       />
       <section class="explorer-status" aria-live="polite">
-        <h2>{name || t(mode === "corner" ? "explorer.corner" : "explorer.whole")}</h2>
+        <h2><Words>{name || t(mode === "corner" ? "explorer.corner" : "explorer.whole")}</Words></h2>
         <p class="explorer-line">
           {t("explorer.toPlay", [toPlay])} · {hit ? t("explorer.inBook") : <strong class="explorer-out">{t("explorer.outOfBook")}</strong>}
         </p>

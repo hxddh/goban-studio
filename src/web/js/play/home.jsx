@@ -13,6 +13,7 @@ import { colorName } from "../app/game-view.js";
 import { estimateLabel } from "../app/estimate-label.js";
 import { Button } from "../app/parts.jsx";
 import { StageBoard, bareBoard, gameBoard } from "../app/stage.jsx";
+import { Words } from "../app/words.jsx";
 
 /**
  * A game is in progress: on the board, not finished, and with at least one
@@ -58,7 +59,7 @@ export function ContinueHero({ eyebrow = t("library.inProgress"), other = false 
   return (
     <section class="hero" data-hero="continue">
       <span class="eyebrow">{eyebrow}</span>
-      <h1>{said}</h1>
+      <h1><Words>{said}</Words></h1>
       <p class="muted">{[`${game.size} × ${game.size}`, g.opponent === "ai" ? t("library.vsEngine", [rankLabel(g.rank)]) : t("library.twoPlayers")].join(" · ")}</p>
       <div class="hero-actions">
         <Button kind="primary" onClick={C.continueCurrent}>
@@ -81,7 +82,7 @@ export function SuggestedHero({ eyebrow = t("play.suggest.title") }) {
   return (
     <section class="hero" data-hero="suggested">
       <span class="eyebrow">{eyebrow}</span>
-      <h1>{t("play.suggest.game", [rec.size, rankLabel(rec.label)])}</h1>
+      <h1><Words>{t("play.suggest.game", [rec.size, rankLabel(rec.label)])}</Words></h1>
       <p class="muted">{why}</p>
       <div class="hero-actions">
         <Button kind="primary" onClick={() => playSuggested(rec)}>

@@ -59,8 +59,8 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     await page.locator(".sheet-foot .btn.primary").click();
     await page.waitForFunction(() => window.__played);
     await page.waitForTimeout(300);
-    const shown = await page.evaluate(() => ({ moves: window.__state.game.game.moveNumber, sub: document.querySelector(".toolbar .tb-sub").textContent }));
-    assert(shown.moves === 1 && /\b1 move\b/.test(shown.sub), `one move, shown: ${JSON.stringify(shown)}`);
+    const shown = await page.evaluate(() => ({ moves: window.__state.game.game.moveNumber, list: document.querySelectorAll(".play-panel .move-grid li:not(.gap)").length }));
+    assert(shown.moves === 1 && shown.list === 1, `one move, shown: ${JSON.stringify(shown)}`);
     await page.close();
   });
 

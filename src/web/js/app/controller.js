@@ -8,7 +8,7 @@
 
 // The app itself: starting up, the four spaces, the Library's games, the player's data
 export { boot, finishOnboarding, startFirstRun, setPlayerRank } from "./boot.js";
-export { SPACES, playHome, playBoard, goSpace, toggleFocus, restore } from "./spaces.js";
+export { SPACES, playHome, playBoard, goSpace, restore } from "./spaces.js";
 export { openRecord, lookAtRecord, reviewUnfinished, continueLooked, clearUnfinished, openClassic, classicFace, deleteRecord, renameRecord, exportRecord, undoImport, importSGFText, importFromCollection, importAllFromCollection, importSources, importFiles, importPaths, pickImport, pasteSGF } from "./library-ctl.js";
 export { setReloader, retryStore, continueReadOnly, resetDamaged, exportBackup, importBackup, restoreSnapshot, revealDataFolder, undoRestore, clearData, clearDataNow } from "./data-ctl.js";
 

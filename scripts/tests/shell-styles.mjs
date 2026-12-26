@@ -89,10 +89,10 @@ await test("shell styles: the token tables of docs/design.md are the tokens of :
   assert.deepEqual(missing, [], "tokens of :root that no table of docs/design.md lists");
   // The dark theme only overrides tokens that exist.
   for (const k of Object.keys(tokensOf(':root[data-theme="dark"]'))) assert.ok(k in LIGHT, `${k} is only defined in the dark theme`);
-  // Larger text is the same type tokens one step up (the doc gives the sizes in its rule).
+  // Larger text is the same type tokens one step up, and the line a name stands on (the doc gives the sizes in its rule).
   const large = tokensOf(':root[data-text="large"]');
-  assert.deepEqual(Object.keys(large).sort(), Object.keys(LIGHT).filter((k) => k.startsWith("--t-") && k !== "--t-label").sort());
-  const sizes = Object.values(large).map((v) => /(\d+)px\/(\d+)px/.exec(v).slice(1).join("/")).join(", ");
+  assert.deepEqual(Object.keys(large).sort(), Object.keys(LIGHT).filter((k) => k === "--name-line" || (k.startsWith("--t-") && k !== "--t-label")).sort());
+  const sizes = Object.values(large).filter((v) => v.includes("/")).map((v) => /(\d+)px\/(\d+)px/.exec(v).slice(1).join("/")).join(", ");
   assert.ok(doc.replace(/\s+/g, " ").includes(`(${sizes})`), `Larger text sizes ${sizes} are the doc's`);
 });
 

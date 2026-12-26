@@ -25,6 +25,7 @@ import { WhyText } from "./review.jsx";
 import { CaptureView, LessonDone } from "./beginner.jsx";
 import { WholeChoices, wholeModel } from "../practice/whole.jsx";
 import { MistakesPage } from "../practice/mistakes.jsx";
+import { Words } from "./words.jsx";
 
 export function PracticeView() {
   const v = state.practice.view;
@@ -117,7 +118,7 @@ function MistakeView() {
         <div class="panel-title">
           {daily && <SessionWhy />}
           <h1 class="goal">
-            <Stone color={m.color} size={18} /> {t("mistakes.goal")}
+            <Stone color={m.color} size={18} /> <Words>{t("mistakes.goal")}</Words>
           </h1>
           <p class="muted">{[t("mistakes.item", [m.index, m.size]), m.theme ? C.themeName(m.theme) : ""].filter(Boolean).join(" · ")}</p>
         </div>
@@ -403,7 +404,7 @@ function ProblemView() {
         <div class="panel-title">
           {pr.daily && <SessionWhy />}
           <h1 class="goal">
-            <Stone color={whole ? P.whole.color : P.pz.userColor} size={18} /> {C.problemGoal(P)}
+            <Stone color={whole ? P.whole.color : P.pz.userColor} size={18} /> <Words>{C.problemGoal(P)}</Words>
           </h1>
         </div>
         {whole && <WholeAnswer P={P} />}
@@ -487,7 +488,7 @@ function LessonStep({ L }) {
       </section>
       <aside class="panel">
         <div class="panel-title">
-          <h1>{C.tx(L.lesson.title)}</h1>
+          <h1><Words>{C.tx(L.lesson.title)}</Words></h1>
         </div>
         <div class="steps" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={L.index + 1} aria-label={t("practice.stepOf", [L.index + 1, steps.length])}>
           {steps.map((_, i) => (
@@ -543,7 +544,7 @@ function SessionDone() {
       <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} />
       <div class="page">
         <section class="hero celebrate session-done">
-          <h1>{t("practice.path.doneToday")}</h1>
+          <h1><Words>{t("practice.path.doneToday")}</Words></h1>
           <p class="muted">{t("practice.path.doneLine")}</p>
           <div class="hero-actions">
             <Button kind="primary" onClick={C.practiceHome}>

@@ -29,6 +29,7 @@ import { pathRows } from "../practice/path.jsx";
 import { activeDays, masteryTotals, ratingTrend, recentMilestones, sparkline, themesMet, weekParts } from "../practice/progress.js";
 import { milestoneText, reachedMilestones } from "../practice/milestones.js";
 import { FirstBoard, FirstLessonHero } from "./first-run.jsx";
+import { Words } from "./words.jsx";
 
 const DAY = 86400000;
 
@@ -83,7 +84,7 @@ function AgainHero({ m, eyebrow }) {
   return (
     <section class="hero" data-hero="again">
       <span class="eyebrow">{eyebrow}</span>
-      <h1>{t("today.again", [m.index])}</h1>
+      <h1><Words>{t("today.again", [m.index])}</Words></h1>
       <p class="muted">{t("today.againLost", [formatPoints(lost)])}</p>
       <div class="hero-actions">
         <Button kind="primary" onClick={() => C.openMistakeDrill(m.id)}>

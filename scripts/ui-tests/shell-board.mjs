@@ -20,7 +20,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.addInitScript(
       ([s, extra]) => {
         if (localStorage.getItem("goban9:settings.json")) return;
-        localStorage.setItem("goban9:settings.json", JSON.stringify({ v: 13, lang: "en", onboarded: true, experience: "player", playerRank: 12, defaultRules: "japanese", ...s }));
+        localStorage.setItem("goban9:settings.json", JSON.stringify({ v: 13, lang: "en", onboarded: true, evalNote: false, experience: "player", playerRank: 12, defaultRules: "japanese", ...s }));
         for (const [k, v] of Object.entries(extra)) localStorage.setItem("goban9:" + k, v);
       },
       [settings, files],
@@ -112,9 +112,9 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     const dark = await sample(page);
     assert(dark.theme === "dark", dark.theme);
     const L = lum(dark.surface);
-    // Dimmer, but still light wood (60–90 % of the light board's luminance), not the muddy board of v15–v17.
+    // The same wood in less light: about half the light board's luminance, not brighter (it glared) and not muddy.
     const ratio = L / lum(light.surface);
-    assert(ratio >= 0.6 && ratio <= 0.9, `dark surface luminance ${L.toFixed(3)} is ${ratio.toFixed(2)} of the light board's`);
+    assert(ratio >= 0.46 && ratio <= 0.65, `dark surface luminance ${L.toFixed(3)} is ${ratio.toFixed(2)} of the light board's`);
     assert(hex(dark.surface).toLowerCase() !== hex(light.surface).toLowerCase(), "the surface did not change");
     // The same board: warm (red ≥ green ≥ blue), close to the palette.
     assert(dark.surface[0] > dark.surface[1] && dark.surface[1] > dark.surface[2], `not the warm board: ${dark.surface}`);
@@ -122,7 +122,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     // Stones against the dimmer board, and against each other.
     const kB = contrast(hex(dark.black), hex(dark.surface));
     const kW = contrast(hex(dark.white), hex(dark.surface));
-    assert(kB >= 6, `black stone on the dark board ${kB.toFixed(2)}:1`);
+    assert(kB >= 4.5, `black stone on the dark board ${kB.toFixed(2)}:1`);
     assert(kW >= 1.8, `white stone on the dark board ${kW.toFixed(2)}:1`);
     assert(contrast(hex(dark.black), hex(dark.white)) >= 8, "black against white");
     // White is barely toned down: a touch dimmer than in the light theme, unmistakably white.
@@ -341,8 +341,8 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     }, selectors);
   const allIn = (res) => Object.entries(res).filter(([, v]) => v !== "ok").map(([k, v]) => `${k}: ${v}`);
 
-  for (const [w, h] of [[720, 720], [800, 720]]) {
-    await check(`shell board: at ${w}×${h} a game keeps its clocks, status, Pass and Undo in view without scrolling; the move list is behind a disclosure`, async () => {
+  for (const [w, h] of [[720, 720], [800, 720], [720, 600]]) {
+    await check(`shell board: at ${w}×${h} a game keeps its clocks, whose turn it is, Pass and Undo in view without scrolling; the move list is behind a disclosure`, async () => {
       const page = await seededPage({ appearance: "light", lang: "en" }, { viewport: { width: w, height: h } });
       // New game: the clock is chosen without opening More options.
       await page.keyboard.press("Control+n");
@@ -354,7 +354,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       await page.click(".sheet-foot .btn.primary");
       await page.waitForFunction(() => window.__state.space === "play" && window.__board?.model.size === 9 && !!window.__state.game.clock);
       await page.waitForSelector(".player .clock");
-      const res = await inView(page, ["canvas.board", ".players", ".player .clock", ".panel .status-line", ".panel .actions", ".panel .actions .btn:nth-child(1)", ".panel .actions .btn:nth-child(2)"]);
+      const res = await inView(page, ["canvas.board", ".players", ".player .clock", ".player.active .player-name", ".panel .actions", ".panel .actions .btn:nth-child(1)", ".panel .actions .btn:nth-child(2)"]);
       assert(allIn(res).length === 0, allIn(res).join("; "));
       assert((await page.locator(".player .clock").count()) === 2, "both clocks");
       const labels = await page.locator(".panel .actions .btn").allInnerTexts();
@@ -367,7 +367,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       assert(!scroll.page && !scroll.workspace && !scroll.panel, `something scrolls: ${JSON.stringify(scroll)}`);
       // The board keeps most of the window.
       const board = await page.evaluate(() => document.querySelector("canvas.board").getBoundingClientRect().width);
-      assert(board >= 400, `the board is ${Math.round(board)} px wide`);
+      assert(board >= (h < 700 ? 280 : 400), `the board is ${Math.round(board)} px wide`);
       // The two players sit side by side.
       const rows = await page.evaluate(() => [...document.querySelectorAll(".player")].map((el) => Math.round(el.getBoundingClientRect().top)));
       assert(rows[0] === rows[1], `the players are stacked: ${rows}`);
@@ -378,7 +378,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       assert((await page.locator(".panel .moves").count()) === 0, "the move list is shown in a narrow window");
       await page.click(".narrow-fold .disclosure");
       await page.waitForSelector(".panel .move-grid li");
-      const after = await inView(page, [".player .clock", ".panel .status-line", ".panel .actions .btn:nth-child(1)", ".panel .actions .btn:nth-child(2)"]);
+      const after = await inView(page, [".player .clock", ".player.active .player-name", ".panel .actions .btn:nth-child(1)", ".panel .actions .btn:nth-child(2)"]);
       assert(allIn(after).length === 0, `with the move list open: ${allIn(after).join("; ")}`);
       // The game's More menu opens where it fits: every item in the window (it opens upwards near the foot).
       await page.click(".panel .menu-wrap > button");

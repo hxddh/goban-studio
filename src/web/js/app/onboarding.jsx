@@ -11,6 +11,7 @@ import { LANG_IDS, LANG_NAMES, t } from "../i18n.js";
 import { rankText } from "../rank-text.js";
 import { state, update } from "./store.js";
 import * as C from "./controller.js";
+import { Words } from "./words.jsx";
 
 /**
  * The levels a player can say they are at, weakest first: a rank (kyu > 0,
@@ -75,7 +76,7 @@ export function Onboarding({ step = 0 }) {
               {t("onboarding.welcome")}
               <span> · {t("onboarding.offline")}</span>
             </p>
-            <h1 id="ob-title">{t("onboarding.question")}</h1>
+            <h1 id="ob-title"><Words>{t("onboarding.question")}</Words></h1>
             <div class="choice-list">
               <button type="button" class="choice" data-autofocus onClick={() => C.finishOnboarding("new")}>
                 <strong>{t("onboarding.new")}</strong>
@@ -94,7 +95,7 @@ export function Onboarding({ step = 0 }) {
         )}
         {step === 1 && (
           <>
-            <h1 id="ob-title">{t("onboarding.howYouPlay")}</h1>
+            <h1 id="ob-title"><Words>{t("onboarding.howYouPlay")}</Words></h1>
             {/* A pick starts the suggested game at once: someone who plays has said enough. */}
             <div class="choice-list rank-anchors">
               {RANK_ANCHORS.map((a, i) => (

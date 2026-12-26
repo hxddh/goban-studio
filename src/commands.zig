@@ -68,6 +68,7 @@ pub const sync_commands = [_]SyncCommand{
 
 pub const async_commands = [_]AsyncCommand{
     .{ .name = "studio.katagoAnalyzeAsync", .invoke = bridge_katago.katagoAnalyzeAsync },
+    .{ .name = "studio.katagoAnalyzeLine", .invoke = bridge_katago.katagoAnalyzeLine },
     .{ .name = "studio.katagoHumanPolicy", .invoke = bridge_katago.katagoHumanPolicy },
     .{ .name = "studio.checkUpdate", .invoke = bridge_update.checkUpdate },
     .{ .name = "studio.updateDownload", .invoke = bridge_update.updateDownload },

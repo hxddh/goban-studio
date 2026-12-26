@@ -14,6 +14,7 @@ import { Button, Icon } from "../app/parts.jsx";
 import { Toolbar } from "../app/chrome.jsx";
 import { StageBoard, bareBoard, mistakeBoard } from "../app/stage.jsx";
 import { outcome, recordTitle, whenText } from "../play/library.jsx";
+import { Words } from "../app/words.jsx";
 
 /** A retired drill (answered well over months, model/memory.js) never comes due again. */
 export const isDueDrill = (m, now) => !m.retired && (m.due || 0) <= now;
@@ -52,7 +53,7 @@ export function MistakesPage() {
       <Toolbar crumbs={[{ label: t("nav.practice"), onClick: C.practiceHome }]} sub={t("mistakes.title")} />
       <div class="page mistakes-page">
         <header class="page-head">
-          <h1>{t("mistakes.title")}</h1>
+          <h1><Words>{t("mistakes.title")}</Words></h1>
           <p class="muted">{mistakes.length ? t("mistakes.summary", [mistakes.length, due.length]) : t("mistakes.none")}</p>
         </header>
         {groups.map((g) => (

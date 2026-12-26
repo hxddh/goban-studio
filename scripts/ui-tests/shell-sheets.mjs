@@ -44,7 +44,7 @@ const SETTINGS_PANES_TESTED = {
 };
 /** Every menu this file opens: the id it is given in the source → its items, in order. */
 const MENUS_TESTED = {
-  '"play-more"': ["Redo", "Review so far", "Count", "Focus mode", "Save to library", "Export SGF", "New game", "Resign"],
+  '"play-more"': ["Redo", "Review so far", "Count", "Save to library", "Export SGF", "New game", "Resign"],
   '"rec-" + g.id': ["Rename", "Export SGF", "Delete"],
   // These are opened, item by item, in play-library.mjs and play-edits.mjs.
   '"lib-sort"': ["Newest first", "Oldest first", "By result"],
@@ -89,7 +89,7 @@ const gameFile = (id, name, at) =>
   });
 /** Someone who has used the app: onboarded, with two finished games in the Library. */
 const SEED = {
-  "settings.json": JSON.stringify({ v: 13, lang: "en", onboarded: true }),
+  "settings.json": JSON.stringify({ v: 13, lang: "en", onboarded: true, evalNote: false }),
   "games/older.json": gameFile("older", "An older game", Date.UTC(2026, 9, 1)),
   "games/newer.json": gameFile("newer", "A newer game", Date.UTC(2026, 9, 2)),
 };
@@ -517,7 +517,6 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
         view: s.play.view,
         review: !!s.review,
         toasts: s.toasts.map((x) => x.id),
-        focus: !!s.settings.focus,
         game: g ? { saved: !!g.saved, hint: !!g.hint, thinking: !!g.thinking, moves: g.game.moveNumber, phase: g.game.phase, result: g.game.current.result || null } : null,
         dialogs: window.__dialogs.length,
         rows: document.querySelectorAll(".game-item").length,
@@ -581,11 +580,6 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
         await page.waitForFunction(() => window.__dialogs.length === 1 && window.__written.length === 1);
         const d = await page.evaluate(() => window.__dialogs[0]);
         assert(/\.sgf$/.test(d.defaultName), `the save dialog was asked for ${JSON.stringify(d)}`);
-      },
-      "Focus mode": async () => {
-        await page.waitForFunction(() => window.__state.settings.focus === true && !document.querySelector(".topnav"));
-        await page.keyboard.press("Escape");
-        await page.waitForFunction(() => window.__state.settings.focus === false);
       },
       "Review so far": async () => {
         await page.waitForSelector(".review-layer");

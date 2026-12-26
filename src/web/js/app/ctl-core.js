@@ -102,7 +102,7 @@ export function setSetting(key, value) {
     Audio.stone();
   }
   if (key === "appearance" || key === "largeText" || key === "boardStyle") applyAppearance();
-  if (key === "lang" || key === "focus" || key === "coords" || key === "numbers" || key === "liveAnalysis" || key === "showEval" || key === "largeText") syncMenus();
+  if (key === "lang" || key === "coords" || key === "numbers" || key === "liveAnalysis" || key === "showEval" || key === "largeText") syncMenus();
 }
 
 let menuSync = () => {};

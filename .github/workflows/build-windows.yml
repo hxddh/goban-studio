@@ -115,6 +115,11 @@ jobs:
           echo "SDK_PATH=$(node scripts/native-sdk.mjs path)" >> "$GITHUB_ENV"
           echo "$(npm root)/.bin" >> "$GITHUB_PATH"
           node_modules/.bin/native --version
+      - name: patch the Native SDK
+        # The window opens inside the screen's work area (scripts/patch-sdk.mjs).
+        run: |
+          node scripts/patch-sdk.mjs "$SDK_PATH"
+          node scripts/patch-sdk.mjs --check "$SDK_PATH"
       - name: build frontend
         run: |
           npm run build

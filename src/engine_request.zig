@@ -113,7 +113,7 @@ pub const Position = struct {
 };
 
 /// What a request asks of KataGo.
-pub const Kind = enum { analyze, human_policy };
+pub const Kind = enum { analyze, human_policy, line };
 
 /// Human-policy requests (docs/strength.md "your moves"): at most this
 /// many positions and profiles, and this many network evaluations, per call.
@@ -146,6 +146,9 @@ pub const Request = struct {
     policy_profiles_len: usize = 0,
     policy_from: usize = 0,
     policy_max_positions: usize = max_policy_positions,
+    /// Whole games only: how many moves have been played at each position asked for.
+    turns: [max_moves + 1]u16 = undefined,
+    turns_len: usize = 0,
 
     pub fn profileText(self: *const Request) []const u8 {
         return self.profile[0..self.profile_len];
@@ -219,6 +222,93 @@ pub const SyncStats = struct {
     play: u32 = 0,
 };
 
+/// Whose move KataGo's `analysis` mode takes a position to be: the other
+/// colour than the last stone or pass, Black on an empty board. It cannot be
+/// told otherwise, so only such positions are asked of it.
+pub fn turnColor(position: *const Position, turn: usize) u8 {
+    const last = if (turn > 0) position.moves[turn - 1].color else if (position.setup_len > 0) position.setup[position.setup_len - 1].color else 'W';
+    return if (last == 'B') 'W' else 'B';
+}
+
+/// The one query the `analysis` mode gets for a whole game. The root's
+/// stones are its first moves, exactly as the GTP slots place them, so
+/// KataGo counts a handicap the same way in both. Every part is a number or
+/// a move that passed `parseMoves`. Owned by the caller.
+pub fn lineQuery(allocator: std.mem.Allocator, req: *const Request) ![]u8 {
+    var out: std.ArrayList(u8) = .empty;
+    errdefer out.deinit(allocator);
+    const p = &req.position;
+    try out.print(allocator, "{{\"id\":\"L{d}\",\"rules\":\"{s}\",\"komi\":{d},\"boardXSize\":{d},\"boardYSize\":{d},\"maxVisits\":{d},\"includeOwnership\":true,\"overrideSettings\":{{\"maxTime\":{d}}},\"moves\":[", .{ req.seq, @tagName(p.rules), p.komi, p.size, p.size, req.visits, req.max_time });
+    var first = true;
+    for ([_][]const Move{ p.setup[0..p.setup_len], p.moves[0..p.moves_len] }) |list| {
+        for (list) |*move| {
+            try out.print(allocator, "{s}[\"{c}\",\"{s}\"]", .{ if (first) "" else ",", move.color, move.text() });
+            first = false;
+        }
+    }
+    try out.appendSlice(allocator, "],\"analyzeTurns\":[");
+    for (req.turns[0..req.turns_len], 0..) |turn, i| try out.print(allocator, "{s}{d}", .{ if (i == 0) "" else ",", p.setup_len + turn });
+    try out.appendSlice(allocator, "]}\n");
+    return out.toOwnedSlice(allocator);
+}
+
+/// A line of the `analysis` mode's output: the answer for a position, the
+/// end of a cancelled query, or something for an earlier query.
+pub const LineReply = union(enum) { other, stopped, refused, point: usize };
+
+pub fn lineReply(allocator: std.mem.Allocator, text: []const u8, seq: u64) LineReply {
+    const Head = struct {
+        id: []const u8 = "",
+        action: []const u8 = "",
+        turnNumber: ?usize = null,
+        @"error": ?[]const u8 = null,
+        noResults: bool = false,
+        isDuringSearch: bool = false,
+    };
+    const parsed = std.json.parseFromSlice(Head, allocator, text, .{ .ignore_unknown_fields = true }) catch return .other;
+    defer parsed.deinit();
+    const head = parsed.value;
+    if (std.mem.eql(u8, head.action, "terminate_all")) return .stopped;
+    if (head.@"error" != null) return .refused;
+    var buf: [24]u8 = undefined;
+    const want = std.fmt.bufPrint(&buf, "L{d}", .{seq}) catch return .other;
+    if (!std.mem.eql(u8, head.id, want) or head.isDuringSearch or head.noResults) return .other;
+    return .{ .point = head.turnNumber orelse return .other };
+}
+
+test "a whole game is one query, its root stones the first moves" {
+    const a = std.testing.allocator;
+    const req = try a.create(Request);
+    defer a.destroy(req);
+    req.* = .{ .seq = 7, .kind = .line, .slot = .line, .visits = 8, .max_time = 8 };
+    req.position.size = 9;
+    req.position.komi = 0.5;
+    req.position.rules = .chinese;
+    req.position.setup_len = try parseMoves("B C3 B G7", 9, false, &req.position.setup);
+    req.position.moves_len = try parseMoves("W E5 B pass", 9, true, &req.position.moves);
+    req.turns[0] = 0;
+    req.turns[1] = 2;
+    req.turns_len = 2;
+    const got = try lineQuery(a, req);
+    defer a.free(got);
+    try std.testing.expectEqualStrings("{\"id\":\"L7\",\"rules\":\"chinese\",\"komi\":0.5,\"boardXSize\":9,\"boardYSize\":9,\"maxVisits\":8,\"includeOwnership\":true,\"overrideSettings\":{\"maxTime\":8},\"moves\":[[\"B\",\"C3\"],[\"B\",\"G7\"],[\"W\",\"E5\"],[\"B\",\"pass\"]],\"analyzeTurns\":[2,4]}\n", got);
+    try std.testing.expectEqual(@as(u8, 'W'), turnColor(&req.position, 0));
+    try std.testing.expectEqual(@as(u8, 'B'), turnColor(&req.position, 1));
+    req.position.setup_len = 0;
+    try std.testing.expectEqual(@as(u8, 'B'), turnColor(&req.position, 0));
+}
+
+test "answers of an earlier or cancelled query are never taken for this one's" {
+    const a = std.testing.allocator;
+    try std.testing.expectEqual(LineReply{ .point = 12 }, lineReply(a, "{\"id\":\"L7\",\"isDuringSearch\":false,\"moveInfos\":[],\"turnNumber\":12}", 7));
+    try std.testing.expectEqual(LineReply.other, lineReply(a, "{\"id\":\"L6\",\"turnNumber\":12}", 7));
+    try std.testing.expectEqual(LineReply.other, lineReply(a, "{\"id\":\"L7\",\"turnNumber\":12,\"noResults\":true}", 7));
+    try std.testing.expectEqual(LineReply.other, lineReply(a, "{\"id\":\"L7\",\"turnNumber\":12,\"isDuringSearch\":true}", 7));
+    try std.testing.expectEqual(LineReply.stopped, lineReply(a, "{\"id\":\"stop\",\"action\":\"terminate_all\"}", 7));
+    try std.testing.expectEqual(LineReply.refused, lineReply(a, "{\"id\":\"L7\",\"error\":\"illegal move\"}", 7));
+    try std.testing.expectEqual(LineReply.other, lineReply(a, "{broken", 7));
+}
+
 pub const Outcome = enum { ok, cancelled, failed };
 
 pub const Result = struct {
@@ -231,6 +321,10 @@ pub const Result = struct {
     /// Human policy requests: the rows, owned by `result_allocator`; the
     /// collector frees them.
     policy: ?*PolicyRows = null,
+    /// Whole games: one position's answer (KataGo's JSON, in `info`), with
+    /// more to come. The request's last result has none.
+    partial: bool = false,
+    turn: u16 = 0,
     sync: SyncStats = .{},
     error_name: []const u8 = "",
 

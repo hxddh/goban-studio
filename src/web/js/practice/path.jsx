@@ -20,6 +20,7 @@ import { Button, Dots, Segmented, Stone } from "../app/parts.jsx";
 import { StageBoard, lessonBoard, mistakeBoard, problemBoard } from "../app/stage.jsx";
 import { CatalogSections } from "./catalog.jsx";
 import { groupPath } from "./progress.js";
+import { Words } from "../app/words.jsx";
 
 /** Why an item is in the path, in a few words (the panel's eyebrow inside the session). */
 export function whyText(it) {
@@ -136,7 +137,7 @@ function PlacementOffer() {
   return (
     <section class="placement-offer hero" aria-labelledby="placement-title">
       <span class="eyebrow">{t("placement.eyebrow")}</span>
-      <h1 id="placement-title">{t("placement.title")}</h1>
+      <h1 id="placement-title"><Words>{t("placement.title")}</Words></h1>
       <p class="muted">{t("placement.leadRange", [PLACEMENT.MIN, PLACEMENT.MAX])}</p>
       <div class="hero-actions">
         <Button kind="primary" onClick={() => C.startPlacement()}>
@@ -190,7 +191,7 @@ export function PracticeHome() {
               {next ? [t("practice.session.of", [now.items.indexOf(next) + 1, now.items.length]), whyText(next)].join(" · ") : t("nav.practice")}
             </span>
             <h1 class="goal">
-              {up?.color != null && <Stone color={up.color} size={22} />} {up ? up.title : now.finished ? t("practice.path.doneToday") : t("nav.practice")}
+              {up?.color != null && <Stone color={up.color} size={22} />} <Words>{up ? up.title : now.finished ? t("practice.path.doneToday") : t("nav.practice")}</Words>
             </h1>
             {now.finished ? <p class="muted">{t("practice.path.doneLine")}</p> : <FocusLine wf={wf} rows={rows} />}
             {next && (

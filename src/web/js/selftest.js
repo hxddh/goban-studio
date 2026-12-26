@@ -43,6 +43,8 @@
  *                         plays a legal 19×19 move
  *   modelsStrong          the stronger network downloads, verifies and
  *                         analyses a 19×19 position on its own process
+ *   modelsLine            the positions of a game, several at once, on the
+ *                         same network's `analysis` process
  *   modelsRemove          both files are removed, and a request for a
  *                         removed network fails (the page then falls back)
  */
@@ -122,7 +124,7 @@ async function runUpdateProbe(cfg) {
   await writeTextFile(cfg.updateProbe, JSON.stringify(report, null, 2));
 }
 
-const MODELS_REQUIRED = ["modelsResume", "modelsHuman", "modelsStrong", "modelsRemove"];
+const MODELS_REQUIRED = ["modelsResume", "modelsHuman", "modelsStrong", "modelsLine", "modelsRemove"];
 
 /** Poll the host until `done(one)` holds for `kind` (or the time is up). */
 async function waitModel(kind, done, ms) {
@@ -177,6 +179,16 @@ async function modelChecks(checks, report, cfg = {}) {
   const a = await KataGo.analyze(g19, { visits: 16, engine: "strong" });
   out.strongAnalysis = { engine: a?.engine ?? null, visits: a?.visits ?? null, ms: Math.round(now() - t) };
   checks.modelsStrong = !!(started.ok && strong.status === "ready" && validAnalysis(a, 19) && a.engine === "strong");
+
+  await mark("whole game");
+  // A game's positions several at a time, as the review asks for them.
+  Engine.setModels({ human: human.status === "ready", strong: strong.status === "ready" });
+  const line = g19.mainLine();
+  const got = new Set();
+  t = now();
+  const left = await Engine.analyzeMany(g19, line, { visits: 4, onPoint: (node, p) => validAnalysis(p, 19) && got.add(node) });
+  out.line = { positions: line.length, got: got.size, left: left.length, ms: Math.round(now() - t) };
+  checks.modelsLine = left.length === 0 && got.size === line.length;
 
   await mark("remove human");
   // Remove both; a removed network is refused and the page falls back.

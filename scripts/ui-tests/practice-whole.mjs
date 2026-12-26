@@ -16,7 +16,7 @@ export default async function ({ check, assert, fresh, clickPoint, origin }) {
       if (localStorage.getItem("goban9:settings.json")) return;
       for (const [k, v] of Object.entries(f)) localStorage.setItem("goban9:" + k, JSON.stringify(v));
     }, files);
-  const settings = { v: 13, lang: "en", onboarded: true, experience: "player", playerRank: 12 };
+  const settings = { v: 13, lang: "en", onboarded: true, evalNote: false, experience: "player", playerRank: 12 };
 
   await check("whole-board question: one choice on the board, then what every point is worth and its line", async () => {
     const page = await fresh();

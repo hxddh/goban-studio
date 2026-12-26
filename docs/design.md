@@ -53,6 +53,11 @@ falls back to a Chinese face.
 | `--t-caption` | 13 / 18 | 500 | `--font` | eyebrows, chart axes, small choices |
 | `--t-label` | 15 / 22 | 500 | `--font` | the one strong line of a row or a name |
 
+A heading breaks between words. Chinese and Japanese are written without
+spaces, so `src/web/js/app/words.jsx` finds the words (the system's
+segmenter) and a line may end only there: never "对手入／门", never a
+bracket or a particle alone at the start of a line.
+
 Rules: weights are 400, 500 (labels, buttons) and 600 (headings) only.
 Clocks and years take the serif at 400. Hierarchy comes from face, size and colour (`--text`, `--text-2`, `--text-3`). Numbers that change (clocks, captures, scores, move counts) use
 tabular figures. Nothing below 13 px. With **Larger text** every token but
@@ -77,6 +82,7 @@ control), never for the distance between two things on a page.
 | `--s-6` | 32 px | between sections |
 | `--s-7` | 48 px | an empty state's breathing room |
 | `--s-8` | 64 px | the foot of a page |
+| `--name-line` | 30 px | the line of a player's name in a game: one height, large (their turn) or small |
 
 A page is a grid of two columns (`.place`):
 
@@ -122,8 +128,8 @@ one accent, two signals.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--bg` | #ECEEEA | #101413 | the page: a cool paper by day, the dark of a room by night |
-| `--surface` | #F7F8F5 | #1A1F1D | sheets, menus, fields |
+| `--bg` | #ECEEEA | #1A1F1D | the page: a cool paper by day, the dark of a room by night |
+| `--surface` | #F7F8F5 | #252B28 | sheets, menus, fields |
 | `--fill` | rgba(22,26,24,.05) | rgba(232,235,229,.06) | hover, selected rows, segmented track |
 | `--fill-2` | rgba(22,26,24,.1) | rgba(232,235,229,.12) | the selected row, empty tracks |
 | `--line` | rgba(22,26,24,.13) | rgba(232,235,229,.13) | hairlines |
@@ -131,14 +137,14 @@ one accent, two signals.
 | `--text` | #161A18 | #E8EBE5 | primary text, **primary button** |
 | `--text-2` | #4A514D | #B0B6B0 | secondary text |
 | `--text-3` | #5D6560 | #959C96 | tertiary text, disabled (≥ 4.5:1 on every background it is used on) |
-| `--on-primary` | #F4F6F2 | #101413 | text on the primary button and on a toast |
+| `--on-primary` | #F4F6F2 | #1A1F1D | text on the primary button and on a toast |
 | `--accent` | #1F4F93 | #8FB2EA | focus ring, selection, progress, board hints |
 | `--accent-soft` | rgba(31,79,147,.1) | rgba(143,178,234,.14) | the ground of a selected tool or a line being tried |
 | `--good` | #2B6A47 | #7CC49A | correct, won |
 | `--good-soft` | rgba(43,106,71,.1) | rgba(124,196,154,.13) | a finished unit's number |
 | `--bad` | #B23A22 | #EC8B70 | wrong, lost, mistake markers |
 | `--bad-soft` | rgba(178,58,34,.09) | rgba(236,139,112,.13) | the ground of an error notice |
-| `--on-bad` | #FFFFFF | #101413 | text on a `--bad` fill (an error toast, the solid danger button): 5.7:1 and 6.8:1 |
+| `--on-bad` | #FFFFFF | #1A1F1D | text on a `--bad` fill (an error toast, the solid danger button): 5.7:1 and 6.8:1 |
 | `--inv-good` | #7CC49A | #2B6A47 | the success mark on a toast, whose background is the inverse of the page (`--text`) |
 | `--inv-warn` | #E3B04B | #8A5A00 | the warning mark on a toast |
 | `--scrim` | rgba(16,20,19,.32) | rgba(0,0,0,.5) | behind a sheet |
@@ -195,8 +201,8 @@ force; the table gives the light standard palette.
   the way half the lines do, and what shows between the lines takes the eye
   from the stones (`scripts/tests/play-board-quiet.mjs` bounds both). The board is a block: its near side shows
   below it, 10 px, in its own shade. In the dark theme it is the same wood
-  in less light (multiplied, mean `#CCA36B`): black stones stand at ≥ 7:1 on
-  it as by day, lines and coordinates at ≥ 4.5:1 on both, white stones are
+  in less light (multiplied, mean `#B58F5D`), under 6:1 to the page so it does not glare:
+  black stones stand at ≥ 6:1 on it (≥ 7:1 by day), lines and coordinates at ≥ 4.5:1 on both, white stones are
   toned down 3 %. The stones, slate and shell, are shaded per pixel at the
   size they are drawn (`src/web/js/board-material.js`), lit by one large soft
   light at the upper left; thumbnails from 7 px a cell and the exported
@@ -314,15 +320,31 @@ force; the table gives the light standard palette.
   way back (*← Practice*), where this is, and at most a few quiet tools.
   History back/forward stays on keyboard shortcuts (`⌘[`/`⌘]`) and the Go
   menu.
-* **Play.** The column from the top: the game's facts in one line, the two
-  players (a stone, the name, level and captures, the clock in the serif
-  with its byo-yomi under it), the state of the game as a heading ("Your
-  move"); at the foot the last five moves in a line with *All moves* to
-  open the whole list, and the actions as words: Pass, Undo, Hint, More.
+* **Play: the quiet game.** While a game is being played the window holds
+  the board, the two players and four words. A player is a stone, a name,
+  level and captures, and the clock in the serif with its byo-yomi under
+  it. Whose turn it is is said once: that name is large and in ink
+  (`--t-title`), the other small and grey (`--t-label`), on one line height
+  (`--name-line`), so nothing under it moves. There is no heading for the
+  turn (a screen reader is still told), no dots while the computer thinks,
+  no move count. Over a turn nothing in the column changes but the turn,
+  the captures and the clocks, and no word changes its place; what appears
+  (a hint, a question, a note) appears under the players
+  (`scripts/ui-tests/play-quiet.mjs` watches every frame).
+  The four places, Settings, the game's facts in one line and the last five
+  moves with *All moves* are there but unseen, each in its own place: they
+  come when the pointer moves over the column and go 2.5 s after it rests,
+  or at once when it is back over the board; the keyboard's focus shows
+  them, and `⌘.` keeps them until it is pressed again. A game that is
+  paused, being counted or over is not quiet. At the foot the actions as
+  words: Pass, Undo, Hint, More.
+  The balance and the verdict on each move are off unless Settings →
+  Playing turns them on: the review has both. When they are on their lines
+  have their places from the first move.
   Pausing a rated timed game veils and isolates the board and hides the
   move list until resumed; byo-yomi scales main time by board size (3 / 5 /
   10 min) with a subtle countdown in the last five seconds.
-  *More* holds Redo, Review so far, Count, Focus mode, Save, Export SGF,
+  *More* holds Redo, Review so far, Count, Save, Export SGF,
   New game and Resign. ← and → do nothing during a game: looking back is
   *Review so far*, chosen from the menu, and that review's one primary is
   *Back to the game*.
@@ -340,7 +362,7 @@ force; the table gives the light standard palette.
   status line says who passed ("You passed · …") and Undo takes it back.
   A pass that answers a pass ends the game, so it is asked the same way;
   the count is then one step away, and *Keep playing* in the count undoes
-  it. In focus mode (no panel) the question floats over the board.
+  it.
 * **The count.** The board shows the count itself: a small square of each
   side's colour on every point of its territory, dead stones faded; a
   click on a group marks it dead or alive. When an unsealed border leaves
@@ -471,10 +493,16 @@ force; the table gives the light standard palette.
   quiet line at the foot: which rules new games use (those of the
   language: Chinese rules in Chinese, Korean in Korean, Japanese
   otherwise) and that Settings changes it.
+* **Small screens.** The window is 1200 × 900 and never larger than the
+  screen's work area, where it opens centred; it can be made 720 × 600, or
+  as small as the work area if that is smaller. At what 1080p leaves at
+  150 % and 175 %, and 1366 × 768 at 100 % and 125 %, every button can be
+  pressed where it stands.
 * **Narrow windows (720–860 px).** The board on top, centred, at one size on
   every page; the column under it across the window. In a game the two
-  players side by side with their clocks, then the state and the actions,
-  and the move list behind a disclosure (*Moves*). A heading is one step
+  players side by side with their clocks, then the actions, and the move
+  list behind a disclosure (*Moves*), unseen like the rest while the game
+  is quiet. A heading is one step
   smaller; the foot of a panel stays in view when a long text scrolls.
 * **Play (v12).** The board. With no game on it: the suggested game (the
   one primary) and *Set up another game* at the foot. v13: "no game on it" is

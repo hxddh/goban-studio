@@ -80,7 +80,7 @@ pub fn modelCancel(context: *anyopaque, invocation: native_sdk.bridge.Invocation
 pub fn modelRemove(context: *anyopaque, invocation: native_sdk.bridge.Invocation, output: []u8) anyerror![]const u8 {
     const self: *App = @ptrCast(@alignCast(context));
     const kind = try modelKind(self, invocation.request.payload);
-    _ = bridge_katago.cancelJobs(self, null);
+    _ = bridge_katago.cancelJobs(self, null, true);
     // The worker may be mid-search: never block the UI thread on it. The
     // page retries on Busy; the slot stops as soon as the search ends.
     if (!self.katago.stopSlot(modelSlot(kind))) return modelReply(self, output, false, "Busy");

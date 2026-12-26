@@ -12,6 +12,7 @@ import { bridgeAfter } from "../model/plan.js";
 import { Board, Button, Stone } from "./parts.jsx";
 import { Toolbar } from "./chrome.jsx";
 import { StageBoard, lessonBoard } from "./stage.jsx";
+import { Words } from "./words.jsx";
 
 /* ------------------------------------------------------ lesson complete */
 
@@ -37,7 +38,7 @@ export function LessonDone({ L }) {
       <div class="page">
         <section class="hero celebrate" data-bridge={bridge || undefined}>
           <span class="eyebrow">{C.tx(L.unit.title)}</span>
-          <h1>{t("practice.lessonDone")}</h1>
+          <h1><Words>{t("practice.lessonDone")}</Words></h1>
           <p class="muted">{C.tx(L.lesson.title)}</p>
           {bridge && <p class="bridge-lead">{t(bridge === "capture" ? "capture.invite" : "firstGame.invite")}</p>}
           <div class="actions wrap">
@@ -80,7 +81,7 @@ function SessionLessonDone({ L }) {
       <div class="page">
         <section class="hero celebrate" data-bridge={bridge || undefined}>
           <span class="eyebrow">{C.tx(L.unit.title)}</span>
-          <h1>{t("practice.lessonDone")}</h1>
+          <h1><Words>{t("practice.lessonDone")}</Words></h1>
           <p class="muted">{C.tx(L.lesson.title)}</p>
           {bridge && <p class="bridge-lead">{t(bridge === "capture" ? "capture.invite" : "firstGame.invite")}</p>}
           <div class="actions wrap">
@@ -143,7 +144,7 @@ export function CaptureView() {
         </section>
         <aside class="panel" aria-label={title}>
           <div class="panel-title">
-            <h1>{title}</h1>
+            <h1><Words>{title}</Words></h1>
           </div>
           <p class="goal">
             <Stone color={K.human} size={16} /> {t("capture.goal")}

@@ -13,7 +13,7 @@ import { t } from "../i18n.js";
 import * as Audio from "../audio.js";
 import { hasFileDialogs, hasNative, normalizePaths, revealPath, saveFileDialog, writeTextFile } from "../host.js";
 import { state, update, toast, dismissToastKey, announce, clockChanged } from "./store.js";
-import { changeProfile, resultText, resumeLive } from "./ctl-core.js";
+import { changeProfile, resultText, resumeLive, setSetting } from "./ctl-core.js";
 import { tick } from "../model/clock.js";
 import { openBoundaries } from "../play/scoring-check.js";
 import { dropReview, openReview } from "./review-session.js";
@@ -131,6 +131,7 @@ export function finishGame() {
   g.pending = null;
   g.proposal = false;
   g.paused = false;
+  if (state.settings.evalNote) setSetting("evalNote", false);
   // A finished game has no count in progress (one could be left by a race).
   g.scoring = null;
   const won = g.opponent === "ai" ? humanWon(g) : null;

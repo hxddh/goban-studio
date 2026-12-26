@@ -19,7 +19,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
 const exe = process.argv[2];
 if (!exe || !fs.existsSync(exe)) {
@@ -92,6 +92,53 @@ function findNetworks(from) {
   return [];
 }
 
+/**
+ * Windows: where the app's window is, and the part of the screen it may
+ * use. The window must lie inside it: on a small screen its foot, with a
+ * game's buttons, was under the taskbar (scripts/patch-sdk.mjs). Then the
+ * window is asked to be tiny, to read the smallest size it accepts.
+ */
+function windowPlace(pid) {
+  const ps = `
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public struct R { public int L, T, R2, B; }
+public static class W {
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int t, uint f);
+}
+"@
+[void][W]::SetProcessDPIAware()
+$h = (Get-Process -Id ${pid}).MainWindowHandle
+$a = [System.Windows.Forms.Screen]::FromHandle($h).WorkingArea
+$r = New-Object R; [void][W]::GetWindowRect($h, [ref]$r)
+[void][W]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, 100, 100, 0x16)
+$m = New-Object R; [void][W]::GetWindowRect($h, [ref]$m)
+@{ handle = [int64]$h; area = @($a.Left, $a.Top, $a.Right, $a.Bottom); window = @($r.L, $r.T, $r.R2, $r.B); smallest = @(($m.R2 - $m.L), ($m.B - $m.T)) } | ConvertTo-Json -Compress`;
+  const run = spawnSync("powershell", ["-NoProfile", "-Command", ps], { encoding: "utf8", timeout: 60000 });
+  try {
+    return JSON.parse(run.stdout.trim().split(/\r?\n/).pop());
+  } catch {
+    return { error: (run.stderr || run.stdout || String(run.error || "no output")).slice(0, 600) };
+  }
+}
+let windowTrouble = null;
+if (process.platform === "win32" && report && !exited) {
+  const place = windowPlace(child.pid);
+  console.log("selftest: window " + JSON.stringify(place));
+  if (place.error || !place.handle) windowTrouble = `the window could not be measured: ${place.error || "no window handle"}`;
+  else {
+    const [l, t, r, b] = place.area;
+    const [wl, wt, wr, wb] = place.window;
+    if (wl < l || wt < t || wr > r || wb > b) windowTrouble = `the window (${place.window}) is not inside the screen's work area (${place.area})`;
+    else if (place.smallest[0] > r - l || place.smallest[1] > b - t) windowTrouble = `the smallest window (${place.smallest}) does not fit the work area (${place.area})`;
+    // The declared window is 900 high: on a taller screen this says nothing about a small one.
+    if (b - t >= 900) console.log(`::warning title=small screen::the runner's work area is ${r - l}×${b - t}; the window was not checked on a small screen`);
+  }
+}
+
 // The app must quit when asked (SIGTERM → [NSApp terminate:] on macOS,
 // where the page first gets a bounded chance to flush its writes). A quit
 // that does not finish within 15 s is a failure, reported as such, and the
@@ -126,6 +173,10 @@ if (!report) {
   process.exit(1);
 }
 
+if (windowTrouble) {
+  console.error("selftest: " + windowTrouble);
+  process.exit(1);
+}
 if (missingNetworks.length) {
   console.error("selftest: the package's networks did not reach the app's data:", missingNetworks.join(", "));
   process.exit(1);
@@ -142,11 +193,11 @@ const failed = Object.entries(checks).filter(([, value]) => value !== true).map(
 // userPath: a language change, a lesson, a problem, a classic, the
 // explorer, a move and its review, each read back from the page
 // (report.userPath has every step).
-// modelsResume/modelsHuman/modelsStrong/modelsRemove: the pinned
+// modelsResume/modelsHuman/modelsStrong/modelsLine/modelsRemove: the pinned
 // downloads stop, resume, verify, run on their own KataGo processes and are
 // removed again.
 const required = ["bridge", "ui", "analyze19", "analyze9", "handicapMove", "async", "stream", "incremental", "cancel", "menus", "languages", "localFiles", "userPath"];
-if (withModels) required.push("modelsResume", "modelsHuman", "modelsStrong", "modelsRemove");
+if (withModels) required.push("modelsResume", "modelsHuman", "modelsStrong", "modelsLine", "modelsRemove");
 const ok = report.ok === true && report.boardSize === 19 && required.every((k) => checks[k] === true) && failed.length === 0 && report.modelsChecked === withModels;
 console.log(JSON.stringify(report, null, 2));
 if (!ok) {

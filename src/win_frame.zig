@@ -53,7 +53,7 @@ pub fn paint(dark: bool, caption: u32, text: u32) bool {
 
 test "a page colour becomes a COLORREF; anything else is refused" {
     try std.testing.expectEqual(@as(?u32, 0x00EAEEEC), colorRef("#ECEEEA"));
-    try std.testing.expectEqual(@as(?u32, 0x00131410), colorRef("#101413"));
+    try std.testing.expectEqual(@as(?u32, 0x001D1F1A), colorRef("#1A1F1D"));
     for ([_][]const u8{ "", "#FFF", "ECEEEA0", "#GGGGGG", "#+12345", "rgb(1,2,3)" }) |bad| try std.testing.expect(colorRef(bad) == null);
 }
 

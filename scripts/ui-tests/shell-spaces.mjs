@@ -111,11 +111,12 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, brow
     });
     await page.keyboard.press("Control+,");
     await page.waitForSelector(".sheet");
-    await page.keyboard.press("Escape");
     // Several files change at once: settings, the game on the board, the player model.
-    await page.keyboard.press("Control+Period"); // focus mode: a setting
+    await page.click(".settings-tab[data-pane=general]");
+    await page.click(".lang-grid button[lang=ko]");
+    await page.click(".lang-grid button[lang=en]");
+    await page.keyboard.press("Escape");
     await clickPoint(page, 2, 2);
-    await page.keyboard.press("Control+Period");
     await page.waitForFunction(() => window.__state.toasts.some((t) => t.key === "store"), null, { timeout: 3000 });
     await page.waitForTimeout(500);
     const toasts = await page.evaluate(() => window.__state.toasts.filter((t) => t.key === "store").length);

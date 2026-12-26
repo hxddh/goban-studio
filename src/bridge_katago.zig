@@ -21,7 +21,7 @@ pub fn katagoStatus(context: *anyopaque, invocation: native_sdk.bridge.Invocatio
     const self: *App = @ptrCast(@alignCast(context));
     var n: usize = 0;
     if (!json.append(output, &n, if (self.katago_available) "{\"available\":true" else "{\"available\":false")) return error.HandlerFailed;
-    if (!json.append(output, &n, ",\"engine\":\"KataGo\",\"analyze\":true,\"async\":true,\"stream\":true,\"cancel\":true,\"incremental\":true,\"models\":true,\"version\":")) return error.HandlerFailed;
+    if (!json.append(output, &n, ",\"engine\":\"KataGo\",\"analyze\":true,\"async\":true,\"line\":true,\"stream\":true,\"cancel\":true,\"incremental\":true,\"models\":true,\"version\":")) return error.HandlerFailed;
     if (!json.appendString(output, &n, self.katago_version)) return error.HandlerFailed;
     // `studio.katagoHumanPolicy` needs the human SL model.
     const human = self.katago_available and self.models.isReady(.human);
@@ -240,7 +240,7 @@ fn respondJob(job: *Job, outcome: engine_request.Outcome, error_name: []const u8
 /// Cancel the job with page id `id` (every open job when null). A queued
 /// request is answered at once; a running one when KataGo has stopped.
 /// Returns how many jobs were cancelled.
-pub fn cancelJobs(self: *App, id: ?[]const u8) usize {
+pub fn cancelJobs(self: *App, id: ?[]const u8, release: bool) usize {
     var count: usize = 0;
     for (&self.jobs) |*job| {
         if (!job.active or job.cancelled) continue;
@@ -248,7 +248,7 @@ pub fn cancelJobs(self: *App, id: ?[]const u8) usize {
             if (!std.mem.eql(u8, job.idText(), wanted)) continue;
         }
         count += 1;
-        switch (self.katago.cancel(job.seq)) {
+        switch (self.katago.cancel(job.seq, release)) {
             .removed_pending => respondJob(job, .cancelled, "", null),
             // Running, or finished and waiting in the result queue: the
             // drain answers it as cancelled.
@@ -311,7 +311,7 @@ fn submitJob(self: *App, job_in: *Job, req: *engine_request.Request, budget_ms: 
     // falls back to the standard engine.
     const needs: ?models_mod.Kind = switch (req.slot) {
         .standard => null,
-        .strong => .strong,
+        .strong, .line => .strong,
         .human => .human,
     };
     if (needs) |kind| {
@@ -351,6 +351,106 @@ fn submitJob(self: *App, job_in: *Job, req: *engine_request.Request, budget_ms: 
     if (findJob(self, submitted.dropped_seq)) |dropped| respondJob(dropped, .cancelled, "", null);
     if (findJob(self, submitted.superseded_seq)) |superseded| superseded.cancelled = true;
     startDrainTimer(self);
+}
+
+// ------------------------------------------------------------ whole games
+
+const LinePayload = struct {
+    id: []const u8 = "",
+    size: u32 = 19,
+    komi: f64 = 6.5,
+    rules: []const u8 = "japanese",
+    setup: []const u8 = "",
+    /// The whole main line ("B D4 W Q16 …").
+    moves: []const u8 = "",
+    /// The positions asked for: how many of `moves` have been played.
+    turns: []const u32 = &.{},
+    visits: u32 = 8,
+    maxTime: f64 = 8.0,
+};
+
+fn parseLineRequest(allocator: std.mem.Allocator, payload: []const u8, req: *engine_request.Request, job: *Job) !void {
+    const parsed = std.json.parseFromSlice(LinePayload, allocator, payload, .{ .ignore_unknown_fields = true }) catch return error.InvalidRequest;
+    defer parsed.deinit();
+    const p = parsed.value;
+    if (!validRequestId(p.id)) return error.InvalidRequest;
+    @memcpy(job.id[0..p.id.len], p.id);
+    job.id_len = p.id.len;
+    if (p.size < 2 or p.size > 19) return error.InvalidRequest;
+    if (!std.math.isFinite(p.komi) or @abs(p.komi) > 150 or @floor(p.komi * 2) != p.komi * 2) return error.InvalidRequest;
+    if (p.visits < 1 or p.visits > 1000) return error.InvalidRequest;
+    if (!std.math.isFinite(p.maxTime) or p.maxTime <= 0 or p.maxTime > 120) return error.InvalidRequest;
+    req.* = .{ .kind = .line, .slot = .line, .visits = p.visits, .max_time = clampMaxTime(p.maxTime) };
+    const size: u8 = @intCast(p.size);
+    req.position.size = size;
+    req.position.komi = p.komi;
+    req.position.rules = engine_request.Rules.parse(p.rules) orelse return error.InvalidRequest;
+    req.position.setup_len = try engine_request.parseMoves(p.setup, size, false, &req.position.setup);
+    req.position.moves_len = try engine_request.parseMoves(p.moves, size, true, &req.position.moves);
+    if (p.turns.len == 0 or p.turns.len > req.turns.len) return error.InvalidRequest;
+    for (p.turns, 0..) |turn, i| {
+        // In order and each once: every one has exactly one answer.
+        if (turn > req.position.moves_len or (i > 0 and turn <= p.turns[i - 1])) return error.InvalidRequest;
+        req.turns[i] = @intCast(turn);
+    }
+    req.turns_len = p.turns.len;
+    job.slot = .line;
+    job.kind = .line;
+    job.stream = false;
+    job.step_ms = 2 * engine_worker.deadlineMs(req.max_time, false);
+}
+
+/// `studio.katagoAnalyzeLine {id, size, komi, rules, setup, moves, turns,
+/// visits, maxTime}`: positions of one game, several at a time, with the
+/// larger network. Each is a `katago:point` window event {id, turn, info}
+/// (`info`: KataGo's own JSON) in whatever order they are ready; the reply
+/// comes last: {ok:true, id}, or as for a search. `studio.katagoCancel`
+/// stops it, and any other request supersedes it.
+pub fn katagoAnalyzeLine(context: *anyopaque, invocation: native_sdk.bridge.Invocation, responder: native_sdk.bridge.AsyncResponder) anyerror!void {
+    const self: *App = @ptrCast(@alignCast(context));
+    var job = Job{ .active = true, .responder = responder, .window_id = invocation.source.window_id, .kind = .line, .slot = .line };
+    if (!keepBridgeId(invocation.request.id, &job.bridge_id, &job.bridge_id_len, responder)) return;
+    const req = self.request_scratch;
+    parseLineRequest(self.allocator, invocation.request.payload, req, &job) catch {
+        respondJob(&job, .failed, "InvalidRequest", null);
+        return;
+    };
+    submitJob(self, &job, req, engine_worker.deadlineMs(req.max_time, true) + engine_worker.warm_grace_ms);
+}
+
+fn emitPoint(runtime: *native_sdk.Runtime, job: *const Job, result: *const engine_request.Result) void {
+    const info = result.info orelse return;
+    const buf = engine_request.result_allocator.alloc(u8, info.len * 2 + 192) catch return;
+    defer engine_request.result_allocator.free(buf);
+    var n: usize = 0;
+    if (!json.append(buf, &n, "{\"id\":") or !json.appendString(buf, &n, job.idText())) return;
+    const turn = std.fmt.bufPrint(buf[n..], ",\"turn\":{d},\"info\":", .{result.turn}) catch return;
+    n += turn.len;
+    if (!json.appendString(buf, &n, info) or !json.append(buf, &n, "}")) return;
+    runtime.emitWindowEvent(job.window_id, "katago:point", buf[0..n]) catch {};
+}
+
+test "whole-game requests are validated; every position is asked once" {
+    const a = std.testing.allocator;
+    const req = try a.create(engine_request.Request);
+    defer a.destroy(req);
+    var job = Job{};
+    try parseLineRequest(a, "{\"id\":\"l1\",\"size\":9,\"moves\":\"B E5 W C3 B G7\",\"turns\":[0,2,3],\"visits\":8,\"maxTime\":8}", req, &job);
+    try std.testing.expectEqual(engine_mod.Slot.line, req.slot);
+    try std.testing.expectEqual(@as(usize, 3), req.turns_len);
+    try std.testing.expectEqual(@as(u16, 3), req.turns[2]);
+    const bad = [_][]const u8{
+        "{\"size\":9,\"moves\":\"B E5\",\"turns\":[0]}",
+        "{\"id\":\"l1\",\"size\":9,\"moves\":\"B E5\",\"turns\":[]}",
+        "{\"id\":\"l1\",\"size\":9,\"moves\":\"B E5\",\"turns\":[2]}",
+        "{\"id\":\"l1\",\"size\":9,\"moves\":\"B E5\",\"turns\":[0,0]}",
+        "{\"id\":\"l1\",\"size\":9,\"moves\":\"B E5\",\"turns\":[1,0]}",
+        "{\"id\":\"l1\",\"size\":9,\"moves\":\"B Z5\",\"turns\":[0]}",
+        "{\"id\":\"l1\",\"size\":9,\"moves\":\"B E5\",\"turns\":[0],\"visits\":5000}",
+        "{\"id\":\"l1\",\"size\":9,\"moves\":\"B E5\",\"turns\":[0],\"rules\":\"aga\"}",
+        "{\"id\":\"l1\",\"size\":9,\"moves\":\"B E5\",\"turns\":[0],\"maxTime\":0}",
+    };
+    for (bad) |payload| try std.testing.expectError(error.InvalidRequest, parseLineRequest(a, payload, req, &job));
 }
 
 // ------------------------------------------------------------ human policy
@@ -492,6 +592,8 @@ fn respondPolicy(job: *Job, rows: *const engine_request.PolicyRows) void {
 
 const CancelPayload = struct {
     id: ?[]const u8 = null,
+    /// A whole game that is not wanted any more: its process stops too.
+    release: bool = false,
 };
 
 /// `studio.katagoCancel` {id}: stop that request; `{}` (no id at all)
@@ -509,7 +611,7 @@ pub fn katagoCancel(context: *anyopaque, invocation: native_sdk.bridge.Invocatio
     }
     // A queued request is answered right here; the running one as soon as
     // KataGo stops (the worker wakes the loop).
-    const count = cancelJobs(self, id);
+    const count = cancelJobs(self, id, parsed.value.release);
     return std.fmt.bufPrint(output, "{{\"ok\":true,\"cancelled\":{d}}}", .{count}) catch error.HandlerFailed;
 }
 
@@ -547,6 +649,12 @@ pub fn drainKatago(self: *App) void {
         defer if (result.info) |info| engine_request.result_allocator.free(info);
         defer if (result.policy) |rows| engine_request.result_allocator.destroy(rows);
         const job = findJob(self, result.seq) orelse continue;
+        if (result.partial) {
+            // One position of a whole game: the job goes on, and so does its time.
+            job.deadline_ms = @max(job.deadline_ms, now + job.step_ms);
+            if (!job.cancelled) emitPoint(runtime, job, result);
+            continue;
+        }
         const outcome: engine_request.Outcome = if (job.cancelled) .cancelled else result.outcome;
         respondJob(job, outcome, result.error_name, result);
     }
@@ -554,7 +662,7 @@ pub fn drainKatago(self: *App) void {
     // its deadline (a cancelled one is answered as cancelled).
     for (&self.jobs) |*job| {
         if (!job.active or job.deadline_ms == 0 or now < job.deadline_ms) continue;
-        _ = self.katago.cancel(job.seq);
+        _ = self.katago.cancel(job.seq, true);
         respondJob(job, if (job.cancelled) .cancelled else .failed, "Timeout", null);
     }
     if (!anyJobActive(self)) stopDrainTimer(self);
