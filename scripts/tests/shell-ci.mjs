@@ -11,6 +11,7 @@ import crypto from "node:crypto";
 import os from "node:os";
 import { test, assert, fs, path, root } from "./helpers.mjs";
 import * as Sdk from "../native-sdk.mjs";
+import * as Patch from "../patch-sdk.mjs";
 import { installSource } from "../shell-source.mjs";
 
 /* ------------------------------------------------------- YAML subset */
@@ -288,6 +289,22 @@ await test("ci: pull requests compile and test the Zig shell on Linux", () => {
   assert.match(sh, /^zig build test -Dnative-sdk-path="\$SDK_PATH" -Dplatform=null --summary all$/m);
   assert.match(sh, /^zig build -Dnative-sdk-path="\$SDK_PATH" -Dplatform=null/m);
   assert.deepEqual(checks.jobs.web.strategy.matrix.node, ["24", "26"]);
+});
+
+await test("ci: the window's place on a small screen: every build patches the SDK's Windows host, and the packaged app is measured", () => {
+  for (const f of ["build-windows.yml", "build-macos.yml"]) {
+    const sh = Object.values(wf[f].jobs).map(runs).join("\n");
+    const patch = sh.indexOf('node scripts/patch-sdk.mjs "$SDK_PATH"');
+    assert.ok(patch >= 0 && patch < sh.indexOf("native build --yes"), `${f}: the SDK is patched before the build`);
+    assert.match(sh, /node scripts\/patch-sdk\.mjs --check "\$SDK_PATH"/, f);
+  }
+  const host = fs.readFileSync(path.join(root, "node_modules/@native-sdk/cli/src/platform/windows/webview2_host.cpp"), "utf8").replace(/\r\n/g, "\n");
+  const once = Patch.patchWindowsSource(host);
+  assert.equal(Patch.patchWindowsSource(once.src).changed, false, "patching twice changes nothing");
+  assert.match(once.src, /        goban_x,\n        goban_y,\n        outer_width,\n        outer_height,/);
+  assert.match(once.src, /gobanWorkArea\(hwnd, &goban_area\)[\s\S]{0,400}ptMinTrackSize\.x = outer_width/);
+  const app = fs.readFileSync(path.join(root, "scripts/selftest-app.mjs"), "utf8");
+  assert.match(app, /is not inside the screen's work area/);
 });
 
 await test("ci: pull requests that touch the shell compile and test it on macOS and Windows too", () => {

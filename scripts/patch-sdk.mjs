@@ -1,8 +1,8 @@
 /**
- * Patch the installed Native SDK's macOS host so app menus keep the system
- * menus.
+ * Patch the installed Native SDK in two places: the macOS host, so app menus
+ * keep the system menus, and the Windows host, so the window fits the screen.
  *
- * Why: in @native-sdk/cli 0.11.0, and still in 0.11.1,
+ * macOS. Why: in @native-sdk/cli 0.11.0, and still in 0.11.1,
  * `-[NativeSdkAppKitHost setMenusWithTitles:…]`
  * (src/platform/macos/appkit_host.m) builds a brand-new menu bar holding
  * the application menu plus the app's own menus only. The default bar from
@@ -21,6 +21,13 @@
  * flag is honoured (every item targets the host, which would otherwise
  * always enable it).
  *
+ * Windows. Why: src/platform/windows/webview2_host.cpp opens a window at its
+ * declared size wherever the system puts it, and holds it to its declared
+ * minimum, also on a screen that is smaller: the foot of the window, with a
+ * game's buttons, lay under the taskbar (1080p at 150 % leaves about 640
+ * points of height). What: the window opens inside the work area, centred,
+ * and the minimum is never larger than the work area of its monitor.
+ *
  * How: plain text surgery on exact anchors from SDK 0.11.0 (unchanged in
  * 0.11.1). The script is idempotent (a marker comment records that the
  * file is patched) and fails loudly — non-zero exit, naming the missing anchor — if the SDK source
@@ -36,6 +43,8 @@ import path from "node:path";
 import { execSync } from "node:child_process";
 
 const MARKER = "/* goban-studio: system menus kept around app menus (scripts/patch-sdk.mjs) */";
+
+const WIN_MARKER = "/* goban-studio: the window fits the work area (scripts/patch-sdk.mjs) */";
 
 function fail(message) {
   console.error(`patch-sdk: ${message}`);
@@ -125,19 +134,90 @@ export function patchSource(src) {
   return { src, changed: true };
 }
 
+/** `needle` replaced once by `text`; fails when it is missing or there twice. */
+function swap(src, needle, text, what) {
+  const at = find(src, needle, 0, what);
+  if (src.indexOf(needle, at + 1) >= 0) fail(`anchor is not unique: ${what}`);
+  return src.slice(0, at) + text + src.slice(at + needle.length);
+}
+
+/** webview2_host.cpp: open inside the work area; a minimum no larger than it. */
+export function patchWindowsSource(src) {
+  if (src.includes(WIN_MARKER)) return { src, changed: false };
+  const dpi = "static UINT systemDpi();\n";
+  src = swap(
+    src,
+    dpi,
+    dpi +
+      "\n" +
+      WIN_MARKER +
+      "\n" +
+      "static bool gobanWorkArea(HWND hwnd, RECT *area) {\n" +
+      "    MONITORINFO info = {};\n" +
+      "    info.cbSize = sizeof(info);\n" +
+      "    const POINT origin = { 0, 0 };\n" +
+      "    HMONITOR monitor = hwnd ? MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) : MonitorFromPoint(origin, MONITOR_DEFAULTTOPRIMARY);\n" +
+      "    if (!monitor || !GetMonitorInfoW(monitor, &info)) return false;\n" +
+      "    *area = info.rcWork;\n" +
+      "    return area->right > area->left && area->bottom > area->top;\n" +
+      "}\n",
+    "systemDpi declaration",
+  );
+  src = swap(
+    src,
+    "                    if (window.min_width > 0) info->ptMinTrackSize.x = outer_width;\n",
+    "                    RECT goban_area;\n" +
+      "                    if (gobanWorkArea(hwnd, &goban_area)) {\n" +
+      "                        if (outer_width > goban_area.right - goban_area.left) outer_width = goban_area.right - goban_area.left;\n" +
+      "                        if (outer_height > goban_area.bottom - goban_area.top) outer_height = goban_area.bottom - goban_area.top;\n" +
+      "                    }\n" +
+      "                    if (window.min_width > 0) info->ptMinTrackSize.x = outer_width;\n",
+    "WM_GETMINMAXINFO floor",
+  );
+  const create = "    HWND hwnd = CreateWindowExW(\n        windowExtendedStyle(window),\n        L\"NativeSdkWindowsHost\",\n        title.c_str(),\n        style,\n";
+  src = swap(
+    src,
+    create + "        CW_USEDEFAULT,\n        CW_USEDEFAULT,\n",
+    "    int goban_x = CW_USEDEFAULT;\n" +
+      "    int goban_y = CW_USEDEFAULT;\n" +
+      "    RECT goban_area;\n" +
+      "    if (gobanWorkArea(nullptr, &goban_area)) {\n" +
+      "        const LONG room_x = goban_area.right - goban_area.left;\n" +
+      "        const LONG room_y = goban_area.bottom - goban_area.top;\n" +
+      "        if (outer_width > room_x) outer_width = room_x;\n" +
+      "        if (outer_height > room_y) outer_height = room_y;\n" +
+      "        goban_x = (int)(goban_area.left + (room_x - outer_width) / 2);\n" +
+      "        goban_y = (int)(goban_area.top + (room_y - outer_height) / 2);\n" +
+      "    }\n" +
+      create +
+      "        goban_x,\n        goban_y,\n",
+    "CreateWindowExW of the app window",
+  );
+  return { src, changed: true };
+}
+
 function main() {
   const args = process.argv.slice(2);
   const check = args.includes("--check");
   const root = sdkRoot(args.find((a) => !a.startsWith("--")));
   if (!root) fail("cannot locate the Native SDK (pass its root or set SDK_PATH)");
   const file = path.join(root, "src", "platform", "macos", "appkit_host.m");
-  if (!fs.existsSync(file)) fail(`missing ${file}`);
+  const winFile = path.join(root, "src", "platform", "windows", "webview2_host.cpp");
+  for (const f of [file, winFile]) if (!fs.existsSync(f)) fail(`missing ${f}`);
   const before = fs.readFileSync(file, "utf8");
+  // The SDK's files may be checked out with either line ending.
+  const winBefore = fs.readFileSync(winFile, "utf8").replace(/\r\n/g, "\n");
   if (check) {
-    const ok = before.includes(MARKER);
-    console.log(`patch-sdk: ${file} is ${ok ? "patched" : "NOT patched"}`);
+    let ok = true;
+    for (const [f, there] of /** @type {[string, boolean][]} */ ([[file, before.includes(MARKER)], [winFile, winBefore.includes(WIN_MARKER)]])) {
+      console.log(`patch-sdk: ${f} is ${there ? "patched" : "NOT patched"}`);
+      ok &&= there;
+    }
     process.exit(ok ? 0 : 1);
   }
+  const win = patchWindowsSource(winBefore);
+  if (win.changed) fs.writeFileSync(winFile, win.src);
+  console.log(`patch-sdk: ${win.changed ? "patched" : "already patched:"} ${winFile}`);
   const { src, changed } = patchSource(before);
   if (!changed) {
     console.log(`patch-sdk: already patched: ${file}`);

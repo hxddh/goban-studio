@@ -18,7 +18,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
   async function boot(profile, { locale = "en-US", scheme = "light", settings = {} } = {}) {
     const page = await fresh(locale);
     await page.emulateMedia({ colorScheme: scheme });
-    const stored = { onboarded: true, lang: LANG[locale], experience: "player", playerRank: 18, ...settings };
+    const stored = { onboarded: true, evalNote: false, lang: LANG[locale], experience: "player", playerRank: 18, ...settings };
     await page.addInitScript(
       ([p, s]) => {
         // Once: a reload keeps what the app has written since.

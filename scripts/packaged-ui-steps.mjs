@@ -195,12 +195,12 @@ export const STEPS = [
       await page.locator(".stage canvas.board").focus();
       await page.keyboard.press("ArrowUp");
       await page.keyboard.press("Enter");
-      await until(page, () => /\b1 move\b/.test(document.querySelector(".toolbar .tb-sub")?.textContent || ""), null, 'the game does not say "1 move" after a move');
+      await until(page, () => document.querySelectorAll(".play-panel .move-grid li:not(.gap)").length === 1, null, "the list of moves does not have the move");
       await page.keyboard.press("ArrowDown");
       await page.keyboard.press("ArrowDown");
       await page.keyboard.press("Enter");
-      await until(page, () => /\b2 moves\b/.test(document.querySelector(".toolbar .tb-sub")?.textContent || ""), null, 'the game does not say "2 moves" after a second move');
-      return await text(page, ".toolbar .tb-sub");
+      await until(page, () => document.querySelectorAll(".play-panel .move-grid li:not(.gap)").length === 2, null, "the list of moves does not have the second move");
+      return await text(page, ".play-panel .move-grid");
     },
   },
   {

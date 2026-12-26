@@ -25,7 +25,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
       ({ before, id, steps, settings }) => {
         // The browser preview's store (data/store.js): one localStorage key per file.
         localStorage.clear();
-        localStorage.setItem("goban9:settings.json", JSON.stringify({ onboarded: true, experience: "new", playerRank: 30, opponentRank: 30, ...settings }));
+        localStorage.setItem("goban9:settings.json", JSON.stringify({ onboarded: true, evalNote: false, experience: "new", playerRank: 30, opponentRank: 30, ...settings }));
         const lessons = Object.fromEntries(before.map((l) => [l, { done: true, step: 99, at: 1 }]));
         lessons[id] = { done: false, step: steps - 1, at: 1 };
         localStorage.setItem("goban9:profile.json", JSON.stringify({ v: 9, lessons }));

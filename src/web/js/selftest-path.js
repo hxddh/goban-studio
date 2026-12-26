@@ -17,8 +17,9 @@
  *              records, content/classics.json)
  *   explorer   the openings explorer opens (content/book.json) and lists
  *              book moves for the empty board
- *   game       a new two-player 9×9 game; a move played on it; the move
- *              count says one move
+ *   game       a new two-player 9×9 game; a move played on it; the list
+ *              of moves has it, and every button under the game can be
+ *              pressed where it stands (nothing cut off by the window)
  *   review     that game's review opens and shows its moves
  *
  * Every step is timed and records what the page showed (or why not). The
@@ -71,6 +72,18 @@ export async function runSteps(steps) {
     }
   }
   return { ok: Object.values(out).every((s) => s.ok) && Object.keys(out).length === steps.length, steps: out };
+}
+
+/** What is in the way of the buttons `sel` names: outside the window, or under something else. */
+export function covered(sel) {
+  const out = [];
+  for (const el of document.querySelectorAll(sel)) {
+    const r = el.getBoundingClientRect();
+    const name = squash(el.textContent) || el.getAttribute("aria-label");
+    if (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push(`${name} is outside the window (${Math.round(r.bottom)} of ${innerHeight})`);
+    else if (!el.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2))) out.push(`${name} is covered`);
+  }
+  return out;
 }
 
 /** The user path against the running app. */
@@ -150,13 +163,15 @@ export async function runUserPath() {
         const g = state.game;
         C.humanPlay(4, 4);
         if (state.settings.confirmMove) C.humanPlay(4, 4);
-        const want = I18n.tn("play.moveN", 1);
-        const shown = await waitUntil(() => state.game === g && g.game.moveNumber === 1 && textOf(".toolbar .tb-sub").includes(want) && textOf(".toolbar .tb-sub"), `"${want}" after a move`);
+        const shown = await waitUntil(() => state.game === g && g.game.moveNumber === 1 && document.querySelectorAll(".play-panel .move-grid li:not(.gap)").length === 1 && textOf(".play-panel .move-grid"), "one move in the list after a move");
+        const buttons = document.querySelectorAll(".play-panel .panel-foot .btn").length;
+        const hidden = covered(".play-panel .panel-foot .btn");
+        if (!buttons || hidden.length) throw new Error(`the game's buttons at ${innerWidth}×${innerHeight}: ${hidden.join("; ") || "none"}`);
         // A second move, so the review has a line to show.
         C.humanPlay(2, 2);
         if (state.settings.confirmMove) C.humanPlay(2, 2);
         await waitUntil(() => g.game.moveNumber === 2, "the second move");
-        return { facts: shown };
+        return { moves: shown, buttons, page: `${innerWidth}×${innerHeight}` };
       },
     ],
     [

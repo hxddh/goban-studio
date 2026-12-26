@@ -53,6 +53,11 @@ falls back to a Chinese face.
 | `--t-caption` | 13 / 18 | 500 | `--font` | eyebrows, chart axes, small choices |
 | `--t-label` | 15 / 22 | 500 | `--font` | the one strong line of a row or a name |
 
+A heading breaks between words. Chinese and Japanese are written without
+spaces, so `src/web/js/app/words.jsx` finds the words (the system's
+segmenter) and a line may end only there: never "对手入／门", never a
+bracket or a particle alone at the start of a line.
+
 Rules: weights are 400, 500 (labels, buttons) and 600 (headings) only.
 Clocks and years take the serif at 400. Hierarchy comes from face, size and colour (`--text`, `--text-2`, `--text-3`). Numbers that change (clocks, captures, scores, move counts) use
 tabular figures. Nothing below 13 px. With **Larger text** every token but
@@ -315,15 +320,31 @@ force; the table gives the light standard palette.
   way back (*← Practice*), where this is, and at most a few quiet tools.
   History back/forward stays on keyboard shortcuts (`⌘[`/`⌘]`) and the Go
   menu.
-* **Play.** The column from the top: the game's facts in one line, the two
-  players (a stone, the name, level and captures, the clock in the serif
-  with its byo-yomi under it), the state of the game as a heading ("Your
-  move"); at the foot the last five moves in a line with *All moves* to
-  open the whole list, and the actions as words: Pass, Undo, Hint, More.
+* **Play: the quiet game.** While a game is being played the window holds
+  the board, the two players and four words. A player is a stone, a name,
+  level and captures, and the clock in the serif with its byo-yomi under
+  it. Whose turn it is is said once: that name is large and in ink
+  (`--t-title`), the other small and grey (`--t-label`), on one line height
+  (`--name-line`), so nothing under it moves. There is no heading for the
+  turn (a screen reader is still told), no dots while the computer thinks,
+  no move count. Over a turn nothing in the column changes but the turn,
+  the captures and the clocks, and no word changes its place; what appears
+  (a hint, a question, a note) appears under the players
+  (`scripts/ui-tests/play-quiet.mjs` watches every frame).
+  The four places, Settings, the game's facts in one line and the last five
+  moves with *All moves* are there but unseen, each in its own place: they
+  come when the pointer moves over the column and go 2.5 s after it rests,
+  or at once when it is back over the board; the keyboard's focus shows
+  them, and `⌘.` keeps them until it is pressed again. A game that is
+  paused, being counted or over is not quiet. At the foot the actions as
+  words: Pass, Undo, Hint, More.
+  The balance and the verdict on each move are off unless Settings →
+  Playing turns them on: the review has both. When they are on their lines
+  have their places from the first move.
   Pausing a rated timed game veils and isolates the board and hides the
   move list until resumed; byo-yomi scales main time by board size (3 / 5 /
   10 min) with a subtle countdown in the last five seconds.
-  *More* holds Redo, Review so far, Count, Focus mode, Save, Export SGF,
+  *More* holds Redo, Review so far, Count, Save, Export SGF,
   New game and Resign. ← and → do nothing during a game: looking back is
   *Review so far*, chosen from the menu, and that review's one primary is
   *Back to the game*.
@@ -341,7 +362,7 @@ force; the table gives the light standard palette.
   status line says who passed ("You passed · …") and Undo takes it back.
   A pass that answers a pass ends the game, so it is asked the same way;
   the count is then one step away, and *Keep playing* in the count undoes
-  it. In focus mode (no panel) the question floats over the board.
+  it.
 * **The count.** The board shows the count itself: a small square of each
   side's colour on every point of its territory, dead stones faded; a
   click on a group marks it dead or alive. When an unsealed border leaves
@@ -472,10 +493,16 @@ force; the table gives the light standard palette.
   quiet line at the foot: which rules new games use (those of the
   language: Chinese rules in Chinese, Korean in Korean, Japanese
   otherwise) and that Settings changes it.
+* **Small screens.** The window is 1200 × 900 and never larger than the
+  screen's work area, where it opens centred; it can be made 720 × 600, or
+  as small as the work area if that is smaller. At what 1080p leaves at
+  150 % and 175 %, and 1366 × 768 at 100 % and 125 %, every button can be
+  pressed where it stands.
 * **Narrow windows (720–860 px).** The board on top, centred, at one size on
   every page; the column under it across the window. In a game the two
-  players side by side with their clocks, then the state and the actions,
-  and the move list behind a disclosure (*Moves*). A heading is one step
+  players side by side with their clocks, then the actions, and the move
+  list behind a disclosure (*Moves*), unseen like the rest while the game
+  is quiet. A heading is one step
   smaller; the foot of a panel stays in view when a long text scrolls.
 * **Play (v12).** The board. With no game on it: the suggested game (the
   one primary) and *Set up another game* at the foot. v13: "no game on it" is

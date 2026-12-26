@@ -1,8 +1,12 @@
 # Goban Studio
 
+**English** · [中文](README.zh.md)
+
 A calm, offline Go app for macOS and Windows. Learn from the first stone,
 play a computer opponent of the rank you choose, and review every game
 with KataGo.
+
+![A game: the board, the two players and four words](docs/screenshots/game-en.webp)
 
 **Languages:** 中文 · English · 한국어 · 日本語  
 **Boards:** 9×9, 13×13, 19×19 · Japanese, Chinese or Korean rules · komi and handicap up to nine stones (five on 9×9)
@@ -27,9 +31,10 @@ text is about.
   for a move that changes the game (a blunder, or a mistake that turns a
   won game into a lost one), says why, and can show the better five-move
   continuation on the board; smaller slips wait for the review. A hint
-  gives its reason; each of your moves gets a quiet verdict (good, slack
-  or a mistake, with the points) when the game teaches or the balance is
-  shown. Size-aware byo-yomi with countdown audio and pause (veiling the
+  gives its reason. While you play, the window holds the board, the two
+  players and four words; the rest comes when the pointer moves over the
+  column (or with ⌘. / Ctrl+.). The balance and a verdict on each move can
+  be turned on in Settings; otherwise they wait for the review. Size-aware byo-yomi with countdown audio and pause (veiling the
   board in rated games), undo and redo, pass, count with open-boundary
   warnings; no clock, a time per move, byo-yomi or an increment, with the
   times you set; a game that used undo, hints or mid-game review is not rated,
@@ -77,6 +82,10 @@ text is about.
 
 The board is playable with Tab, the arrow keys and Space, and with a
 screen reader. ⌘/ (Ctrl+/ on Windows) lists every shortcut.
+
+| The review | The dark theme |
+| --- | --- |
+| ![The review](docs/screenshots/review-en.webp) | ![A game in the dark theme](docs/screenshots/game-dark-en.webp) |
 
 ## Download and first launch
 
@@ -319,8 +328,8 @@ three packages on the CPUs they ship for, and only then creates the tag
 and the GitHub release:
 
 ```bash
-gh workflow run release.yml --ref main -f tag=v24.0.0
-gh workflow run release.yml -f tag=v24.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
+gh workflow run release.yml --ref main -f tag=v25.0.0
+gh workflow run release.yml -f tag=v25.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
 ```
 
 The tag must be `v` + the version in `package.json`, its notes must exist

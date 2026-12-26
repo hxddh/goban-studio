@@ -215,7 +215,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     await page.click(".pass-ask .btn.primary");
     await page.waitForFunction(() => window.__state.game.game.moveNumber === 17);
     let status = await page.textContent(".status-line");
-    assert(status.startsWith("Black passed") && status.includes("White to play"), status);
+    assert(/^Black passed/.test(status) && status.includes("White to play"), status);
     // White plays on; Black's next pass needs no question, and Undo takes it back.
     await play(page, [[5, 8]]);
     await page.keyboard.press("Control+Shift+P");

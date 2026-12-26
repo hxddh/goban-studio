@@ -155,3 +155,16 @@ await test("new game: the rules a game starts with are the player's choice, else
   assert.equal(state.settings.defaultRules, null);
   assert.equal(C.defaultRules(), "chinese");
 });
+
+await test("settings: the balance goes off once for a profile from before, which is told; a new profile, and one that had it off, are not", () => {
+  const read = (s) => loadSettings({ get: () => s });
+  const old = read({ v: 13, onboarded: true, showEval: true, focus: true });
+  assert.deepEqual([old.showEval, old.evalNote, "focus" in old], [false, true, false]);
+  // Absent, it was the default: on.
+  assert.deepEqual([read({ v: 13, onboarded: true }).showEval, read({ v: 13, onboarded: true }).evalNote], [false, true]);
+  assert.equal(read({ v: 13, onboarded: true, showEval: false }).evalNote, false, "it was off: nothing to say");
+  assert.deepEqual([read(null).showEval, read(null).evalNote], [false, false]);
+  // Turned on again, it stays on.
+  const again = read({ ...old, showEval: true, evalNote: false });
+  assert.deepEqual([again.showEval, again.evalNote], [true, false]);
+});

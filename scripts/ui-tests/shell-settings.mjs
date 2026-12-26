@@ -71,7 +71,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
     await page.addInitScript(
       ([s, extra]) => {
         if (localStorage.getItem("goban9:settings.json")) return;
-        localStorage.setItem("goban9:settings.json", JSON.stringify({ v: 13, lang: "en", onboarded: true, experience: "player", playerRank: 12, defaultRules: "japanese", ...s }));
+        localStorage.setItem("goban9:settings.json", JSON.stringify({ v: 13, lang: "en", onboarded: true, evalNote: false, experience: "player", playerRank: 12, defaultRules: "japanese", ...s }));
         for (const [k, v] of Object.entries(extra)) localStorage.setItem("goban9:" + k, v);
       },
       [settings, files],
@@ -94,7 +94,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
         const page = await fresh(locale, { width: 1200, height: 800 });
         // The packaged app: a download running (and stalled), the other failed, a restore that can be undone.
         await page.addInitScript(fakeHost, {
-          "settings.json": JSON.stringify({ v: 13, lang, onboarded: true, experience: "player", playerRank: 12, largeText: large }),
+          "settings.json": JSON.stringify({ v: 13, lang, onboarded: true, evalNote: false, experience: "player", playerRank: 12, largeText: large }),
           [`backups/pre-restore-${Date.now() - 3600000}/settings.json`]: "{}",
         });
         await page.addInitScript(() => {
@@ -157,7 +157,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
 
   await check("human-style model: New game with a kyu opponent offers it in one quiet line; Download starts it; closed, it stays closed", async () => {
     const page = await fresh("en-US", { width: 1200, height: 800 });
-    await page.addInitScript(fakeHost, { "settings.json": JSON.stringify({ v: 13, lang: "en", onboarded: true, experience: "player", playerRank: 20 }) });
+    await page.addInitScript(fakeHost, { "settings.json": JSON.stringify({ v: 13, lang: "en", onboarded: true, evalNote: false, experience: "player", playerRank: 20 }) });
     await page.addInitScript(() => {
       window.__downloads = [];
       const invoke = window.zero.invoke;
@@ -199,7 +199,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
 
   await check("shell settings: before the first game the human-style model is asked about once, and the game starts while it downloads", async () => {
     const page = await fresh("en-US", { width: 1200, height: 800 });
-    await page.addInitScript(fakeHost, { "settings.json": JSON.stringify({ v: 13, lang: "en", onboarded: true, experience: "player", playerRank: 12, opponentRank: 12 }) });
+    await page.addInitScript(fakeHost, { "settings.json": JSON.stringify({ v: 13, lang: "en", onboarded: true, evalNote: false, experience: "player", playerRank: 12, opponentRank: 12 }) });
     await page.addInitScript(() => {
       window.__downloads = [];
       const one = (bytes) => ({ status: bytes ? "downloading" : "absent", bytes, total: 99_066_230, name: "h" });
@@ -231,7 +231,7 @@ export default async function ({ check, assert, fresh, firstLanding, origin, ins
 
   await check("shell settings: Engine names the KataGo build in plain words and why it fell back; Measure speed times each network in the background; Stop stops it", async () => {
     const page = await fresh("en-US", { width: 1200, height: 800 });
-    await page.addInitScript(fakeHost, { "settings.json": JSON.stringify({ v: 13, lang: "en", onboarded: true, experience: "player", playerRank: 12 }) });
+    await page.addInitScript(fakeHost, { "settings.json": JSON.stringify({ v: 13, lang: "en", onboarded: true, evalNote: false, experience: "player", playerRank: 12 }) });
     await page.addInitScript(() => {
       const invoke = window.zero.invoke;
       window.zero.invoke = async (command, p) => {

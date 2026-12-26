@@ -563,6 +563,10 @@ button.group-row:hover { background: var(--fill); }
   position: fixed; left: 50%; bottom: var(--s-5); transform: translateX(-50%); z-index: var(--z-toast); display: flex; flex-direction: column;
   align-items: center; gap: var(--s-2); width: max-content; max-width: min(560px, calc(100vw - var(--s-7))); pointer-events: none;
 }
+/* Beside the column a message stands under the board: it covers none of a game's words. */
+@media (min-width: 861px) {
+  .toasts { left: calc(50% - var(--spread) / 2 + var(--side) / 2); bottom: var(--s-1); max-width: min(560px, var(--side)); }
+}
 .toast {
   display: flex; align-items: center; gap: var(--s-2); max-width: 100%; padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3); border-radius: var(--r-2);
   background: var(--text); color: var(--on-primary); font: var(--t-label); box-shadow: var(--shadow-pop);
@@ -1222,7 +1226,7 @@ button.whole-choice.on { background: var(--fill); }
   .page, .panel { grid-column: 1; grid-row: 4; }
   .panel { gap: var(--s-2); }
   .players { flex-direction: row; gap: var(--s-5); border-bottom: 0; }
-  .player { flex: 1; min-width: 0; min-height: 48px; padding: 0; border-top: 0; }
+  .player, .play-panel .player { flex: 1; min-width: 0; min-height: 52px; padding: 0; border-top: 0; }
   .clock { font: 400 24px/28px var(--serif); }
   .hero h1, .page-head h1, .panel-title h1.goal { font: var(--t-title); }
   .page-foot { padding-top: var(--s-4); }
@@ -1235,8 +1239,8 @@ button.whole-choice.on { background: var(--fill); }
   .narrow-fold { display: flex; flex-direction: column; gap: var(--s-2); }
   .narrow-fold > .disclosure { padding: 0; min-height: 24px; }
   /* The list's disclosure shares the status's line while the status is all there is. */
-  .panel-state:has(> .status-line:last-child) { padding-right: 160px; }
-  .panel-state:has(> .status-line:last-child) + .narrow-fold { margin-top: calc(-24px - var(--s-2)); }
+  .panel-state:has(> .status-line:not(.sr-only):last-child) { padding-right: 160px; }
+  .panel-state:has(> .status-line:not(.sr-only):last-child) + .narrow-fold { margin-top: calc(-24px - var(--s-2)); }
   .narrow-fold > .disclosure { align-self: flex-end; width: auto; }
   .narrow-fold .moves { margin-top: 0; }
   .narrow-fold .move-grid { max-height: 120px; }

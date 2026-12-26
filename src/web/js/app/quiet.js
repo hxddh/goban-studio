@@ -37,7 +37,7 @@ export function toggleAwake() {
 
 function onPointer(e) {
   if (pinned || !(e.target instanceof Element)) return;
-  if (e.target.closest(".stage")) {
+  if (!e.target.closest(".panel, .topnav, .toolbar")) {
     if (root().dataset.awake !== undefined) show(false);
     return;
   }

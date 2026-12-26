@@ -18,7 +18,7 @@ function gameFile(id, { name = "", daysAgo = 0, size = 9, result = "B+R", oppone
 }
 /** Someone with `unfinished` games left open and `finished` ones done. */
 function library({ unfinished = 0, finished = 0 } = {}) {
-  const files = { "settings.json": { v: 13, lang: "en", onboarded: true, playerRank: 12, experience: "player" } };
+  const files = { "settings.json": { v: 13, lang: "en", onboarded: true, evalNote: false, playerRank: 12, experience: "player" } };
   for (let i = 0; i < unfinished; i++) files[`games/open${i}.json`] = gameFile(`open${i}`, { daysAgo: i, result: null, name: `Open game ${i + 1}`, opponent: "human" });
   // Finished, newest first: won, lost, won, an imported record, lost …
   const results = ["B+3.5", "W+R", "B+R", "B+0.5", "W+12.5", "B+R", "W+R", "B+2.5"];
@@ -300,7 +300,7 @@ export default async function ({ check, assert, fresh, clickPoint, origin }) {
   await check("play library: the openings are a list of their own, and its rows say nothing that is noise — no \"0 visits\", no loss within half a point", async () => {
     for (const locale of ["en-US", "zh-CN"]) {
       const page = await fresh(locale);
-      await page.addInitScript(seed, { "settings.json": { v: 13, lang: locale === "zh-CN" ? "zh" : "en", onboarded: true, playerRank: 12 } });
+      await page.addInitScript(seed, { "settings.json": { v: 13, lang: locale === "zh-CN" ? "zh" : "en", onboarded: true, evalNote: false, playerRank: 12 } });
       await page.goto(origin + "/");
       await page.waitForSelector(".topnav");
       await page.keyboard.press("Control+4");

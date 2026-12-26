@@ -75,7 +75,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     const page = await fresh();
     await page.addInitScript(() => {
       const drill = (id, more) => ({ id, gameId: "g", index: Number(id.slice(2)), size: 9, sgf: "(;GM[1]FF[4]SZ[9];B[ee];W[cc])", color: 1, best: { x: 2, y: 2 }, played: { x: 4, y: 4 }, loss: 3, at: 1000, tries: 1, ...more });
-      localStorage.setItem("goban9:settings.json", JSON.stringify({ v: 13, onboarded: true, lang: "en", experience: "player", playerRank: 5 }));
+      localStorage.setItem("goban9:settings.json", JSON.stringify({ v: 13, onboarded: true, evalNote: false, lang: "en", experience: "player", playerRank: 5 }));
       localStorage.setItem("goban9:profile.json", JSON.stringify({ v: 13, rating: {}, history: [], games: [], problems: {}, mistakes: [drill("g-1", { retired: true, due: 0, at: 9000 }), drill("g-2", { due: 0 })], lessons: {}, classics: {}, week: null, placement: { skipped: true, at: 1 }, days: {}, marks: {}, seed: "1f3a9c2e" }));
     });
     await page.goto(origin + "/");
@@ -94,7 +94,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     const profile = { v: 13, rating: {}, history: [], games: [], problems: {}, mistakes: [], lessons: {}, classics: {}, week: null, placement: { skipped: true, at: 1 }, days: {}, marks: {}, seed: "1f3a9c2e" };
     await page.addInitScript((p) => {
       if (localStorage.getItem("goban9:settings.json")) return;
-      localStorage.setItem("goban9:settings.json", JSON.stringify({ v: 13, onboarded: true, lang: "en", experience: "player", playerRank: 18 }));
+      localStorage.setItem("goban9:settings.json", JSON.stringify({ v: 13, onboarded: true, evalNote: false, lang: "en", experience: "player", playerRank: 18 }));
       localStorage.setItem("goban9:profile.json", JSON.stringify(p));
     }, profile);
     await page.goto(origin + "/");
