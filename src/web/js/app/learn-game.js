@@ -25,7 +25,7 @@ import { recordAnalysis, summarizeGame, themeCounts } from "./summary.js";
 export function learnFromGame({ game, points, humanColor, recordId = null, trendId = recordId, mistakes = null, refined = null }) {
   const lib = recordId ? Games.getGame(recordId) : null;
   const before = !!lib?.learned;
-  mistakes = mistakes || describeMistakes(game, points, humanColor, 3, refined);
+  mistakes = mistakes || describeMistakes(game, points, humanColor, 3, refined, { sure: !!refined });
   const now = Date.now();
   changeProfile((profile) => {
     let p = profile;

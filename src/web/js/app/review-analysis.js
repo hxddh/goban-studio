@@ -10,81 +10,60 @@ import { t } from "../i18n.js";
 import { state, update, updateSlice } from "./store.js";
 import { persistLive } from "./ctl-core.js";
 import { buildReview, keyMovesOf as keyMistakes, reviewFits } from "../play/review-model.js";
-import { QUICK_VISITS, analyzeLine, lookCloser, storeAnalysis, visitsFor } from "../play/analysis.js";
+import { analyzeLine, lookCloser, storeAnalysis, visitsFor } from "../play/analysis.js";
 import { focusMistake } from "./review-insight.js";
 import { recordIdOf, reviewIndex, startLive } from "./review-position.js";
 
 /* --------------------------------------------------------- analysis */
 
-/** Key mistakes of a review, using its refined analyses when there are any. */
+/** Key mistakes of a review as its analyses have them now; once the closer looks are done, only what they bear out. */
 export function keyMovesOf(review) {
-  return keyMistakes(review.game, review.points, review.meta.humanColor ?? null, review.refined);
+  return keyMistakes(review.game, review.points, review.meta.humanColor ?? null, review.refined, { sure: review.closer && Object.values(review.refined).some((a) => a.first) });
 }
 
 /** The pass is done: store the analysis with the game, and keep it with the game in play. */
 export function persist(review) {
-  if (review.analyzing || review.quick || !review.points.every(Boolean)) return;
+  if (review.analyzing || !review.points.every(Boolean)) return;
   if (review.source === "current" && state.game?.game === review.game) state.game.analysis = review.points;
   const id = recordIdOf(review);
   if (id && review.edits.dirty) saveEdits(review);
-  if (id) storeAnalysis(id, review.game, review.points, { humanColor: review.meta.humanColor ?? null, refined: review.refined, keyMoves: review.keyMoves, closer: !!review.closer });
+  if (id) storeAnalysis(id, review.game, review.points, { humanColor: review.meta.humanColor ?? null, refined: review.refined, keyMoves: review.settled ? review.keyMoves : null, closer: !!review.closer });
+}
+
+/** The key moves are final: they are shown from here on, the costliest one on the board (autoJump). */
+export function settle(review) {
+  review.settled = true;
+  review.keyMoves = keyMovesOf(review);
+  refreshModel(review);
 }
 
 /**
  * The closer looks of a review (play/analysis.js lookCloser), after the
- * whole-game pass; skipped without KataGo. Each is kept in
- * `review.refined[index]` and the key mistakes are explained again; once
- * all are done they are stored with the game, and opening it again finds
- * them there. What the board shows follows what the text says.
+ * whole-game pass; skipped without KataGo. The key moves are shown when
+ * all are done, never before: then what is on screen stays. They are
+ * stored with the game, and opening it again finds them there.
  */
 export async function refineKeyMoves(review) {
-  if (!state.engine.available || review.engine !== "katago" || review.refining) return;
-  if (review.closer && review.keyMoves.every((km) => review.refined[km.index])) return;
+  if (review.refining || review.settled) return;
   // This pass owns the signal it started with: a main-line change cancels
   // it (results are stored by main-line index) and hands out a new one.
   const signal = review.ctl.signal;
-  review.refining = true;
-  update();
-  const looks = await lookCloser(review.game, review.points, {
-    humanColor: review.meta.humanColor ?? null,
-    refined: review.refined,
-    signal,
-    onLook: (refined) => {
-      review.refined = refined;
-      review.keyMoves = keyMovesOf(review);
-      refreshModel(review);
-      followLook(review);
-      update();
-    },
-  });
-  if (signal.aborted) return;
-  review.refining = false;
-  if (looks?.done) review.closer = true;
-  persist(review);
-  update();
-}
-
-/**
- * After a closer look: a better line on the board that is no longer the one
- * the text names is shown again as it is now, and a key move that was
- * cleared gives way to the costliest one left. Nothing moves once the
- * player has left the line or tries the move again.
- */
-function followLook(review) {
-  const v = review.variation;
-  const km = review.keyMoves.find((k) => k.index === review.focus);
-  if (review.focus != null && !km) {
-    review.focus = null;
-    review.trial?.ctl?.abort();
-    review.trial = null;
-    if (!v) return;
-    review.variation = null;
-    if (state.review === review && review.keyMoves.length) jumpToFirst(review);
-    return;
+  if (state.engine.available && review.engine === "katago") {
+    review.refining = true;
+    update();
+    const looks = await lookCloser(review.game, review.points, { humanColor: review.meta.humanColor ?? null, refined: review.refined, signal });
+    if (signal.aborted) return;
+    review.refining = false;
+    if (looks) review.refined = looks.refined;
+    review.closer = !!looks?.done;
   }
-  if (!km || !v?.moves?.length || v.kind !== "better" || v.index !== km.index) return;
-  const line = (km.pv || []).filter((m) => !m.pass);
-  if (!v.moves.every((m, i) => line[i] && line[i].x === m.x && line[i].y === m.y)) state.review === review ? focusMistake(km) : (review.variation = null);
+  settle(review);
+  persist(review);
+  if (review.autoJump && state.review === review) {
+    jumpToFirst(review);
+    startLive();
+  }
+  update();
 }
 
 /** Stop every search a review started (leaving it, or a new pass). */
@@ -105,69 +84,14 @@ export function jumpToFirst(review) {
   }
 }
 
-/**
- * The whole-game analysis of a review. With the stronger network installed
- * it is made twice: a quick look first, shown as soon as it is there, then
- * the stronger network's pass, which takes its place all at once (two
- * networks side by side in one curve would show steps no move made).
- */
+/** The whole-game analysis of a review, then the closer looks at its key moves. */
 export async function analyzeReview(review, { existing = null } = {}) {
-  const signal = review.ctl.signal;
-  if (Engine.looksTwice() && !existing?.every(Boolean)) {
-    review.quick = true;
-    await wholeGame(review, { quick: true });
-    if (signal.aborted) return;
-    await finerPass(review, existing);
-  } else {
-    review.quick = false;
-    if (await wholeGame(review, { existing })) refineKeyMoves(review);
-  }
-}
-
-/** The stronger network over the whole game, behind the quick look on screen. */
-async function finerPass(review, existing) {
-  const signal = review.ctl.signal;
-  const n = review.points.length;
-  const finer = existing ? existing.slice() : new Array(n).fill(null);
-  review.finer = finer;
-  review.refining = true;
-  review.analyzed = finer.filter(Boolean).length;
-  update();
-  const job = Engine.sched.startJob({
-    kind: "review",
-    signal,
-    title: () => t("sched.job.review"),
-    run: (job) =>
-      analyzeLine(review.game, {
-        visits: visitsFor(review.game.size),
-        signal: job.signal,
-        existing,
-        onPoint: (i, p) => void (finer[i] = p),
-        onProgress: (k, total) => {
-          review.analyzed = k;
-          job.setProgress(k / total);
-          if (k % 4 === 0) updateSlice("analysis");
-        },
-      }),
-  });
-  const points = await job.promise;
-  if (signal.aborted) return;
-  review.finer = null;
-  review.refining = false;
-  if (points && points.every((p) => p.source === "katago")) {
-    review.points = points;
-    review.quick = false;
-    review.keyMoves = keyMovesOf(review);
-    refreshModel(review);
-    followLook(review);
-    persist(review);
-  }
-  update();
-  if (!review.quick) refineKeyMoves(review);
+  review.settled = false;
+  if (await wholeGame(review, { existing })) refineKeyMoves(review);
 }
 
 /** One pass over the game, its points shown as they come. Resolves true when it was finished. */
-async function wholeGame(review, { existing = null, quick = false } = {}) {
+async function wholeGame(review, { existing = null } = {}) {
   const game = review.game;
   const signal = review.ctl.signal;
   review.analyzing = true;
@@ -184,8 +108,7 @@ async function wholeGame(review, { existing = null, quick = false } = {}) {
     title: () => t("sched.job.review"),
     run: (job) =>
       analyzeLine(game, {
-        visits: quick ? QUICK_VISITS : visitsFor(game.size),
-        quick,
+        visits: visitsFor(game.size),
         signal: job.signal,
         existing,
         onPoint: (i, p) => {
@@ -198,7 +121,6 @@ async function wholeGame(review, { existing = null, quick = false } = {}) {
           review.analyzed = k;
           job.setProgress(k / n);
           if (k % 4 === 0 || k === n) {
-            review.keyMoves = keyMovesOf(review);
             if (k % 16 === 0 || k === n) refreshModel(review);
             // A tick re-renders what shows the analysis (store.js "analysis"), not the review around it.
             updateSlice(onBoard ? ["analysis", "review"] : "analysis");
@@ -210,20 +132,16 @@ async function wholeGame(review, { existing = null, quick = false } = {}) {
   const points = await job.promise;
   if (signal.aborted) return false;
   review.analyzing = false;
-  review.keyMoves = keyMovesOf(review);
-  refreshModel(review);
   if (!points) {
     // Stopped: keep what is there.
+    settle(review);
     update();
     return false;
   }
   review.engine = points.find((p) => p.source === "estimate") ? "estimate" : points[0]?.source || review.engine;
+  refreshModel(review);
   persist(review);
-  if (review.autoJump && state.review === review) {
-    jumpToFirst(review);
-    startLive();
-  }
-  update();
+  // (Shown by refineKeyMoves, which goes on from here.)
   return true;
 }
 
@@ -361,22 +279,19 @@ function realign(r, before) {
   r.variation = null;
   r.focus = null;
   r.trial = null;
-  r.keyMoves = keyMovesOf(r);
-  refreshModel(r);
   if (r.source === "current" && state.game?.game === r.game && state.game.analysis) state.game.analysis = r.points;
   // Passes in flight write by main-line index: stop them (whole-game and
   // refinement alike) and start over with what is known.
   const wasRefining = r.refining;
-  // The quick look's points are not kept with positions the stronger network has still to see.
-  const finer = r.finer && line.map((n) => (at.has(n) ? r.finer[at.get(n)] : null));
-  const quick = r.quick;
-  r.finer = null;
   stopReviewWork(r);
   r.ctl = new AbortController();
   r.refining = false;
-  if (quick) analyzeReview(r, { existing: finer });
-  else if (r.analyzing || (hadAny && r.points.some((p) => !p))) analyzeReview(r, { existing: r.points.slice() });
-  else if (wasRefining) refineKeyMoves(r);
+  const shown = r.settled;
+  r.settled = false;
+  r.keyMoves = [];
+  if (r.analyzing || (hadAny && r.points.some((p) => !p))) analyzeReview(r, { existing: r.points.slice() });
+  // The looks that are still of these moves are kept: only what is new is searched.
+  else if (wasRefining || shown) refineKeyMoves(r);
 }
 
 export const nodeOf = (r, node) => (node == null ? r.game.current : typeof node === "object" ? node : r.game.nodeById(node));

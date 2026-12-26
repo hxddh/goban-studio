@@ -92,20 +92,20 @@ await test("play next: the new-game sheet shows the board the game begins on", (
   assert.equal(openingBoard(19, 4).interactive, false);
 });
 
-await test("play next: with the stronger network a review opens with a quick look, which its own pass replaces and only that is kept", async () => {
+await test("play next: a review shows its key moves once, when they have been looked at twice", async () => {
   const searches = [];
-  const hold = [];
-  let held = true;
   globalThis.zero = {
     on: () => () => {},
     invoke: async (command, payload) => {
       if (command === "studio.katagoStatus") return { available: true, engine: "KataGo", version: "KataGo test", async: true, stream: true, models: true };
       if (command === "studio.katagoCancel") return { ok: true };
       if (command !== "studio.katagoAnalyzeAsync") throw new Error("unexpected command " + command);
-      searches.push(payload);
-      const strong = payload.engine === "strong";
-      if (strong && held) await new Promise((r) => hold.push(r));
-      return { ok: true, id: payload.id, engine: payload.engine || "standard", play: "E5", info: `info move E5 visits ${payload.visits} winrate 0.5 scoreLead ${strong ? 2 : 0.5} order 0 pv E5` };
+      const k = (payload.moves || "").trim() ? payload.moves.trim().split(/\s+/).length / 2 : 0;
+      searches.push({ k, visits: payload.visits, engine: payload.engine || "standard" });
+      // Moves 3 and 7 look costly at first; looked at closely, only 7 is, and by less.
+      const first = payload.visits < 100;
+      const lead = first ? 5 - (k >= 3 ? 6 : 0) - (k >= 7 ? 8 : 0) : 5 - (k >= 7 ? 5 : 0);
+      return { ok: true, id: payload.id, engine: payload.engine || "standard", play: "E5", info: `info move J9 visits ${payload.visits} winrate 0.5 scoreLead ${lead} order 0 pv J9` };
     },
   };
   state.engine = { kind: "katago", name: "KataGo test", available: true };
@@ -114,17 +114,20 @@ await test("play next: with the stronger network a review opens with a quick loo
   try {
     const game = new Game({ size: 9 });
     for (let i = 0; i < 10; i++) game.play(i % 9, (i * 2) % 9);
-    C.openReview(game, { source: "import", humanColor: BLACK });
+    C.openReview(game, { source: "import", humanColor: BLACK, autoJump: true });
     const r = state.review;
-    await until(() => r.points.every(Boolean) && !r.analyzing && hold.length > 0, "the quick look");
-    assert.equal(r.quick, true);
-    assert.ok(r.points.every((p) => p.scoreLead === 0.5), "the shipped network's figures are on screen");
-    assert.ok(searches.filter((s) => s.engine !== "strong").every((s) => s.visits === 16));
-    held = false;
-    hold.forEach((f) => f());
-    await until(() => !r.quick, "the stronger pass");
-    assert.ok(r.points.every((p) => p.scoreLead === 2), "replaced, all at once");
-    assert.equal(r.finer, null);
+    const shown = [];
+    await until(() => {
+      const now = r.keyMoves.map((m) => m.index).join();
+      if (now && shown.at(-1) !== now) shown.push(now);
+      return r.settled;
+    }, "the key moves");
+    assert.ok(!shown.length || shown[0] === "7", "nothing was shown before: " + shown);
+    assert.deepEqual(r.keyMoves.map((m) => [m.index, m.loss]), [[7, 5]]);
+    assert.equal(r.focus, 7);
+    assert.ok(searches.every((s) => s.engine === "strong"), "one network from start to end");
+    assert.deepEqual([...new Set(searches.map((s) => s.visits))], [40, 100, 200], "the whole game, the closer look, and the second one twice as long");
+    assert.deepEqual(searches.filter((s) => s.visits === 200).map((s) => s.k).sort(), [6, 7], "only what is left is looked at again");
     C.dropReview();
   } finally {
     Engine.setModels({ strong: false });

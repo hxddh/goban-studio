@@ -23,7 +23,7 @@ function chartMoments(r) {
     const line = r.game.mainLine();
     return (r.meta.classic.moments || []).filter((mo) => line[mo.index]?.move).map((mo) => ({ index: mo.index, color: line[mo.index].move.color, played: line[mo.index].move, km: null, famous: true }));
   }
-  if (r.analyzing || !m || m.confidence === "none") return [];
+  if (!r.settled || !m || m.confidence === "none") return [];
   if (m.confidence === "high") return r.keyMoves.map((km) => ({ index: km.index, color: km.move.color, played: km.move, km }));
   return m.moments.map((mo) => ({ index: mo.index, color: mo.color, played: mo.played, km: null }));
 }
@@ -154,5 +154,75 @@ export function Chart() {
         </span>
       </figcaption>
     </figure>
+  );
+}
+
+/** The lead that reaches the edge of the line under the panel. */
+const TRACK_PEAK = 40;
+
+/**
+ * The whole game as one line at the foot of the review, and the way along
+ * it: black over the middle, white under it, the key moves as dots. It is
+ * a range input (drag, arrows, Home and End) drawn as the curve. A lead of
+ * a few points is the common case, so small leads are drawn larger than
+ * their share.
+ */
+export function Track() {
+  useSlice("analysis");
+  const r = state.review;
+  const pts = r.leads ? r.points.map((p, i) => p || r.leads[i]) : r.points;
+  const n = pts.length;
+  const box = useRef(null);
+  // Its height is the style sheet's: a low window has a lower line.
+  const [[W, H], setSize] = useState([440, 64]);
+  useLayoutEffect(() => {
+    const measure = () => box.current?.clientWidth && setSize([box.current.clientWidth, box.current.clientHeight]);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, []);
+  const mid = H / 2;
+  const x = (i) => (n <= 1 ? 0 : (i / (n - 1)) * W);
+  const y = (p) => {
+    const lead = Number.isFinite(p.scoreLead) ? p.scoreLead : (p.winrate - 0.5) * 2 * TRACK_PEAK;
+    return mid - Math.sign(lead) * Math.sqrt(Math.min(1, Math.abs(lead) / TRACK_PEAK)) * (mid - 4);
+  };
+  const have = pts.map((p, i) => (p ? i : -1)).filter((i) => i >= 0);
+  const d = have.map((i, k) => `${k ? "L" : "M"}${x(i).toFixed(1)},${y(pts[i]).toFixed(1)}`).join("");
+  const area = have.length > 1 ? `${d}L${x(have.at(-1)).toFixed(1)},${mid}L${x(have[0]).toFixed(1)},${mid}Z` : "";
+  const cur = C.reviewIndex();
+  const moments = chartMoments(r).filter((k) => pts[k.index]);
+  return (
+    <div class="track" ref={box}>
+      <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+        <defs>
+          <clipPath id="track-above">
+            <rect x="0" y="0" width={W} height={mid} />
+          </clipPath>
+          <clipPath id="track-below">
+            <rect x="0" y={mid} width={W} height={mid} />
+          </clipPath>
+        </defs>
+        {area && <path d={area} class="chart-black" clip-path="url(#track-above)" />}
+        {area && <path d={area} class="chart-white" clip-path="url(#track-below)" />}
+        <line x1="0" x2={W} y1={mid} y2={mid} class="chart-mid" />
+        {have.length > 1 && <path d={d} class="track-line" />}
+        {moments.map((k) => (
+          <circle cx={x(k.index)} cy={y(pts[k.index])} r="4" class={`track-key ${r.focus === k.index ? "on" : ""}`} />
+        ))}
+        {cur >= 0 && <line x1={x(cur)} x2={x(cur)} y1="0" y2={H} class="chart-cursor" />}
+      </svg>
+      <input
+        type="range"
+        min="0"
+        max={Math.max(0, n - 1)}
+        value={cur < 0 ? 0 : cur}
+        aria-label={t("review.position")}
+        aria-valuetext={t("review.moveOf", [Math.max(0, cur), n - 1])}
+        disabled={cur < 0}
+        onInput={(e) => C.reviewGoto(Number(e.currentTarget.value))}
+      />
+    </div>
   );
 }

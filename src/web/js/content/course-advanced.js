@@ -24,8 +24,9 @@
  *
  * Every unit here carries `level: "advanced"`.
  */
+import { spaced } from "./spaced.js";
 
-const L = (zh, en, ko, ja) => ({ zh, en, ko, ja });
+const L = (zh, en, ko, ja) => ({ zh: spaced(zh), en, ko, ja });
 const BLACK = 1;
 const WHITE = -1;
 

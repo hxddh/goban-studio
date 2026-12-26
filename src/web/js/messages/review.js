@@ -22,7 +22,6 @@ export const REVIEW = {
   "review.blackAhead": m("黑优", "Black ahead", "흑 우세", "黒優勢"),
   "review.whiteAhead": m("白优", "White ahead", "백 우세", "白優勢"),
   "review.analyzing": m("KataGo 分析中 {0}%", "KataGo is analyzing · {0}%", "KataGo 분석 중 {0}%", "KataGo 解析中 {0}%"),
-  "review.finer": m("初步结果，正在细算 {0}%", "First look · going over it more closely {0}%", "첫 분석 결과, 정밀 분석 중 {0}%", "速報です。くわしく解析中 {0}%"),
   "review.estimating": m("估算中 {0}%", "Estimating · {0}%", "추정 중 {0}%", "推定中 {0}%"),
   "review.estimateNote": m("离线估算（浏览器预览没有 KataGo），只适合找转折点。", "Offline estimate (no KataGo in the browser preview); good for finding turning points only.", "오프라인 추정입니다(브라우저 미리보기에는 KataGo가 없음). 전환점을 찾는 정도로만 쓰세요.", "オフライン推定です（ブラウザ版にはKataGoがありません）。転換点を探す目安にしてください。"),
   "review.noKeyMoves": m("没有明显的大失误，下得不错。", "No big mistakes. Well played.", "큰 실수가 없습니다. 잘 두었습니다.", "大きな悪手はありません。よく打てています。"),
@@ -110,10 +109,11 @@ export const REVIEW = {
   // Summary of a key mistake: {0} an area.* string, then counts; the last value is the loss in points.
   // Labels for the story panel.
   "story.title": m("手顺讲解", "How it plays out", "수순 해설", "手順の解説"),
-  "story.better": m("推荐变化", "Better line", "더 나은 수순", "より良い手順"),
-  "story.played": m("实战进行", "What happens as played", "실전 수순의 결과", "実戦の結果"),
+  "story.better": m("更好的下法", "Better line", "더 나은 수순", "より良い手順"),
+  "story.played": m("实战", "What happens as played", "실전 수순의 결과", "実戦の結果"),
   "story.playedGame": m("（实战的后续手顺，没有引擎变化）", "(the game's own moves; no engine line)", "(실전 수순, 엔진 변화 없음)", "（実戦の手順。エンジンの変化はありません）"),
-  "story.refining": m("正在深入分析关键失误…", "Taking a closer look at the key mistakes…", "결정적 실수를 더 깊이 분석하는 중…", "大きな悪手を詳しく解析中…"),
+  "story.refining": m("正在核实关键手，核实完才显示…", "Checking the key moves twice before showing them…", "결정적인 수를 두 번 확인한 뒤 보여 드립니다…", "勝負どころを二度確かめてから表示します…"),
+  "story.step": m("{0} / {1} · {2}", "{0} / {1} · {2}", "{0} / {1} · {2}", "{0} / {1} · {2}"),
 
 
   // Phases of a game: headings (phase.*) and the same inside a sentence (phaseIn.*).
@@ -195,7 +195,7 @@ export const REVIEW = {
   "mistakes.revealed": m("绿色圆圈是 KataGo 认可的下法，红叉是实战。", "Green circles are what KataGo approves; the red cross is the game move.", "초록 원은 KataGo가 인정한 수, 빨간 X는 실전 수입니다.", "緑の丸はKataGoが認める手、赤い×は実戦の手です。"),
 
   // Trying a key moment again, on the board, judged by KataGo.
-  "try.again": m("重下这一手", "Try again", "다시 두기", "打ち直す"),
+  "try.again": m("我来重下", "Try again", "다시 두기", "打ち直す"),
   "try.title": m("第 {0} 手 · 重下", "Move {0}: try again", "{0}수째 · 다시 두기", "{0}手目 · 打ち直し"),
   "try.prompt": m("轮到{0}：在棋盘上找一手更好的棋。", "{0} to play: find a better move on the board.", "{0} 차례: 바둑판에서 더 좋은 수를 찾아보세요.", "{0}番：盤上でより良い手を探してください。"),
   "try.judging": m("KataGo 正在判断这一手…", "KataGo is judging the move…", "KataGo가 이 수를 판단하는 중…", "KataGoがこの手を判定しています…"),

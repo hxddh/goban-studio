@@ -16,8 +16,9 @@
  * (today's five problems for a learner still in the course) looks only at
  * the beginner units.
  */
+import { spaced } from "./spaced.js";
 
-const L = (zh, en, ko, ja) => ({ zh, en, ko, ja });
+const L = (zh, en, ko, ja) => ({ zh: spaced(zh), en, ko, ja });
 const BLACK = 1;
 const WHITE = -1;
 

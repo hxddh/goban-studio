@@ -28,10 +28,11 @@
  * label mark on a stone numbers it (joseki sequences).
  */
 
+import { spaced } from "./spaced.js";
 import { INTERMEDIATE } from "./course-intermediate.js";
 import { ADVANCED } from "./course-advanced.js";
 
-const L = (zh, en, ko, ja) => ({ zh, en, ko, ja });
+const L = (zh, en, ko, ja) => ({ zh: spaced(zh), en, ko, ja });
 
 const E9 = ". . . . . . . . .";
 

@@ -107,7 +107,9 @@ export function stopLive() {
 export function startLive() {
   stopLive();
   const r = state.review;
-  if (!r || r.trial || r.recount || !state.settings.liveAnalysis || !state.engine.available) {
+  // A review that opens by itself on its first key move looks for that first: nothing else is asked of KataGo until then.
+  const waiting = r && r.autoJump && !r.settled && (r.analyzing || r.refining);
+  if (!r || waiting || r.trial || r.recount || !state.settings.liveAnalysis || !state.engine.available) {
     if (r) {
       r.live = null;
       r.hover = null;
