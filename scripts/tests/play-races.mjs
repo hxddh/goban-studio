@@ -89,6 +89,12 @@ export default async function ({ test, assert, root }) {
   const open = () => requests.filter((r) => !r.done);
   // A hint searches with 200 visits (engine.js hint); pondering with 64.
   const hintReq = () => open().find((r) => r.visits === 200);
+  /** Answers a hint, and says nothing to its second search (the point left alone, 100 visits). */
+  const answerHint = async (req, a) => {
+    answer(req, a);
+    await sleep(20);
+    open().find((r) => r.visits === 100)?.resolve({ ok: false });
+  };
   const moveCount = (req) => (req.moves ? req.moves.split(/\s+/).length / 2 : 0);
 
   function liveGame(n, { opponent = "human", humanColor = BLACK } = {}) {
@@ -115,7 +121,7 @@ export default async function ({ test, assert, root }) {
     assert.equal(moveCount(late), 4, "asked for the position on the board");
     Play.undo();
     assert.equal(g.thinking, false);
-    answer(late, { move: "E5" });
+    await answerHint(late, { move: "E5" });
     await hinted;
     await sleep(5);
     assert.equal(g.hint, null, "no hint for a position that is gone");
@@ -127,7 +133,7 @@ export default async function ({ test, assert, root }) {
     const again = Play.askHint();
     await until(() => hintReq(), 2000, "the second hint's search");
     assert.equal(moveCount(hintReq()), 3);
-    answer(hintReq(), { move: "E5" });
+    await answerHint(hintReq(), { move: "E5" });
     await again;
     assert.deepEqual([g.hint?.x, g.hint?.y], [4, 4]);
     assert.equal(g.hints, 1);

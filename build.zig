@@ -129,6 +129,7 @@ pub fn build(b: *std.Build) void {
     if (target.result.os.tag == .windows and optimize != .Debug) {
         exe.subsystem = .windows;
     }
+    addWindowsResources(b, target, exe);
     linkPlatform(b, target, app_mod, exe, selected_platform, web_engine, web_layer, native_sdk_path, cef_dir, cef_auto_install);
     b.installArtifact(exe);
 
@@ -180,6 +181,7 @@ pub fn build(b: *std.Build) void {
         if (target.result.os.tag == .windows and package_optimize != .Debug) {
             built.subsystem = .windows;
         }
+        addWindowsResources(b, target, built);
         linkPlatform(b, target, package_app_mod, built, selected_platform, web_engine, web_layer, native_sdk_path, cef_dir, cef_auto_install);
         break :pkg built;
     };
@@ -221,6 +223,44 @@ pub fn build(b: *std.Build) void {
     const tests = b.addTest(.{ .root_module = app_mod });
     const test_step = b.step("test", "Run tests");
     test_step.dependOn(&b.addRunArtifact(tests).step);
+}
+
+/// The icon and the version in the Windows program itself: what Explorer,
+/// the taskbar and the file's properties show (and the window: src/win_frame.zig).
+fn addWindowsResources(b: *std.Build, target: std.Build.ResolvedTarget, exe: *std.Build.Step.Compile) void {
+    if (target.result.os.tag != .windows) return;
+    const version = @import("build.zig.zon").version;
+    const v = std.SemanticVersion.parse(version) catch @panic("build.zig.zon: not a version");
+    const files = b.addWriteFiles();
+    _ = files.addCopyFile(b.path("assets/icon.ico"), "icon.ico");
+    const rc = files.add("goban-studio.rc", b.fmt(
+        \\1 ICON "icon.ico"
+        \\1 VERSIONINFO
+        \\FILEVERSION {d},{d},{d},0
+        \\PRODUCTVERSION {d},{d},{d},0
+        \\FILEOS 0x40004
+        \\FILETYPE 0x1
+        \\BEGIN
+        \\  BLOCK "StringFileInfo"
+        \\  BEGIN
+        \\    BLOCK "040904B0"
+        \\    BEGIN
+        \\      VALUE "FileDescription", "Goban Studio"
+        \\      VALUE "ProductName", "Goban Studio"
+        \\      VALUE "OriginalFilename", "goban-studio.exe"
+        \\      VALUE "FileVersion", "{s}"
+        \\      VALUE "ProductVersion", "{s}"
+        \\    END
+        \\  END
+        \\  BLOCK "VarFileInfo"
+        \\  BEGIN
+        \\    VALUE "Translation", 0x409, 1200
+        \\  END
+        \\END
+        \\
+    , .{ v.major, v.minor, v.patch, v.major, v.minor, v.patch, version, version }));
+    exe.rc_includes = .none;
+    exe.root_module.addWin32ResourceFile(.{ .file = rc });
 }
 
 // Resolve the optimize mode for one exe role (mirrors the Native SDK

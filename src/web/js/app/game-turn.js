@@ -13,9 +13,9 @@ import { confirmAction, teachingOn } from "./ctl-core.js";
 import { colorName } from "./game-view.js";
 import { countReady, resignStep, thinkTime } from "./feel.js";
 import { moveMade } from "../model/clock.js";
-import { hintReason, hintText, warningReason, warningText } from "./teach-why.js";
+import { hintNeedsIdle, hintReason, hintText } from "./teach-why.js";
+import { judgeMove } from "./teach-judge.js";
 import { cacheEval, gameOver, gameSignal, isComputerTurn, noteAssisted, persistCurrent, playReviewing } from "./game-session.js";
-import { moveLoss, teachingPause } from "../play/verdict.js";
 import { finishGame, startScoring, toggleDead } from "./game-end.js";
 
 /* ------------------------------------------------------------ moves */
@@ -190,23 +190,9 @@ export async function maybeComputerMove({ afterHuman = false } = {}) {
     g.rank = Engine.implLabel(result.impl);
   }
 
-  // How the player's move compares with the best one: said quietly in the
-  // panel and the move list; in a teaching game only a move that changes
-  // the game pauses the reply (verdict.js teachingPause) — the rest waits
-  // for the review, so the game keeps its flow.
-  const loss = afterHuman && a && g.before && g.game.current.parent?.id === g.before.nodeId ? moveLoss(g.before, a, g.humanColor) : null;
-  if (loss != null) (g.verdicts ||= {})[g.game.current.id] = loss;
-  const best = g.before?.moves?.[0];
-  if (loss != null && teachingOn() && teachingPause(loss, state.settings.playerRank, best ? g.humanColor * best.scoreLead : null)) {
-    g.thinking = false;
-    const move = g.game.current.move;
-    // One reason, from the two searches already made (no new search).
-    const reason = warningReason({ signMapBefore: g.game.current.parent.board.signMap, move, mover: g.humanColor, loss, before: g.before, after: a });
-    const bestPv = best && !best.pass ? (best.pv?.length ? best.pv.slice(0, 5) : [{ x: best.x, y: best.y }]) : [];
-    g.pending = { loss: Math.round(loss * 2) / 2, move, best: best.pass ? null : { x: best.x, y: best.y }, bestPv, result, reason };
-    announce(reason ? warningText(Math.round(loss), reason) : t("teach.warn", [Math.round(loss)]));
-    updateSlice("game");
-    return;
+  if (afterHuman && a && (teachingOn() || state.settings.showEval)) {
+    const paused = await judgeMove(g, gen, node, result);
+    if (state.game !== g || gen !== g.gen || paused) return;
   }
   await reply(g, gen, result, started);
 }
@@ -542,7 +528,7 @@ export async function askHint() {
   update();
   let h = null;
   try {
-    h = await Engine.hint(g.game, { node, signal: gameSignal(g) });
+    h = await Engine.hint(g.game, { node, signal: gameSignal(g), more: (x) => hintNeedsIdle(node.board.signMap, g.game.turn, x) });
   } catch (_) {
     h = null;
   }

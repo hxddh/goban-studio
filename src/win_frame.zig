@@ -8,6 +8,9 @@
 //! Windows 10 knows only the dark-mode attribute; the colours need Windows
 //! 11 and are refused, harmlessly, before it. On every other platform
 //! `paint` does nothing and returns false.
+//!
+//! The window also gets the app's icon here: the SDK registers its window
+//! class without one, so the bar and the taskbar showed Windows' own.
 
 const std = @import("std");
 const builtin = @import("builtin");
@@ -20,6 +23,10 @@ const win = if (is_windows) struct {
     const SetAttribute = *const fn (?*anyopaque, u32, *const anyopaque, u32) callconv(.winapi) i32;
     extern "kernel32" fn LoadLibraryW(name: [*:0]const u16) callconv(.winapi) ?*anyopaque;
     extern "kernel32" fn GetProcAddress(module: *anyopaque, name: [*:0]const u8) callconv(.winapi) ?*anyopaque;
+    extern "kernel32" fn GetModuleHandleW(name: ?[*:0]const u16) callconv(.winapi) ?*anyopaque;
+    extern "user32" fn GetDpiForWindow(hwnd: *anyopaque) callconv(.winapi) u32;
+    extern "user32" fn LoadImageW(instance: ?*anyopaque, name: usize, kind: u32, width: i32, height: i32, flags: u32) callconv(.winapi) ?*anyopaque;
+    extern "user32" fn SendMessageW(hwnd: *anyopaque, message: u32, wparam: usize, lparam: isize) callconv(.winapi) isize;
 } else struct {};
 
 const dark_mode_attribute: u32 = 20;
@@ -36,11 +43,37 @@ pub fn colorRef(hex: []const u8) ?u32 {
     return ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | (rgb >> 16);
 }
 
-/// Paint the title bar. UI thread only. True when DWM took the dark-mode
+/// The icon in the program's resources (build.zig addWindowsResources).
+const icon_resource: usize = 1;
+const image_icon: u32 = 1;
+/// Shared: the system keeps one copy and frees it with the process.
+const lr_shared: u32 = 0x8000;
+const wm_seticon: u32 = 0x0080;
+
+/// The side of the small (title bar) or big (taskbar, Alt+Tab) icon at `dpi`.
+pub fn iconSide(big: bool, dpi: u32) i32 {
+    const side: u32 = if (big) 32 else 16;
+    return @intCast((side * @max(dpi, 96) + 48) / 96);
+}
+
+/// The app's icon on its window. UI thread only; again after a move to a
+/// screen of another scale it is only drawn from another size.
+fn setIcon(hwnd: *anyopaque) void {
+    if (comptime !is_windows) return;
+    const dpi = win.GetDpiForWindow(hwnd);
+    for ([_]bool{ false, true }) |big| {
+        const side = iconSide(big, dpi);
+        const icon = win.LoadImageW(win.GetModuleHandleW(null), icon_resource, image_icon, side, side, lr_shared) orelse continue;
+        _ = win.SendMessageW(hwnd, wm_seticon, @intFromBool(big), @bitCast(@intFromPtr(icon)));
+    }
+}
+
+/// Paint the title bar and put the icon in it. UI thread only. True when DWM took the dark-mode
 /// attribute (the colours are best effort).
 pub fn paint(dark: bool, caption: u32, text: u32) bool {
     if (comptime !is_windows) return false;
     const hwnd = win_close.hostWindow() orelse return false;
+    setIcon(hwnd);
     const dwm = win.LoadLibraryW(std.unicode.utf8ToUtf16LeStringLiteral("dwmapi.dll")) orelse return false;
     const address = win.GetProcAddress(dwm, "DwmSetWindowAttribute") orelse return false;
     const set: win.SetAttribute = @ptrCast(@alignCast(address));
@@ -60,4 +93,11 @@ test "a page colour becomes a COLORREF; anything else is refused" {
 test "painting the title bar is a no-op away from Windows" {
     if (is_windows) return error.SkipZigTest;
     try std.testing.expect(!paint(true, 0, 0));
+}
+
+test "the icon is asked for at the size the screen shows it" {
+    try std.testing.expectEqual(@as(i32, 16), iconSide(false, 96));
+    try std.testing.expectEqual(@as(i32, 24), iconSide(false, 144));
+    try std.testing.expectEqual(@as(i32, 64), iconSide(true, 192));
+    try std.testing.expectEqual(@as(i32, 16), iconSide(false, 0));
 }

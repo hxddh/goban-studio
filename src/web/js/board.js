@@ -569,7 +569,7 @@ export class BoardView {
     }
 
     const areas = (m.marks || []).filter((k) => k.type === "area" && inWin(k.x, k.y));
-    if (areas.length) outlineArea(ctx, g, areas, theme.tones.bad);
+    if (areas.length) outlineArea(ctx, g, areas, theme.tones.bad, m.size);
     for (const mark of m.marks || []) {
       if (mark.type === "area" || !inWin(mark.x, mark.y)) continue;
       this.mark(ctx, mark, theme);

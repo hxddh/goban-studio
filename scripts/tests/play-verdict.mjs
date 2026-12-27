@@ -48,6 +48,8 @@ await test("play verdict: a teaching game pauses only on a move that changes the
   assert.equal(teachingPause(11, 5, 30), false, "below a stronger player's blunder");
   assert.equal(teachingPause(12, 5, 30), true);
   // A mistake that turns a winning game into a losing one pauses.
-  assert.equal(teachingPause(5, 15, 3), true, "ahead by 3, behind by 2 after it");
+  assert.equal(teachingPause(7, 15, 4), true, "ahead by 4, behind by 3 after it");
+  assert.equal(teachingPause(5, 15, 1), false, "an even game before it: it was not won yet");
+  assert.equal(teachingPause(5, 15, 3), false, "an even game after it: it is not lost yet");
   assert.equal(teachingPause(5, 15, null), false, "no lead known");
 });

@@ -518,7 +518,12 @@ pub const Engine = struct {
 
     fn spawn(self: *@This(), binary: []const u8, resolved: *const Paths, extra: []const u8, override: []const u8) !void {
         const standard_argv = [_][]const u8{ binary, "gtp", "-model", resolved.model, "-config", resolved.config, "-override-config", override };
-        const strong_argv = [_][]const u8{ binary, "gtp", "-model", extra, "-config", resolved.config, "-override-config", override };
+        // KataGo gives a thread to every eight visits; the quick looks of a
+        // teaching game (engine.js LOOKS) have a dozen, and one thread takes
+        // more than twice as long for them.
+        var strong_buf: [std.Io.Dir.max_path_bytes + 700]u8 = undefined;
+        const strong_override = std.fmt.bufPrint(&strong_buf, "{s},minPlayoutsPerThread=3", .{override}) catch return error.InvalidRequest;
+        const strong_argv = [_][]const u8{ binary, "gtp", "-model", extra, "-config", resolved.config, "-override-config", strong_override };
         var line_buf: [std.Io.Dir.max_path_bytes + 700]u8 = undefined;
         const line_override = std.fmt.bufPrint(&line_buf, "{s},numAnalysisThreads={d},numSearchThreads=1", .{ override, lineThreads(std.Thread.getCpuCount() catch 4, metalBuild(binary)) }) catch return error.InvalidRequest;
         const line_argv = [_][]const u8{ binary, "analysis", "-model", extra, "-config", resolved.config, "-override-config", line_override };

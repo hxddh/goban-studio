@@ -63,15 +63,22 @@ export function blunderFrom(playerRank) {
 }
 
 /**
+ * A lead smaller than this many points is an even game: neither side is
+ * winning it, so losing it does not turn the game.
+ */
+export const EVEN = 3;
+
+/**
  * Should a teaching game stop before the reply to say this move was
  * costly? Only for a move that really changes the game: a blunder
  * (`blunderFrom` points or more), or a mistake that turns a game the
- * player was winning into one they are losing (`leadBefore`: the player's
- * expected lead with the best move, in points). Everything smaller is
- * marked in the move list and waits for the review.
+ * player was clearly winning into one they are clearly losing
+ * (`leadBefore`: the player's expected lead with the best move, in
+ * points). Everything smaller is marked in the move list and waits for the
+ * review.
  */
 export function teachingPause(loss, playerRank, leadBefore = null) {
   if (verdictOf(loss, playerRank) !== "mistake") return false;
   if (loss >= blunderFrom(playerRank)) return true;
-  return Number.isFinite(leadBefore) && leadBefore > 0 && leadBefore - loss < 0;
+  return Number.isFinite(leadBefore) && leadBefore >= EVEN && leadBefore - loss <= -EVEN;
 }

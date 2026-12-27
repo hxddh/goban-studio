@@ -356,6 +356,38 @@ export async function evaluate(game, { node = game.current, visits = 48, signal,
 }
 
 /**
+ * The looks at a move, in the network's own visits: a quick one after every
+ * move; a surer one at the same position when the quick one is near the bar;
+ * and a closer one at both positions before anything is said about it. The
+ * shipped network needs more of its quicker visits (docs/review-v27-zh.md).
+ */
+export const LOOKS = { quick: { strong: 12, standard: 64 }, sure: { strong: 32, standard: 128 }, close: { strong: 60, standard: 200, maxTime: 2 } };
+
+/**
+ * A move weighed: the position before it (`from`) and after it (`to`), both
+ * searched by one network, since the leads of two networks cannot be
+ * subtracted. `known` is a search of `from` made earlier (pondering): it is
+ * used when the same network made it. Resolves { before, after }, or null
+ * when either is missing, was cancelled, or another network had to answer.
+ * @param {any} game
+ * @param {any} from
+ * @param {any} to
+ * @param {{ look?: { strong: number, standard: number, maxTime?: number }, known?: any, signal?: AbortSignal, lane?: string }} [opts]
+ */
+export async function weigh(game, from, to, { look = LOOKS.quick, known = null, signal, lane = "move" } = {}) {
+  const ask = (node) => {
+    const engine = analysisEngine();
+    // (analysisR scales what it is asked for the stronger network.)
+    const visits = engine === "strong" ? look.strong / STRONG_VISIT_SCALE : look.standard;
+    return analysisQ(game, { node, visits, ...(look.maxTime ? { maxTime: look.maxTime } : {}), signal, lane });
+  };
+  const after = await ask(to);
+  if (!after) return null;
+  const before = known && known.engine === after.engine ? known : await ask(from);
+  return before && before.engine === after.engine ? { before, after } : null;
+}
+
+/**
  * Live analysis of the position on screen (review, explorer), with partial results.
  * @param {any} game
  * @param {any} node
@@ -386,15 +418,25 @@ export async function chooseMove(game, opponent, opts = {}) {
 
 /**
  * The engine's suggestion for the side to move, with a short line (the player waits on it).
+ * `more(hint)`: whether to look at the board with the point left alone as
+ * well (`idle`), which says what the point is for (teach-why.js).
  * @param {any} game
- * @param {SearchOptions} [opts]
+ * @param {SearchOptions & { more?: (hint: any) => boolean }} [opts]
  */
-export async function hint(game, { signal, lane = "move", node = game.current } = {}) {
+export async function hint(game, { signal, lane = "move", node = game.current, more } = {}) {
   // The position asked about, fixed now (a queued search would otherwise read the board when it runs).
   const { analysis, cancelled } = await analysisR(game, { node, visits: 200, signal, lane });
   if (analysis?.moves?.length) {
     const top = analysis.moves[0];
-    return { ...toMove(top), pv: top.pv || [], source: "katago" };
+    const h = { ...toMove(top), pv: top.pv || [], source: "katago", ownership: analysis.ownership, lead: top.scoreLead, idle: null };
+    if (more?.(h)) {
+      const left = { parent: node, move: { pass: true, color: node.turn }, board: node.board, turn: -node.turn, children: [] };
+      const idle = await analysisR(game, { node: left, visits: 100, signal, lane });
+      if (idle.cancelled) return null;
+      // Another network's map of the board says nothing about this one's.
+      if (idle.analysis?.engine === analysis.engine) h.idle = idle.analysis;
+    }
+    return h;
   }
   // Cancelled, or the board moved on meanwhile (an undo): no answer for a position no longer wanted.
   if (cancelled || game.current !== node) return null;

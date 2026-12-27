@@ -8,7 +8,7 @@
  *   wood.webp                                    the board's wood, 2048² (the stones are drawn by the app)
  *   sounds/*.wav                                 16-bit mono 44.1 kHz
  *   brand.svg                                    the mark
- * and assets/icon.svg + assets/icon.png (the app icon).
+ * and assets/icon.svg, icon.png and icon.ico (the app icon).
  *
  * Every random choice comes from a fixed seed, so a re-run writes identical
  * files. Pixels, PNGs and WAVs are produced in plain Node; Chromium (via
@@ -111,6 +111,52 @@ if (want("sounds")) {
   emit("game-end", Snd.gameEnd(), Snd.LOUDNESS.end, 35);
 }
 
+/** The icon as a Windows .ico, for the program itself (build.zig): plain bitmaps at the sizes Windows asks for at 100–200 %, and 256 as a PNG. */
+async function ico(p, png) {
+  const images = await p.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + b64;
+    await img.decode();
+    return [16, 20, 24, 32, 40, 48, 64, 256].map((n) => {
+      const c = Object.assign(document.createElement("canvas"), { width: n, height: n });
+      const x = c.getContext("2d");
+      x.imageSmoothingQuality = "high";
+      x.drawImage(img, 0, 0, n, n);
+      return { n, data: n === 256 ? c.toDataURL("image/png").split(",")[1] : Array.from(x.getImageData(0, 0, n, n).data) };
+    });
+  }, png);
+  const blobs = images.map(({ n, data }) => {
+    if (typeof data === "string") return Buffer.from(data, "base64");
+    const mask = Math.ceil(n / 32) * 4 * n; // (all clear: the alpha channel says what shows)
+    const b = Buffer.alloc(40 + n * n * 4 + mask);
+    b.writeUInt32LE(40, 0);
+    b.writeInt32LE(n, 4);
+    b.writeInt32LE(n * 2, 8);
+    b.writeUInt16LE(1, 12);
+    b.writeUInt16LE(32, 14);
+    for (let y = 0; y < n; y++)
+      for (let i = 0; i < n; i++) {
+        const from = (y * n + i) * 4;
+        b.set([data[from + 2], data[from + 1], data[from], data[from + 3]], 40 + ((n - 1 - y) * n + i) * 4);
+      }
+    return b;
+  });
+  const head = Buffer.alloc(6 + 16 * blobs.length);
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(blobs.length, 4);
+  let at = head.length;
+  blobs.forEach((b, i) => {
+    const e = 6 + 16 * i;
+    head[e] = head[e + 1] = images[i].n % 256;
+    head.writeUInt16LE(1, e + 4);
+    head.writeUInt16LE(32, e + 6);
+    head.writeUInt32LE(b.length, e + 8);
+    head.writeUInt32LE(at, e + 12);
+    at += b.length;
+  });
+  return Buffer.concat([head, ...blobs]);
+}
+
 if (want("brand")) {
   console.log("brand");
   write("brand.svg", brandSVG());
@@ -122,6 +168,7 @@ if (want("brand")) {
   const b64 = await p.evaluate(() => window.done);
   fs.writeFileSync(path.join(root, "assets/icon.png"), Buffer.from(b64, "base64"));
   console.log(`  ../../assets/icon.png ${(fs.statSync(path.join(root, "assets/icon.png")).size / 1024).toFixed(1)} KB, icon.svg`);
+  fs.writeFileSync(path.join(root, "assets/icon.ico"), await ico(p, b64));
   await p.close();
 }
 

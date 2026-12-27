@@ -175,6 +175,27 @@ await test("getting ready: the network of the opponent shown is loaded once, wit
   assert.equal(singles.length, 1);
 });
 
+await test("a move weighed: both positions by one network, and an earlier search only when that network made it", async () => {
+  reset();
+  const game = played(3);
+  const node = game.current;
+  const known = { engine: "strong", scoreLead: 1, moves: [] };
+  const a = await Engine.weigh(game, node.parent, node, { known });
+  assert.equal(a.before, known, "what was pondered is used");
+  assert.deepEqual(singles.map((p) => [p.engine, p.visits]), [["strong", Engine.LOOKS.quick.strong]]);
+  singles.length = 0;
+  const b = await Engine.weigh(game, node.parent, node, { known: { ...known, engine: "standard" } });
+  assert.equal(singles.length, 2, "another network's search is not compared with this one's");
+  assert.equal(b.before.engine, b.after.engine);
+  singles.length = 0;
+  await Engine.weigh(game, node.parent, node, { look: Engine.LOOKS.close });
+  assert.deepEqual(singles.map((p) => p.visits), [Engine.LOOKS.close.strong, Engine.LOOKS.close.strong]);
+  reset();
+  Engine.setModels({ strong: false });
+  await Engine.weigh(game, node.parent, node);
+  assert.deepEqual(singles.map((p) => [p.engine || "standard", p.visits]), [["standard", 64], ["standard", 64]]);
+});
+
 await test("Chinese lessons are set with a space beside figures and Latin words, but not between a colour and its stone's number", () => {
   for (const [from, to] of [["第44手", "第 44 手"], ["用KataGo看", "用 KataGo 看"], ["黑1、白12都好", "黑1、白12 都好"], ["胜3目半，9×9", "胜 3 目半，9×9"], ["第 44 手", "第 44 手"]]) assert.equal(spaced(from), to);
 });
