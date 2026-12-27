@@ -205,8 +205,8 @@ const CENTRED = 0.45;
 /** Leaving a point alone that costs fewer points than this is no reason to play it. */
 const WAITS = 4;
 
-/** What the player loses by leaving the hinted point alone: that is what it is for. */
-function needWhy(signMap, color, { x, y, pv = [], ownership, lead, idle }) {
+/** What the player loses by leaving the hinted point alone (moment-why.js factsOf), or null when it can wait. */
+export function idleFacts(signMap, color, { x, y, pv = [], ownership, lead, idle }) {
   if (!ownership || !idle?.ownership) return null;
   const size = signMap.length;
   const best = { x, y };
@@ -218,7 +218,13 @@ function needWhy(signMap, color, { x, y, pv = [], ownership, lead, idle }) {
   const attribution = attributeLoss({ signMapBefore: signMap, ownBefore: ownership, ownAfter: idle.ownership, mover: color, best, loss, refutation: punish });
   const better = simulate(signMap, color, pv.length ? pv.slice(0, 10) : [best], { ownership });
   // (Nothing was played: the "move" is nowhere near anything.)
-  const f = factsOf({ mover: color, move: { x: -99, y: -99 }, best, size, attribution, theme: null, ownBefore: ownership, ownAfter: idle.ownership, better, punish });
+  return factsOf({ mover: color, move: { x: -99, y: -99 }, best, size, attribution, theme: null, ownBefore: ownership, ownAfter: idle.ownership, better, punish });
+}
+
+/** That is what the point is for. */
+function needWhy(signMap, color, hint) {
+  const f = idleFacts(signMap, color, hint);
+  if (!f) return null;
   if (f.there || f.kind === "race") {
     if (f.kind === "race") return { key: "why.need.race", params: [f.params[1]] };
     // Stones are named only when they were safe and are lost without the move.
