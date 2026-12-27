@@ -93,11 +93,12 @@ export const REST = 8;
  *
  * The first one stops, and any that costs more than all before it, so the
  * worst of a game always does; another only after a good few moves of play.
- * A move tried again after it was taken back is always looked at: silence
- * would say that it is better. The rest is marked, and waits for the review.
+ * A move taken back and tried again is said once more (silence would say
+ * that it is better), and then the player goes on: nobody is held at one
+ * move until they find a good one. The rest is marked, and waits for the review.
  */
 export function worthStopping(loss, { size, at, stops = [] }) {
   const past = stops.filter((s) => s.at <= at);
-  if (size >= 19 || !past.length || past.some((s) => s.at === at)) return true;
+  if (size >= 19 || !past.length || past.filter((s) => s.at === at).length === 1) return true;
   return loss > Math.max(...past.map((s) => s.loss)) || at - Math.max(...past.map((s) => s.at)) >= 2 * REST;
 }

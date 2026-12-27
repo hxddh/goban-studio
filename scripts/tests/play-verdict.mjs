@@ -62,6 +62,7 @@ await test("play verdict: on a small board a teaching game stops for the first b
   assert.equal(at(8, 10), false);
   assert.equal(at(8, 11), true, "the worst so far always");
   assert.equal(at(4, 8), true, "the same move tried again");
+  assert.equal(worthStopping(9, { size: 9, at: 4, stops: [...stops, { at: 4, loss: 9 }] }), false, "once more, not until it is a good one");
   assert.equal(at(4 + 2 * REST - 2, 9), false);
   assert.equal(at(4 + 2 * REST, 9), true, "after a rest");
   assert.equal(at(2, 8), true, "a stop later than this position (undone since) does not count");
