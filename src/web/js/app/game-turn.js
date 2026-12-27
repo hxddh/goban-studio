@@ -138,9 +138,23 @@ function proposalWaits(g) {
   return g.proposalSeen >= 0 && g.game.moveNumber < g.proposalSeen + 6;
 }
 
+/** A count this many points from what KataGo expects is taken too early (an odd neutral point is less). */
+const COUNT_OFF = 3;
+
+/**
+ * Would counting now give what KataGo expects? It can be sure who will own a
+ * side long before anybody has fenced it, and the count then gives it to
+ * nobody: a new player who was asked "shall we count?" would win by 7 where
+ * they led by 30.
+ */
+function countFits(g, a) {
+  const score = g.game.score(Engine.deadFromOwnership(g.game.board, a.ownership));
+  return Math.abs(score.diff - a.moves[0].scoreLead) < COUNT_OFF;
+}
+
 function checkProposal(a) {
   const g = state.game;
-  if (!proposalWaits(g) && countReady(a, g.game.moveNumber, g.game.size)) g.proposal = true;
+  if (!proposalWaits(g) && countReady(a, g.game.moveNumber, g.game.size) && countFits(g, a)) g.proposal = true;
 }
 
 /**
@@ -277,7 +291,7 @@ async function reply(g, gen, result, started) {
   } else if (!playOnGame(move.x, move.y)) {
     g.game.pass();
     afterMove();
-  } else if (ready && !proposalWaits(g)) {
+  } else if (ready && !proposalWaits(g) && countFits(g, a)) {
     g.proposal = true;
     updateSlice("game");
   }

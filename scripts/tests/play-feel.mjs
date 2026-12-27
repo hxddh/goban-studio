@@ -501,6 +501,11 @@ export default async function ({ test, assert, root }) {
     };
     await humanThenReply(g, 4, 8);
     assert.equal(g.proposal, false, "a move worth three points is left");
+    // KataGo is sure of more than the count would give: some of it is not fenced yet.
+    g = wallsGame(-3);
+    respond = () => dameReport({ lead: 24, winrate: 0.99 });
+    await humanThenReply(g, 4, 8);
+    assert.equal(g.proposal, false, "ground that nobody has fenced yet");
   });
 
   await test("play feel: a clearly lost computer resigns on its third hopeless search; a winning or gentle one plays on", async () => {
