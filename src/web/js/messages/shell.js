@@ -175,7 +175,7 @@ export const SHELL = {
   "settings.clearBody": m("设置、学习进度、当前对局和所有棋谱都会被删除，无法恢复。", "Settings, progress, the current game and every saved game will be deleted. This cannot be undone.", "설정, 진도, 현재 대국과 저장한 기보가 모두 삭제되며 되돌릴 수 없습니다.", "設定、進捗、対局中の碁、保存した棋譜がすべて削除され、元に戻せません。"),
   "settings.playing": m("对局", "Playing", "대국", "対局"),
   "settings.teaching": m("指导棋模式", "Teaching mode", "지도 모드", "指導碁モード"),
-  "settings.teachingHelp": m("只在改变局势的大恶手前提醒你，标出被打吃的棋子；小问题留到终局复盘。", "Stops only for a move that changes the game, marks stones in atari; smaller slips wait for the review.", "형세를 바꾸는 큰 악수 앞에서만 멈추고, 단수인 돌을 표시합니다. 작은 실수는 대국 후 복기로 미룹니다.", "形勢を変える大悪手の前だけ止まり、アタリの石を示します。小さなミスは対局後の検討に回します。"),
+  "settings.teachingHelp": m("只在改变局势的大恶手前提醒你，标出被打吃的棋子；小问题留到终局复盘。9 路和 13 路上只挑最要紧的几次停下，其余也留到复盘。", "Stops only for a move that changes the game, marks stones in atari; smaller slips wait for the review. On 9×9 and 13×13 it stops only for the worst few; the others wait too.", "형세를 바꾸는 큰 악수 앞에서만 멈추고, 단수인 돌을 표시합니다. 작은 실수는 대국 후 복기로 미룹니다. 9줄과 13줄에서는 가장 큰 몇 번만 멈추고 나머지도 복기로 미룹니다.", "形勢を変える大悪手の前だけ止まり、アタリの石を示します。小さなミスは対局後の検討に回します。9路と13路では特に大きい数回だけ止まり、残りも検討に回します。"),
   "settings.confirmMove": m("对局时点两次落子", "Confirm moves in games", "대국에서 두 번 눌러 착수", "対局では2回クリックで着手"),
   "settings.tallBoard": m("传统棋盘比例（纵向略长）", "Traditional proportions (a little taller)", "전통 바둑판 비율(세로가 약간 김)", "伝統的な盤の比率（縦が少し長い）"),
   "settings.coordsAround": m("四边都显示坐标", "Coordinates on all four sides", "네 변 모두 좌표 표시", "四辺すべてに座標を表示"),

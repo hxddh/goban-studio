@@ -32,7 +32,9 @@ text is about.
   won game into a lost one), and only when a second, closer look agrees;
   it says why when both looks found the same reason, and can show the
   better five-move continuation on the board; smaller slips wait for the
-  review. A hint gives its reason when it is sure of one. While you play,
+  review. On 9×9 and 13×13, where a new player blunders every few moves,
+  it stops for the first blunder, for any worse one, and otherwise only
+  after eight moves of yours. A hint gives its reason when it is sure of one. While you play,
   the window holds the board, the two players and four words; the rest
   comes when the pointer moves over the column (or with ⌘. / Ctrl+.). The balance and a verdict on each move can
   be turned on in Settings; otherwise they wait for the review. Size-aware byo-yomi with countdown audio and pause (veiling the
@@ -331,8 +333,8 @@ three packages on the CPUs they ship for, and only then creates the tag
 and the GitHub release:
 
 ```bash
-gh workflow run release.yml --ref main -f tag=v27.0.0
-gh workflow run release.yml -f tag=v27.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
+gh workflow run release.yml --ref main -f tag=v28.0.0
+gh workflow run release.yml -f tag=v28.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
 ```
 
 The tag must be `v` + the version in `package.json`, its notes must exist
