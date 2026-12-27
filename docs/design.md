@@ -472,7 +472,9 @@ force; the table gives the light standard palette.
   stop does not mean a good move.
 * **"Shall we count?"** is asked only when counting now gives what KataGo
   expects, within three points: it is sure of a side long before the side
-  is fenced, and the count gives unfenced ground to nobody. The question
+  is fenced, and the count gives unfenced ground to nobody. Nor while a
+  stretch of ground (a square of four empty points or more) is still open
+  to both. The question
   stands in the middle of the board's foot.
 * **Review: the area lost.** One thin line round the area, at 70 %, with
   round corners; notches and hairs a point wide are smoothed away, and at

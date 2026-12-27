@@ -90,6 +90,10 @@ await test("scoring check: openBoundaries flags an unclosed border and clears on
   const open = openBoundaries(g.current.board, [], []);
   assert.ok(open && open.count >= 3, "unclosed middle corridor is flagged");
   assert.ok(open.area, "names the board area");
+  assert.equal(open.wide, true, "through the gap it is ground nobody has fenced");
+  g.play(3, 4, { color: BLACK, force: true });
+  g.play(5, 4, { color: WHITE, force: true });
+  assert.equal(openBoundaries(g.current.board, [], []).wide, false, "a seam of neutral points between two walls");
   // Seal the corridor cleanly so Black owns left and White owns right.
   const sealed = new Game({ size: 9 });
   for (let y = 0; y < 9; y++) {

@@ -20,7 +20,7 @@ import { coordLabel } from "../rules.js";
 import { t } from "../i18n.js";
 import { explainMistake } from "./explain.js";
 import { areaName, attributeLoss, chains } from "./insight.js";
-import { agreed, factsOf } from "./moment-why.js";
+import { agreed, aroundShare, factsOf } from "./moment-why.js";
 import { simulate } from "./story.js";
 
 const DIRS = [
@@ -240,19 +240,6 @@ export function idleFacts(signMap, color, { x, y, pv = [], ownership, lead, idle
   // (Nothing was played: the "move" is nowhere near anything.)
   const facts = factsOf({ mover: color, move: { x: -99, y: -99 }, best, size, attribution, theme: null, ownBefore: ownership, ownAfter: idle.ownership, better, punish });
   return { ...facts, around: aroundShare(attribution.regions[0], best, (p) => color * (ownership[p.y * size + p.x] - idle.ownership[p.y * size + p.x]), size) };
-}
-
-/** On a small board: how much of what is at stake is within a third of the board of the hinted point. */
-function aroundShare(region, best, turned, size) {
-  const reach = Math.ceil(size / 3);
-  let all = 0;
-  let here = 0;
-  for (const p of region?.points || []) {
-    const v = Math.max(0, turned(p));
-    all += v;
-    if (Math.max(Math.abs(p.x - best.x), Math.abs(p.y - best.y)) <= reach) here += v;
-  }
-  return all ? here / all : 0;
 }
 
 /** That is what the point is for. */

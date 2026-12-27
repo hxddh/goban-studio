@@ -17,7 +17,9 @@ const DIRS = [
 /**
  * Find neutral empty regions (outside seki) of at least `minPoints` empty
  * intersections that touch both living Black and living White stones.
- * Returns { points, area, count } for the largest such region, or null.
+ * Returns { points, area, count, wide } for the largest such region, or
+ * null. `wide`: it holds a square of four empty points, so it is open
+ * ground and not a seam of neutral points between two walls.
  */
 export function openBoundaries(board, deadStones = [], seki = [], { minPoints = 3 } = {}) {
   if (!board) return null;
@@ -70,5 +72,7 @@ export function openBoundaries(board, deadStones = [], seki = [], { minPoints = 
   if (!worst) return null;
   const mx = worst.reduce((s, p) => s + p.x, 0) / worst.length;
   const my = worst.reduce((s, p) => s + p.y, 0) / worst.length;
-  return { points: worst, area: areaOf(mx, my, size), count: worst.length };
+  const at = new Set(worst.map((p) => p.y * size + p.x));
+  const wide = worst.some((p) => p.x + 1 < size && [1, size, size + 1].every((d) => at.has(p.y * size + p.x + d)));
+  return { points: worst, area: areaOf(mx, my, size), count: worst.length, wide };
 }
