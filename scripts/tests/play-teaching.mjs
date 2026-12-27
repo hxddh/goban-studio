@@ -281,6 +281,27 @@ export default async function ({ test, assert, root }) {
     assert.equal(g.verdicts[g.game.current.id], 8.5);
     Play.teachTakeBack();
     assert.equal(g.pending, null);
+    // Tried again, it is said again: silence would say it is better now.
+    assert.deepEqual(g.stops, [{ at: 4, loss: 8.5 }]);
+    Play.humanPlay(1, 0);
+    await until(() => g.pending, 3000, "the warning again");
+    Play.teachTakeBack();
+  });
+
+  await test("play teaching: on a small board the game goes on after a blunder no worse than the one it stopped for", async () => {
+    for (const rec of Lib.listGames()) Lib.deleteGame(rec.id);
+    Play.newGame({ size: 9, color: BLACK, opponentRank: 30 });
+    const g = state.game;
+    for (const [x, y] of [[8, 8], [2, 0], [8, 7], [1, 1]]) assert.ok(g.game.play(x, y).ok);
+    g.stops = [{ at: 2, loss: 12 }];
+    await Play.ponder();
+    const searches = requests.length;
+    Play.humanPlay(1, 0);
+    const node = g.game.current;
+    await until(() => g.game.moveNumber === 6 && !g.thinking, 3000, "the reply");
+    assert.equal(g.pending, null);
+    assert.equal(g.verdicts[node.id], 8.5, "it is kept for the end of the game");
+    assert.ok(!requests.slice(searches).some((r) => r.visits >= 100 && r.moves.split(" ").length === 8), "no closer look was needed, so no wait");
   });
 
   await test("play verdict: without teaching, the balance shown, a costly move is noted and the game goes on", async () => {

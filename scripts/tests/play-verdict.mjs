@@ -4,7 +4,7 @@
  * teaching warning.
  */
 import { test, assert } from "./helpers.mjs";
-import { SLACK_FROM, blunderFrom, mistakeFrom, moveLoss, tallyVerdicts, teachingPause, verdictOf } from "../../src/web/js/play/verdict.js";
+import { SLACK_FROM, blunderFrom, mistakeFrom, moveLoss, tallyVerdicts, teachingPause, worthStopping, REST, verdictOf } from "../../src/web/js/play/verdict.js";
 
 await test("play verdict: the loss is the best move's lead minus the lead after the move, for the mover", () => {
   const before = { moves: [{ scoreLead: 3 }] };
@@ -52,4 +52,19 @@ await test("play verdict: a teaching game pauses only on a move that changes the
   assert.equal(teachingPause(5, 15, 1), false, "an even game before it: it was not won yet");
   assert.equal(teachingPause(5, 15, 3), false, "an even game after it: it is not lost yet");
   assert.equal(teachingPause(5, 15, null), false, "no lead known");
+});
+
+await test("play verdict: on a small board a teaching game stops for the first blunder, a worse one, or after a good few moves", () => {
+  const stops = [{ at: 4, loss: 10 }];
+  const at = (n, loss, size = 9) => worthStopping(loss, { size, at: n, stops });
+  assert.equal(worthStopping(8, { size: 9, at: 4 }), true, "the first");
+  assert.equal(at(8, 9), false);
+  assert.equal(at(8, 10), false);
+  assert.equal(at(8, 11), true, "the worst so far always");
+  assert.equal(at(4, 8), true, "the same move tried again");
+  assert.equal(at(4 + 2 * REST - 2, 9), false);
+  assert.equal(at(4 + 2 * REST, 9), true, "after a rest");
+  assert.equal(at(2, 8), true, "a stop later than this position (undone since) does not count");
+  assert.equal(at(8, 9, 13), false);
+  assert.equal(at(8, 9, 19), true, "the full board has room for each");
 });

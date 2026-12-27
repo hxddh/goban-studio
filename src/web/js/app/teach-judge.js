@@ -8,7 +8,7 @@ import { state, updateSlice, announce } from "./store.js";
 import { teachingOn } from "./ctl-core.js";
 import { warningReason, warningText } from "./teach-why.js";
 import { gameSignal } from "./game-session.js";
-import { moveLoss, teachingPause } from "../play/verdict.js";
+import { moveLoss, teachingPause, worthStopping } from "../play/verdict.js";
 
 /** From this many points on a move that would pass is looked at once more. */
 const DOUBTFUL = 5;
@@ -20,7 +20,7 @@ export const MARGIN = 1.5;
  * quietly in the panel and the move list; in a teaching game only a move
  * that changes the game pauses the reply (verdict.js teachingPause) — the
  * rest waits for the review, so the game keeps its flow. True when it
- * paused.
+ * paused. On a small board not every blunder does (verdict.js worthStopping).
  *
  * The opponent's own search does not say it: it is another network's, and
  * the difference of two networks is not what a move cost (engine.js weigh).
@@ -52,6 +52,9 @@ export async function judgeMove(g, gen, node, result) {
   (g.verdicts ||= {})[node.id] = loss;
   // Close to the bar is close enough for the closer look, which decides.
   if (!teachingOn() || !pauses(quick, loss + MARGIN)) return false;
+  const at = g.game.moveNumber - 1;
+  const worth = (points) => worthStopping(points, { size: g.game.size, at, stops: g.stops });
+  if (!worth(loss + MARGIN)) return false;
   const close = await Engine.weigh(g.game, from, node, { look: Engine.LOOKS.close, signal }).catch(() => null);
   if (gone()) return false;
   const closer = close && moveLoss(close.before, close.after, g.humanColor);
@@ -59,7 +62,8 @@ export async function judgeMove(g, gen, node, result) {
   if (closer == null) return false;
   loss = g.verdicts[node.id] = closer;
   g.eval = close.after;
-  if (!pauses(close, loss)) return false;
+  if (!pauses(close, loss) || !worth(loss)) return false;
+  (g.stops ||= []).push({ at, loss });
   g.thinking = false;
   const best = close.before.moves?.[0];
   const seen = { signMapBefore: from.board.signMap, move, mover: g.humanColor };

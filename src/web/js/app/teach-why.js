@@ -19,7 +19,7 @@
 import { coordLabel } from "../rules.js";
 import { t } from "../i18n.js";
 import { explainMistake } from "./explain.js";
-import { attributeLoss, chains } from "./insight.js";
+import { areaName, attributeLoss, chains } from "./insight.js";
 import { agreed, factsOf } from "./moment-why.js";
 import { simulate } from "./story.js";
 
@@ -75,10 +75,16 @@ export function warningReason({ first, second, ...o }) {
     const [a, b] = [first, second].map((l) => l && warnWhy({ ...o, ...l, loss: loss(l) }));
     if (!a || !b) return null;
     const same = agreed(a.facts, b.facts);
-    if (a.reason && a.reason.key === b.reason?.key && AT_ONCE.has(b.reason.key)) return b.reason;
+    const light = isLight(second.after);
+    // On a small board, as with the shipped network, ground taken for the player's or for settled
+    // is often neither in a longer look: only the place is said.
+    if (light) same.slow = false;
+    if (o.signMapBefore.length < 19 && same.kind === "mine") same.kind = "thin";
+    if (a.reason && a.reason.key === b.reason?.key && AT_ONCE.has(b.reason.key) && !(light && b.reason.key === "why.warn.slow")) return b.reason;
     // Where one part of the board carries only just enough of the loss, a longer look finds another.
-    if (!same.at || !(same.share >= CARRIES)) return same.slow ? { key: "why.warn.slow", params: [] } : null;
-    return a.reason && a.reason.key === b.reason?.key && b.reason.key !== "why.warn.leak" ? b.reason : milder(same);
+    if (!same.at || !(same.share >= CARRIES)) return same.slow && o.signMapBefore.length === 19 ? { key: "why.warn.slow", params: [] } : null;
+    const reason = a.reason && a.reason.key === b.reason?.key && b.reason.key !== "why.warn.leak" ? b.reason : milder(same);
+    return light && (UNSURE.has(reason?.key) || (reason?.key === "why.warn.place" && !(same.share >= LIGHT_CARRIES))) ? null : reason;
   } catch (_) {
     return null; // a reason is a bonus: never let it break the warning
   }
@@ -89,6 +95,15 @@ const AT_ONCE = new Set(["why.warn.selfAtari", "why.warn.ladder", "why.warn.snap
 
 /** The share of the loss that one part of the board must carry in both looks. */
 const CARRIES = 0.55;
+
+/**
+ * Without the larger network (engine.js analysisEngine) the shipped one looks,
+ * and what it says of ground, and of stones that get away, is too often not
+ * so (docs/review-v28-zh.md): less is said.
+ */
+const isLight = (a) => a?.engine === "standard";
+const UNSURE = new Set(["why.warn.leak", "why.warn.slow", "why.warn.escapes"]);
+const LIGHT_CARRIES = 0.75;
 
 /**
  * What two looks agree on when they do not give the same reason, without
@@ -179,12 +194,16 @@ function reasonOf({ signMapBefore, move, mover, loss, before, after }, found) {
  * the board after it (and off its line, for a ladder).
  *   signMap  the board now; color  the side to move
  *   hint     { x, y, pv, ownership, lead, idle } (pv starts with the hinted move when it
- *            comes from KataGo; idle: the search of the board with the point left alone)
+ *            comes from KataGo; engine: the network that looked, and with the shipped one
+ *            only what the board itself shows is said; idle: the search of the board with the point left alone)
  */
 export function hintReason(signMap, color, hint) {
   try {
     const now = hintWhy(signMap, color, hint);
-    return now && !MINOR.has(now.key) ? now : needWhy(signMap, color, hint) || now;
+    if (now && !MINOR.has(now.key)) return now;
+    if (isLight(hint)) return null;
+    // (On a small board everything touches: that a move cuts or gives atari there says little of why it is the one.)
+    return needWhy(signMap, color, hint) || (signMap.length < 19 && hint.idle ? null : now);
   } catch (_) {
     return null;
   }
@@ -195,6 +214,7 @@ const MINOR = new Set(["why.hint.connect", "why.hint.cut", "why.hint.atari", "wh
 
 /** Would a look at the board with the point left alone say more than the move itself does? (engine.js hint) */
 export const hintNeedsIdle = (signMap, color, hint) => {
+  if (isLight(hint)) return false;
   const now = hint && !hint.pass ? hintReason(signMap, color, { ...hint, idle: null }) : null;
   return !!hint && !hint.pass && (!now || MINOR.has(now.key));
 };
@@ -218,7 +238,21 @@ export function idleFacts(signMap, color, { x, y, pv = [], ownership, lead, idle
   const attribution = attributeLoss({ signMapBefore: signMap, ownBefore: ownership, ownAfter: idle.ownership, mover: color, best, loss, refutation: punish });
   const better = simulate(signMap, color, pv.length ? pv.slice(0, 10) : [best], { ownership });
   // (Nothing was played: the "move" is nowhere near anything.)
-  return factsOf({ mover: color, move: { x: -99, y: -99 }, best, size, attribution, theme: null, ownBefore: ownership, ownAfter: idle.ownership, better, punish });
+  const facts = factsOf({ mover: color, move: { x: -99, y: -99 }, best, size, attribution, theme: null, ownBefore: ownership, ownAfter: idle.ownership, better, punish });
+  return { ...facts, around: aroundShare(attribution.regions[0], best, (p) => color * (ownership[p.y * size + p.x] - idle.ownership[p.y * size + p.x]), size) };
+}
+
+/** On a small board: how much of what is at stake is within a third of the board of the hinted point. */
+function aroundShare(region, best, turned, size) {
+  const reach = Math.ceil(size / 3);
+  let all = 0;
+  let here = 0;
+  for (const p of region?.points || []) {
+    const v = Math.max(0, turned(p));
+    all += v;
+    if (Math.max(Math.abs(p.x - best.x), Math.abs(p.y - best.y)) <= reach) here += v;
+  }
+  return all ? here / all : 0;
 }
 
 /** That is what the point is for. */
@@ -232,6 +266,10 @@ function needWhy(signMap, color, hint) {
     if (f.kind === "lived") return { key: "why.need.catch", params: f.params };
     // Stones in some danger, ground that is firm, thin, open or leaning to the other
     // side: which of them it is changes with the length of the look, so only the place is said.
+    if (signMap.length < 19) {
+      // One fight can fill a small board, and its middle is then no name for the place: the hinted point's own part of the board is, where most of it is around there.
+      return f.kind && f.share * f.around >= CENTRED ? { key: "why.need.open", params: [{ key: "area." + areaName(hint.x, hint.y, signMap.length) }] } : null;
+    }
     if (f.kind && f.share >= CENTRED) return { key: "why.need.open", params: [{ key: "area." + f.area }] };
   }
   return null;

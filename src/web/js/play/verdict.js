@@ -82,3 +82,22 @@ export function teachingPause(loss, playerRank, leadBefore = null) {
   if (loss >= blunderFrom(playerRank)) return true;
   return Number.isFinite(leadBefore) && leadBefore >= EVEN && leadBefore - loss <= -EVEN;
 }
+
+/** On a small board, the player's own moves after a stop before the next one that is no worse. */
+export const REST = 8;
+
+/**
+ * Whether this blunder is one to stop for, on a board where a new player
+ * makes one every few moves: a 9×9 game that stops for each is hard to
+ * finish. `stops` are the ones so far, { at: moves played before it, loss }.
+ *
+ * The first one stops, and any that costs more than all before it, so the
+ * worst of a game always does; another only after a good few moves of play.
+ * A move tried again after it was taken back is always looked at: silence
+ * would say that it is better. The rest is marked, and waits for the review.
+ */
+export function worthStopping(loss, { size, at, stops = [] }) {
+  const past = stops.filter((s) => s.at <= at);
+  if (size >= 19 || !past.length || past.some((s) => s.at === at)) return true;
+  return loss > Math.max(...past.map((s) => s.loss)) || at - Math.max(...past.map((s) => s.at)) >= 2 * REST;
+}
