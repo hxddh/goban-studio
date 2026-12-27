@@ -110,6 +110,7 @@ export async function ponder() {
   const g = state.game;
   if (!g || g.paused || gameOver(g) || g.scoring || g.game.phase !== "playing" || playReviewing()) return;
   if (!state.engine.available) return;
+  if (g.opponent === "ai") Engine.warm({ rank: g.rank, impl: g.impl });
   const wants = teachingOn() || state.settings.showEval || g.opponent === "human";
   if (!wants) return;
   const node = g.game.current;

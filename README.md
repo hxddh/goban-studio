@@ -43,10 +43,12 @@ text is about.
   A beginner is offered 9×9, then 13×13, then 19×19.
 - **The review** — when a game ends, the same board transitions smoothly
   into its review (reusing KataGo evaluations cached during play): the
-  result, then up to three key moves. The board plays the better line by
-  itself; the text says what the move was about, what the better move does,
-  and one habit to take to the next game, or that there is no simple reason
-  to give. The same thing missed twice is told once, and moves of a game
+  result, then up to three key moves, one at a time. Each has a heading that
+  says what went wrong, then why, what the better move does and one habit to
+  take to the next game; the board plays the better line by itself. KataGo
+  looks at each key move twice before it is shown, and a reason is given
+  only when both looks found it; else the text says only what is sure. The
+  whole game is one line at the foot, to drag along. The same thing missed twice is told once, and moves of a game
   already decided give way to those that mattered. One tab behind are the
   balance chart (score lead or win rate) and the game in three phases; the
   third holds comments, marks and a variation tree with undo. In live
@@ -328,8 +330,8 @@ three packages on the CPUs they ship for, and only then creates the tag
 and the GitHub release:
 
 ```bash
-gh workflow run release.yml --ref main -f tag=v25.0.0
-gh workflow run release.yml -f tag=v25.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
+gh workflow run release.yml --ref main -f tag=v26.0.0
+gh workflow run release.yml -f tag=v26.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
 ```
 
 The tag must be `v` + the version in `package.json`, its notes must exist

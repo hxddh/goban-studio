@@ -144,7 +144,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
       primaries: [...document.querySelectorAll(".btn.primary")].filter((el) => el.offsetParent !== null).map((b) => b.textContent.trim()),
       tools: [...document.querySelectorAll(".toolbar .icon-btn")].map((b) => b.getAttribute("aria-label")),
     }));
-    assert(/You lost/.test(out.result) && /Japanese rules/.test(out.result), `result line: ${out.result}`);
+    assert(/You lost/.test(out.result), `result line: ${out.result}`);
     assert(out.moments === 1, `${out.moments} key moments`);
     assert(out.tabs.join() === "Key moves,Whole game,Notes", `tabs ${out.tabs}`);
     assert(out.tryBtn === 1, "Try again on the key moment");

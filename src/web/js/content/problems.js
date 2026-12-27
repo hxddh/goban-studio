@@ -50,9 +50,10 @@
  * the values the app offers.
  */
 
+import { spaced } from "./spaced.js";
 import { CONTENT } from "../messages/content.js";
 
-const L = (zh, en, ko, ja) => ({ zh, en, ko, ja });
+const L = (zh, en, ko, ja) => ({ zh: spaced(zh), en, ko, ja });
 /** A four-language name kept with the content strings (messages/content.js). */
 const msg = (key) => {
   const v = CONTENT[key];

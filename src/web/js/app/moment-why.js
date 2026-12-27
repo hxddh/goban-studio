@@ -6,14 +6,18 @@
  *   goal    what the better move does there
  *   rule    the one habit to take to the next game
  *
- * Each is chosen only when a fact on the board or in KataGo's ownership
- * carries it. Where none does, the moment says that there is no simple
- * reason (why.unclear) instead of making one up. Sentences name colours,
- * not "you": a review can be of both players.
+ * It is made in two steps. factsOf() reads what one search of the position
+ * found; wordsOf() says it. Between them, agreed() keeps of two searches
+ * only what both found: the same reason, or the milder one that is true in
+ * both, or just where the points went, which hardly ever changes. A reason
+ * that one search finds and the next one takes back is never given
+ * (docs/review-v26-zh.md). Sentences name colours, not "you": a review can
+ * be of both players.
  *
  * Pure: no DOM, no engine, no app state. explain.js calls it.
  */
 import { coordLabel } from "../rules.js";
+import { areaName, chains } from "./insight.js";
 
 const near = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 const colour = (c) => ({ key: c > 0 ? "common.black" : "common.white" });
@@ -24,7 +28,29 @@ function nearest(stones, p) {
   return best;
 }
 
-/** What the better move does at once, read off the board: [fragment, decisive]. */
+/**
+ * Does the move part two enemy chains for good? Both touch it and no empty
+ * point touches both; and it is a real cut: the chains met at the corner of
+ * the move, or it is joined to stones of its own (a lone stone pushed in
+ * between is only a wedge).
+ */
+function parts(f) {
+  if (f.cuts < 2) return false;
+  const ch = chains(f.after);
+  const n = f.after.length;
+  const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    .map(([dx, dy]) => ({ x: f.move.x + dx, y: f.move.y + dy }))
+    .filter((p) => p.x >= 0 && p.y >= 0 && p.x < n && p.y < n && f.after[p.y][p.x] === -f.color)
+    .map((p) => ({ ...p, chain: ch.list[ch.id[p.y][p.x]] }));
+  return beside.some((a, i) =>
+    beside.slice(i + 1).some((b) => {
+      if (a.chain === b.chain || (a.x !== b.x && a.y !== b.y ? false : f.connects < 1)) return false;
+      return !a.chain.libs.some((p) => b.chain.libs.some((q) => q.x === p.x && q.y === p.y));
+    }),
+  );
+}
+
+/** What a move does at once, read off the board: [fragment, decisive]. */
 function purpose(f) {
   if (!f || f.pass) return null;
   const n = f.captured.length;
@@ -32,31 +58,35 @@ function purpose(f) {
   if (f.ataris.length >= 2) return [{ key: "why.hint.doubleAtari", params: [] }, true];
   if (f.ladder === "start") return [{ key: "why.hint.ladder", params: [] }, true];
   if (f.eyesAfter >= 2 && f.eyesBefore < 2) return [{ key: "why.hint.secondEye", params: [] }, true];
-  if (f.escaped) return [{ key: "why.hint.escape", params: [] }, true];
-  if (f.connects >= 2) return [{ key: "why.hint.connect", params: [] }, false];
+  if (f.escaped) return [{ key: "why.does.escape", params: [colour(f.color)] }, true];
+  if (parts(f)) return [{ key: "why.hint.cut", params: [colour(-f.color)] }, false];
+  if (f.connects >= 2) return [{ key: "why.does.connect", params: [colour(f.color)] }, false];
   if (f.zone.corner && f.zone.boxOwn === 0 && f.zone.boxOpp === 0) return [{ key: "why.hint.corner", params: [] }, true];
+  if (f.ataris.length && !f.selfAtari) return [{ key: "why.hint.atari", params: [] }, false];
   return null;
 }
 
-/** What kind of thing each stake is about: two looks that name the same kind agree. */
-const KIND = { group: "stones", weak: "stones", race: "stones", lived: "catch", ko: "ko", mine: "ground", thin: "ground", open: "ground", tilt: "ground", theirs: "ground", settled: "settled", shared: "shared" };
-const kindOf = (why) => (why?.clear ? KIND[/** @type {keyof typeof KIND} */ (why.stake.key.slice("why.stake.".length))] : null);
-
-/** A closer look's reason, kept only when the first look had found the same kind: else there is no simple reason to give. */
-export function agreed(why, first, best, size) {
-  if (!why.clear || kindOf(why) === kindOf(first)) return why;
-  return { stake: best && !best.pass ? { key: "why.unclear", params: [coordLabel(best.x, best.y, size)] } : null, goal: null, rule: null, clear: false };
-}
+/** What the better move does about each kind of stake, and the habit that goes with it. */
+const RESULT = { group: "why.goal.save", weak: "why.goal.settle", lived: "why.goal.catch", mine: "why.goal.keep", thin: "why.goal.keep", open: "why.goal.take", tilt: "why.goal.take", theirs: "why.goal.reduce" };
+const RULE = { race: "race", group: "group", weak: "group", lived: "lived", mine: "keep", thin: "keep", open: "open", tilt: "open", theirs: "reduce" };
+const STONES = ["race", "group", "weak"];
+const GROUND = ["mine", "thin", "open", "tilt", "theirs"];
 
 /**
+ * What one search says about a mistake: plain values that can be stored.
+ *   kind, params  the stake (why.stake.*), or null where no part of the board carries the loss
+ *   area, at      where the points went
+ *   spread        nowhere in particular
+ *   there         the better move is played there
+ *   slow, ko, shared, corner, tactic   what else it found
+ *   best, sure, does, reply    the better move (sure: both looks chose it) and the punishing one, and what each does at once
+ *
  * @param {{ mover: number, move: any, best: any, size: number, attribution: any, theme: string | null,
  *   ownBefore?: any, ownAfter?: any, better: any[], punish: any[], selfAtari?: boolean }} o
  *   better / punish: simulate() facts of the better line and of the line after the mistake
- * @returns {{ stake: any, goal: any, rule: any, clear: boolean }}
  */
-export function whyOf({ mover, move, best, size, attribution, theme, ownBefore = null, ownAfter = null, better, punish, selfAtari = false }) {
+export function factsOf({ mover, move, best, size, attribution, theme, ownBefore = null, ownAfter = null, better, punish, selfAtari = false }) {
   const main = attribution.regions[0] || null;
-  const kind = attribution.kind;
   const own = colour(mover);
   const opp = colour(-mover);
   const at = (p) => coordLabel(p.x, p.y, size);
@@ -65,78 +95,180 @@ export function whyOf({ mover, move, best, size, attribution, theme, ownBefore =
   const reply = punish[0] && !punish[0].pass ? punish[0].move : null;
   // The region says why only when it carries a good part of the loss.
   const major = !!main && main.share >= 0.35;
-  const say = (key, ...params) => ({ key, params });
-  let stake = null;
-  /** @type {any} */
-  let result = null;
-  let rule = null;
+  let kind = null;
+  /** @type {any[]} */
+  let params = [];
+  let there = false;
+  let away = false;
 
-  // Both sides want the same point: the opponent's best reply is the move not played.
-  const shared = !!good && !!reply && reply.x === good.x && reply.y === good.y;
-
-  if (major && (kind === "semeai" || (kind === "group-died" && main.lived.length)) && main.lost.length && main.lived.length) {
+  if (major && (attribution.kind === "semeai" || (attribution.kind === "group-died" && main.lived.length)) && main.lost.length && main.lived.length) {
     const a = nearest(main.lost, main.center);
-    stake = say("why.stake.race", own, at(a), opp, at(nearest(main.lived, a)));
-    rule = "race";
+    kind = "race";
+    params = [own, at(a), opp, at(nearest(main.lived, a))];
   } else if (major && main.lost.length) {
-    const s = nearest(main.lost, good || main.center);
     const was = mean(ownBefore, main.lost);
     const firm = was >= 0.3 && mean(ownAfter, main.lost) <= -0.5;
     // Stones that were as good as lost already were not what the move decided.
     if (firm || was > -0.2) {
-      stake = say(firm ? "why.stake.group" : "why.stake.weak", own, at(s));
-      result = firm ? "why.goal.save" : "why.goal.settle";
-      rule = main.lost.every((p) => near(p, move) >= 4) ? "tenuki" : "group";
+      kind = firm ? "group" : "weak";
+      params = [own, at(nearest(main.lost, good || main.center))];
+      there = true;
+      away = main.lost.every((p) => near(p, move) >= 4);
     }
   } else if (major && main.lived.length) {
-    stake = say("why.stake.lived", opp, at(nearest(main.lived, good || main.center)));
-    result = "why.goal.catch";
-    rule = "lived";
+    kind = "lived";
+    params = [opp, at(nearest(main.lived, good || main.center))];
+    there = true;
   } else if (major && ownBefore && ownAfter) {
     const b = mean(ownBefore, main.points);
     const a = mean(ownAfter, main.points);
-    const area = { key: "area." + main.area };
+    params = [{ key: "area." + main.area }, own, opp];
     // The better move is played there, or this ground is not what it was about.
-    const there = !!good && main.points.some((p) => near(p, good) <= 3);
-    if (b >= 0.3) {
-      stake = say(a <= -0.15 ? "why.stake.mine" : "why.stake.thin", area, own, opp);
-      if (there) result = "why.goal.keep";
-      if (there) rule = "keep";
-    } else if (there && b > -0.3) {
-      stake = say(a <= -0.3 ? "why.stake.open" : "why.stake.tilt", area, own, opp);
-      result = "why.goal.take";
-      rule = "open";
-    } else if (there) {
-      stake = say("why.stake.theirs", area, own, opp);
-      result = "why.goal.reduce";
-      rule = "reduce";
-    }
+    there = !!good && main.points.some((p) => near(p, good) <= 3);
+    if (b >= 0.3) kind = a <= -0.15 ? "mine" : "thin";
+    else if (there) kind = b > -0.3 ? (a <= -0.3 ? "open" : "tilt") : "theirs";
   }
+
   // Tactics seen in the punishing line are the lesson, whatever they cost.
-  if (selfAtari && reply && punish[0].captured.some((p) => p.x === move.x && p.y === move.y)) rule = "selfAtari";
-  else if (theme === "ladder" || theme === "snapback" || theme === "double-atari" || theme === "ko") rule = theme;
-  if (theme === "ko" && major) stake = say("why.stake.ko", { key: "area." + main.area });
+  let tactic = null;
+  if (selfAtari && reply && punish[0].captured.some((p) => p.x === move.x && p.y === move.y)) tactic = "selfAtari";
+  else if (theme === "ladder" || theme === "snapback" || theme === "double-atari" || theme === "ko") tactic = theme;
+  const says = (f) => {
+    const [what, decisive] = purpose(f) || [];
+    return what ? { what, decisive: !!decisive } : null;
+  };
+  const does = says(better[0]);
+  // An empty corner left for a move elsewhere: the board itself says so.
+  const corner = good && /** @type {any} */ (does?.what)?.key === "why.hint.corner" && near(good, move) >= 5 ? areaName(good.x, good.y, size) : null;
+  return {
+    kind,
+    params: kind ? params : [],
+    colours: [own, opp],
+    // Without the ownership maps nothing is known of where.
+    mapped: !!(ownBefore && ownAfter),
+    area: major ? main.area : null,
+    // No part of the board carries much of the loss.
+    spread: !major,
+    at: major ? main.center : null,
+    there,
+    away,
+    played: at(move),
+    slow: !!attribution.slow,
+    ko: theme === "ko" && major,
+    // Both sides want the same point: the opponent's best reply is the move not played.
+    shared: !!good && !!reply && reply.x === good.x && reply.y === good.y,
+    tactic,
+    best: good ? at(good) : null,
+    sure: true,
+    does,
+    corner,
+    reply: reply ? { at: at(reply), ...says(punish[0]) } : null,
+  };
+}
+
+/** Is it the same part of the board? */
+const samePlace = (a, b) => !!a.at && !!b.at && (near(a.at, b.at) <= 4 || a.area === b.area);
+
+/** The stake that is true in both searches: theirs when it is the same, else the milder one: [kind, params], or null. */
+function common(a, b) {
+  if (!a.kind || !b.kind || !samePlace(a, b)) return null;
+  if (a.kind === b.kind) return [b.kind, b.params];
+  const has = (...k) => k.includes(a.kind) && k.includes(b.kind);
+  const race = [a, b].find((f) => f.kind === "race");
+  // Whether they could still be saved is not sure, that they came into danger is.
+  if (has(...STONES)) return ["weak", (b.kind === "race" ? a : b).params.slice(0, 2)];
+  if (race && has("race", "lived")) return ["lived", (b.kind === "lived" ? b : a).params];
+  if (has("mine", "thin")) return ["thin", b.params];
+  if (has("open", "tilt")) return ["tilt", b.params];
+  if (has(...GROUND) && !(has("theirs", "mine") || has("theirs", "thin"))) return ["tilt", b.params];
+  return null;
+}
+
+/**
+ * What two searches of the same mistake agree on: the second one's facts
+ * (the deeper), without anything the first one did not find too.
+ */
+export function agreed(first, second) {
+  if (!first || !second) return second;
+  const both = common(first, second);
+  const place = samePlace(first, second);
+  return {
+    ...second,
+    kind: both ? both[0] : null,
+    params: both ? both[1] : [],
+    area: place ? second.area : null,
+    at: place ? second.at : null,
+    spread: first.spread && second.spread,
+    there: first.there && second.there,
+    away: first.away && second.away,
+    slow: first.slow && second.slow,
+    ko: first.ko && second.ko,
+    shared: first.shared && second.shared && first.best === second.best,
+    sure: first.sure && first.best === second.best,
+    corner: first.corner === second.corner ? second.corner : null,
+    tactic: first.tactic === second.tactic ? second.tactic : null,
+    reply: first.reply?.at === second.reply?.at ? second.reply : null,
+  };
+}
+
+/**
+ * The sentences for what is known. `clear`: it is a reason, not only where
+ * the points went; `title`: the same in a few words.
+ * @returns {{ title: any, stake: any, goal: any, rule: any, clear: boolean }}
+ */
+export function wordsOf(f) {
+  const say = (key, ...params) => ({ key, params });
+  const area = f.area ? { key: "area." + f.area } : null;
+  let kind = f.kind;
+  let params = f.params;
+  let result = f.there && kind ? (RESULT[kind] ? say(RESULT[kind]) : null) : null;
+  let rule = kind ? (f.away && (kind === "group" || kind === "weak") ? "tenuki" : RULE[/** @type {keyof typeof RULE} */ (kind)]) : null;
+  if (GROUND.includes(kind) && !f.there) rule = null;
+  if (f.ko && area) {
+    kind = "ko";
+    params = [area];
+  }
+  if (f.tactic) rule = f.tactic;
   // Played where nothing was left to gain: that is the lesson, whichever ground was bigger.
-  if (attribution.slow && (!stake || !rule || rule === "open")) {
+  if (f.slow && (!kind || !rule || rule === "open")) {
     // "This ground" would now be the settled one: the better move is told by where it is.
-    if (result) result = main ? { key: "why.warn.bigger", params: [{ key: "area." + main.area }] } : null;
-    stake = say("why.stake.settled", at(move));
+    result = area ? say("why.warn.bigger", area) : null;
+    kind = "settled";
+    params = [f.played];
     rule = "settled";
   }
-  if (!stake && shared) stake = say("why.stake.shared", at(good));
-  if (shared && (!rule || rule === "open" || rule === "keep" || rule === "reduce")) rule = "shared";
-
-  let goal = null;
-  if (good) {
-    const [does, decisive] = purpose(better[0]) || [];
-    const what = does && (decisive || !result) ? does : typeof result === "string" ? say(result) : result;
-    if (what) goal = say("why.goal", at(good), what);
+  if (!kind && f.corner) {
+    kind = "corner";
+    params = [{ key: "area." + f.corner }];
+    rule ||= "open";
   }
-  const clear = !!stake;
+  // The better move gains something at once that anyone can check on the board.
+  if (!kind && f.sure && f.does?.decisive && f.does.what.key !== "why.hint.corner") {
+    kind = "missed";
+    params = [f.best];
+  }
+  if (!kind && f.shared) {
+    kind = "shared";
+    params = [f.best];
+  }
+  if (f.shared && (!rule || rule === "open" || rule === "keep" || rule === "reduce")) rule = "shared";
+  const clear = !!kind;
   if (!clear) {
-    // No honest reason: say so, and keep the better move's own plain fact when there is one.
-    stake = good ? say("why.unclear", at(good)) : null;
-    if (!rule || !["selfAtari", "ladder", "snapback", "double-atari"].includes(rule)) rule = null;
+    // No reason that holds: where the points went is still known.
+    // Where even that is not sure, only the better move is named.
+    kind = area ? "place" : f.spread || !f.best ? "spread" : "better";
+    params = area ? [area, ...f.colours] : kind === "better" ? [f.best] : [];
+    if (rule === "shared" || rule === "settled") rule = null;
   }
-  return { stake, goal, rule: rule ? say("why.rule." + rule) : null, clear };
+  // (That it takes the empty corner has been said.)
+  const what = kind === "corner" ? null : f.does && (f.does.decisive || !result) ? f.does.what : result;
+  let goal = null;
+  if (f.best) goal = what ? say("why.goal", f.best, what) : say("why.goal.only", f.best);
+  // Where the better move says little by itself, what the opponent does next says more.
+  if (f.reply?.what && !(what && clear)) goal = { key: goal ? "why.both" : "why.next", params: goal ? [goal, say("why.next", f.colours[1], f.reply.at, f.reply.what)] : [f.colours[1], f.reply.at, f.reply.what] };
+  const told = clear || f.mapped;
+  return { title: told ? say("why.title." + kind, ...params) : null, stake: told && kind !== "better" ? say("why.stake." + kind, ...params) : null, goal, rule: rule ? say("why.rule." + rule) : null, clear };
 }
+
+/** One search's facts and their words at once (a position looked at once). */
+export const whyOf = (o) => wordsOf(factsOf(o));

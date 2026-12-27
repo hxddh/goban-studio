@@ -1,9 +1,9 @@
 /**
  * The New game sheet: board size, opponent, handicap, rules, time.
  */
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { BLACK, WHITE, RULESETS, defaultKomi, formatPoints, rulesetById } from "../rules.js";
-import { currentLadder, installed, nearest, suggestHandicap } from "../engine.js";
+import { currentLadder, installed, warm, nearest, suggestHandicap } from "../engine.js";
 import { t } from "../i18n.js";
 import { state } from "./store.js";
 import * as C from "./controller.js";
@@ -49,6 +49,12 @@ export function NewGameSheet({ prefill }) {
   const h = handicap ?? (color === BLACK ? suggested : 0);
   const k = komi ?? defaultKomi(rules, h);
   const showStyle = opponent === "ai" && !!inst.human;
+  // The opponent shown is got ready, so that its first move does not wait for its network.
+  useEffect(() => {
+    if (opponent !== "ai" || !state.engine.available) return;
+    const timer = setTimeout(() => warm({ rank: choice.rank }), 300);
+    return () => clearTimeout(timer);
+  }, [opponent, choice.rank]);
   const start = () =>
     fromReview
       ? C.playFromHere({ opponent, color, opponentRank: opponent === "ai" ? choice.rank : undefined, playStyle, timeControl: tc === "none" ? null : tc })

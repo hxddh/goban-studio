@@ -73,6 +73,7 @@
   --shadow-raised: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.08); /* the selected segment */
   --shadow-knob: 0 1px 2px rgba(0, 0, 0, 0.25);
   --ring-selected: 0 0 0 1px var(--text); /* the chosen card: its border, doubled */
+  --ring-mark: inset 2px 0 0 var(--text); /* the row whose position is on the board */
   --ring-line: 0 0 0 1px var(--line-2);
   --ring-track: inset 0 0 0 1px var(--line);
   --ring-inset: inset 0 0 0 1.5px; /* followed by a colour */
@@ -178,6 +179,20 @@
   --t-display: 600 42px/54px var(--serif); --t-title: 600 27px/36px var(--serif); --t-head: 600 19px/28px var(--serif); --name-line: 36px;
   --t-body: 400 17px/27px var(--font); --t-read: 400 18px/31px var(--font); --t-small: 400 15px/22px var(--font);
   --t-caption: 500 14px/20px var(--font);
+}
+/* A large window (a full screen of 1080 lines and more): the board grows, and the words beside it grow with it. */
+@media (min-width: 1680px) and (min-height: 940px) {
+  :root {
+    --col: clamp(520px, 30vw, 600px);
+    --t-display: 600 42px/54px var(--serif); --t-title: 600 27px/36px var(--serif); --t-head: 600 19px/28px var(--serif); --name-line: 36px;
+    --t-body: 400 17px/27px var(--font); --t-read: 400 18px/31px var(--font); --t-small: 400 15px/22px var(--font);
+    --t-caption: 500 14px/20px var(--font); --t-label: 500 17px/25px var(--font);
+  }
+  :root[data-text="large"] {
+    --t-display: 600 48px/60px var(--serif); --t-title: 600 30px/40px var(--serif); --t-head: 600 21px/30px var(--serif); --name-line: 40px;
+    --t-body: 400 19px/30px var(--font); --t-read: 400 20px/34px var(--font); --t-small: 400 17px/25px var(--font);
+    --t-caption: 500 15px/22px var(--font);
+  }
 }
 /* Headings: a serif per language; Latin takes a book face. */
 :root:lang(en) { --serif: "Goban Serif", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Noto Serif", serif; }
@@ -452,18 +467,17 @@ input[type="range"]:disabled { opacity: 0.4; cursor: default; }
 button.group-row { cursor: pointer; transition: background var(--dur-1); }
 button.group-row:hover { background: var(--fill); }
 /* The row whose position is on the board. */
-.group-row.shown, button.group-row.shown:hover { background: var(--text); color: var(--on-primary); }
-.group-row.shown :is(strong, span, i, .icon) { color: inherit; }
+.group-row.shown, button.group-row.shown:hover { background: var(--fill); box-shadow: var(--ring-mark); }
+.group-row.shown .gr-text span { color: var(--text-2); }
 .gr-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s-05); }
 .gr-text strong { font: var(--t-head); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gr-text span { font: var(--t-small); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* What a row says under its name is read to its end: two lines when it needs them. */
+.gr-text span { font: var(--t-small); color: var(--text-3); overflow-wrap: anywhere; text-wrap: pretty; font-variant-numeric: tabular-nums; }
 .outcome { flex: none; font: var(--t-small); color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .outcome.bad { color: var(--text-3); }
 .game-item > .group-row:not(:last-child) { padding-right: 44px; }
 /* Centred without a transform: that would make a layer of its own and put the open menu under the next row. */
 .game-item > .menu-wrap { position: absolute; right: var(--s-2); top: 0; bottom: 0; display: flex; align-items: center; }
-.game-item > .shown + .menu-wrap > .icon-btn { color: inherit; background: none; }
-.game-item:has(> .shown) > .menu-wrap > .icon-btn { color: var(--on-primary); }
 .row-count { flex: none; font: var(--t-small); color: var(--text-3); font-variant-numeric: tabular-nums; }
 /* Lines that appear in the column (a verdict, a hint, the tally) ease in instead of popping (@starting-style; reduced motion makes it instant) */
 .verdict, .panel .note, .game-tally, .week-goal { transition: opacity var(--dur-2) var(--ease-out), translate var(--dur-2) var(--ease-out); }
@@ -638,7 +652,9 @@ button.group-row:hover { background: var(--fill); }
   background: var(--face-shade), url("assets/wood.webp") 0 100% / 1024px, var(--board);
 }
 :root[data-board="standard"][data-theme="dark"] .board-frame::after { filter: brightness(0.78); }
+/* One board at a time has the name: the page's, but for the one a sheet shows in its place. */
 :root[data-motion="full"] .board-frame { view-transition-name: board-stage; }
+:root[data-motion="full"]:has(.scrim .board-frame) .board-frame:not(.scrim *) { view-transition-name: none; }
 ::view-transition-group(board-stage) { animation-duration: var(--dur-2); animation-timing-function: var(--ease-out); }
 .board { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
 .board:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-0); }
@@ -824,9 +840,20 @@ button.group-row:hover { background: var(--fill); }
 .key-moves ol { display: flex; flex-direction: column; margin: 0 calc(var(--s-3) * -1); }
 .key-move { position: relative; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3); }
 .key-move::before { content: ""; position: absolute; left: var(--s-3); right: var(--s-3); top: 0; height: 1px; background: var(--line); }
-/* The moment on the board: its name becomes the heading of the column. */
-.key-move.on .key-head > span { font: var(--t-title); }
-.key-move.on .key-head > em { color: var(--accent); }
+/* The moment on the board: what went wrong is the heading of the column. */
+article.key-move { padding: 0; gap: var(--s-4); }
+article.key-move::before { content: none; }
+.moment-title { font: var(--t-display); text-wrap: balance; }
+.key-move .moment-move { display: flex; align-items: center; gap: var(--s-2); padding-bottom: var(--s-4); border-bottom: 1px solid var(--line); font: var(--t-small); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.moment-move em { margin-left: auto; font-style: normal; color: var(--bad); }
+.review-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.moment-nums { display: inline-flex; gap: var(--s-1); margin-right: calc(var(--s-2) * -1); }
+.moment-nums button { position: relative; min-width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; font: var(--t-body); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.moment-nums button:hover, .moment-nums button.on { color: var(--text); }
+.moment-nums button.on { font-weight: 500; }
+.moment-nums button.on::after { content: ""; position: absolute; left: var(--s-2); right: var(--s-2); bottom: 0; height: 1.5px; background: currentColor; }
+.classic-moments .key-move.on .key-head > span { font: var(--t-title); }
+.classic-moments .key-move.on .key-head > em { color: var(--accent); }
 .key-head { display: flex; align-items: center; gap: var(--s-2); width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font: var(--t-label); }
 .key-head em { margin-left: auto; font-style: normal; font: var(--t-small); color: var(--bad); font-variant-numeric: tabular-nums; }
 .key-move p { font: var(--t-read); color: var(--text); }
@@ -834,13 +861,26 @@ button.group-row:hover { background: var(--fill); }
 .why-text { font: var(--t-read); color: var(--text); }
 .why-rule { padding-left: var(--s-3); border-left: 2px solid var(--accent); font: var(--t-read); color: var(--text-2); }
 .key-move p.why-rule { color: var(--text-2); }
-.story { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
-.key-moves .story ol { display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--s-05); margin: 0 0 0 calc(var(--s-15) * -1); padding: 0; }
-.story button { position: relative; min-width: 24px; height: 24px; padding: 0 var(--s-1); border: 0; background: none; color: var(--text-3); cursor: pointer; font: var(--t-caption); font-variant-numeric: tabular-nums; }
-.story button:hover, .story button.on { color: var(--text); }
-.story button.on::after { content: ""; position: absolute; left: var(--s-15); right: var(--s-15); bottom: 0; height: 1.5px; background: currentColor; }
+.key-move .story { display: flex; align-items: center; gap: var(--s-1); margin-left: calc(var(--s-15) * -1); font: var(--t-small); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.story .icon-btn { width: 26px; height: 26px; }
 .key-move p.fine { font: var(--t-small); color: var(--text-2); }
 .review-tabs { align-self: flex-start; }
+.review-result.compact { flex-flow: row wrap; gap: 0 var(--s-3); font: var(--t-small); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.review-result.compact .result-big { font: var(--t-small); }
+/* The whole game at the foot of the review, and the way along it. */
+.game-line { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.review-panel .panel-foot .game-line .eval-bar { flex: none; flex-wrap: nowrap; gap: var(--s-1); margin-left: calc(var(--s-15) * -1); }
+.game-line .icon-btn { width: 26px; height: 26px; }
+.game-line .lead { margin-left: auto; min-width: 0; font: var(--t-small); color: var(--text-2); font-variant-numeric: tabular-nums; text-align: right; }
+.track { position: relative; height: 64px; }
+.track svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.track-line { fill: none; stroke: var(--text-3); stroke-width: 1; stroke-linejoin: round; }
+.track-key { fill: var(--bg); stroke: var(--bad); stroke-width: 1.5; }
+.track-key.on { fill: var(--bad); }
+.track input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.track input::-webkit-slider-runnable-track { height: 100%; }
+.track input::-webkit-slider-thumb { width: 1px; height: 100%; margin: 0; }
+.track:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--r-0); }
 .review-tab { display: flex; flex-direction: column; gap: var(--s-5); min-height: 0; }
 .review-result { display: flex; flex-direction: column; gap: var(--s-05); }
 .review-result .fine { font-variant-numeric: tabular-nums; }
@@ -954,7 +994,6 @@ button.progress-row:hover { background: var(--fill); }
 .mistake-game .grade-head .link { flex: none; }
 .mistake-item > .mistake-row { padding-right: 44px; }
 .mistake-drop { position: absolute; right: var(--s-2); top: 0; bottom: 0; margin: auto; }
-.mistake-item > .shown + .mistake-drop { color: var(--on-primary); background: none; }
 /* The points of a whole-board question, and what each is worth (practice/whole.jsx). */
 .whole-choice { min-height: 48px; }
 .whole-letter { flex: none; width: 1.25em; font: var(--t-head); color: var(--accent); text-align: center; }
@@ -1212,6 +1251,15 @@ button.whole-choice.on { background: var(--fill); }
 
 /* ================================================================ Responsive */
 
+/* A low window: the key move's words keep the room, its title and the line of the game give some. */
+@media (max-height: 760px) {
+  .moment-title { font: var(--t-title); }
+  article.key-move { gap: var(--s-3); }
+  .key-move .moment-move { padding-bottom: var(--s-3); }
+  .track { height: 40px; }
+  .panel.review-panel { gap: var(--s-3); }
+}
+
 /* Narrow windows (the minimum, 720 px, to 860): the board on top, its text
  * under it across the window — the two players side by side with their
  * clocks, then the status and what can be done; the move list waits
@@ -1234,6 +1282,10 @@ button.whole-choice.on { background: var(--fill); }
   .review-panel .panel-foot, .explorer-panel .panel-foot { flex-direction: row; align-items: center; }
   .review-panel .panel-foot .eval-bar { flex: 0 1 200px; min-width: 0; }
   .review-panel .panel-foot .eval-track { flex-basis: 100%; }
+  .review-panel .panel-foot .game-line { flex: 1; }
+  .review-result.compact { display: none; }
+  .track { height: 32px; }
+  .moment-title { font: var(--t-title); }
   .scrim.column > .stage { display: none; }
   .review-panel .panel-foot .actions { flex-wrap: nowrap; }
   .narrow-fold { display: flex; flex-direction: column; gap: var(--s-2); }
@@ -1282,7 +1334,7 @@ button.whole-choice.on { background: var(--fill); }
   .btn, .icon-btn, .chip, .segmented button, .preset, .lang-grid button, .ob-lang button, .mark-btn, .seg-mini button, .settings-tab, .draft-bar .ai-reply, .chart-mode { border: 1px solid ButtonText; }
   .btn.primary { background: ButtonText; color: ButtonFace; forced-color-adjust: none; }
   .btn:disabled, .icon-btn:disabled { border-color: GrayText; color: GrayText; }
-  .chip.on, .segmented button.on, .preset.on, .lang-grid button.on, .ob-lang button.on, .mark-btn.on, .seg-mini button.on, .settings-tab.on, .nav-item.on, .word-tabs button.on, .group-row.shown, .problem-card.shown, .icon-btn.on, .story button.on, .key-move.on, .draft-bar .ai-reply.on {
+  .chip.on, .segmented button.on, .preset.on, .lang-grid button.on, .ob-lang button.on, .mark-btn.on, .seg-mini button.on, .settings-tab.on, .nav-item.on, .word-tabs button.on, .group-row.shown, .problem-card.shown, .icon-btn.on, .moment-nums button.on, .classic-moments .key-move.on, .draft-bar .ai-reply.on {
     outline: 2px solid Highlight; outline-offset: -2px; color: HighlightText; background: Highlight; forced-color-adjust: none;
   }
   .menu, .sheet, .card, .toast, .error-card, .task-notice { border: 1px solid CanvasText; }

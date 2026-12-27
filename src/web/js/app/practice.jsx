@@ -21,7 +21,7 @@ import { TopicPage } from "../practice/topic.jsx";
 import { PracticeHome, whyText } from "../practice/path.jsx";
 import { CatalogView } from "../practice/catalog.jsx";
 import { cleanFirst, comesBackIn } from "../practice/progress.js";
-import { WhyText } from "./review.jsx";
+import { WhyText } from "./review-moments.jsx";
 import { CaptureView, LessonDone } from "./beginner.jsx";
 import { WholeChoices, wholeModel } from "../practice/whole.jsx";
 import { MistakesPage } from "../practice/mistakes.jsx";

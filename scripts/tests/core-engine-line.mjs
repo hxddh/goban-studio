@@ -7,6 +7,7 @@
  * A fake native host stands in for KataGo (this file has a process of its own).
  */
 import { test, Game, assert } from "./helpers.mjs";
+import { spaced } from "../../src/web/js/content/spaced.js";
 import * as Engine from "../../src/web/js/engine.js";
 import * as Line from "../../src/web/js/katago-line.js";
 import { analyzeLine, lineVisits, lookCloser } from "../../src/web/js/play/analysis.js";
@@ -65,17 +66,16 @@ function played(n = 8, opts = {}) {
   return game;
 }
 
-await test("whole game: every position in one request, with few visits; the points land where they belong whatever their order", async () => {
+await test("whole game: every fourth position first, then the others, with few visits; the points land where they belong whatever their order", async () => {
   reset();
   const game = played();
   const order = [];
   const progress = [];
   const points = await analyzeLine(game, { visits: 80, onPoint: (i) => order.push(i), onProgress: (k) => progress.push(k) });
-  assert.equal(lines.length, 1);
-  assert.deepEqual(lines[0].turns, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(lines.map((l) => l.turns), [[0, 4, 8], [1, 2, 3, 5, 6, 7]]);
   assert.equal(lines[0].visits, lineVisits(9));
   assert.equal(lines[0].moves.split(" ").length, 16);
-  assert.deepEqual(order, [8, 7, 6, 5, 4, 3, 2, 1, 0]);
+  assert.deepEqual(order, [8, 4, 0, 7, 6, 5, 3, 2, 1]);
   assert.deepEqual(progress, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   assert.deepEqual(points.map((p) => p.scoreLead), [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, -5, -5]);
   assert.deepEqual({ ...points[0].best }, { x: 3, y: 5 }, "the candidate KataGo ranks first");
@@ -92,13 +92,13 @@ await test("whole game: the computer's move stops it, keeps its process, and it 
   let move = null;
   const points = await analyzeLine(game, {
     onPoint: () => {
-      if (++seen === 3) move = Engine.decide(new Game({ size: 9 }), Engine.currentLadder()[0].label, {});
+      if (++seen === 5) move = Engine.decide(new Game({ size: 9 }), Engine.currentLadder()[0].label, {});
     },
   });
   assert.ok((await move).move);
-  assert.equal(lines.length, 2);
-  assert.deepEqual(lines[1].turns, [0, 1, 2, 3, 4, 5], "the three it had are not asked again");
-  assert.deepEqual(cancels, [{ id: lines[0].id, release: false }]);
+  assert.equal(lines.length, 3);
+  assert.deepEqual(lines[2].turns, [1, 2, 3, 5], "what it had is not asked again");
+  assert.deepEqual(cancels, [{ id: lines[1].id, release: false }]);
   assert.ok(points.every(Boolean));
   assert.equal(seen, 9);
 });
@@ -124,9 +124,8 @@ await test("whole game: what it could not do is asked for one position at a time
   points = await analyzeLine(played(), {});
   assert.equal(singles.length, 9);
   assert.ok(points.every((p) => p.source === "katago"));
-  // Without the stronger network, and for the quick look, it is not used.
+  // Without the stronger network it is not used.
   reset();
-  await analyzeLine(played(), { quick: true });
   Engine.setModels({ strong: false });
   await analyzeLine(played(), {});
   assert.equal(lines.length, 0);
@@ -164,4 +163,18 @@ await test("closer looks: the key mistakes known at the start are looked at toge
   assert.equal(lines[0].visits, Engine.scaledVisits(200, "strong"));
   for (const k of found) assert.ok(looks.refined[k].before);
   assert.equal(singles.length, 0);
+});
+
+await test("getting ready: the network of the opponent shown is loaded once, with one short search, and the shipped one is left alone", async () => {
+  reset();
+  const top = Engine.currentLadder().at(-1);
+  assert.equal(Engine.resolveOpponent({ rank: top.rank }).kind, "strong");
+  await Promise.all([Engine.warm({ rank: top.rank }), Engine.warm({ rank: top.rank })]);
+  assert.deepEqual(singles.map((p) => [p.engine, p.visits]), [["strong", 1]]);
+  await Engine.warm({ rank: Engine.currentLadder()[0].rank });
+  assert.equal(singles.length, 1);
+});
+
+await test("Chinese lessons are set with a space beside figures and Latin words, but not between a colour and its stone's number", () => {
+  for (const [from, to] of [["第44手", "第 44 手"], ["用KataGo看", "用 KataGo 看"], ["黑1、白12都好", "黑1、白12 都好"], ["胜3目半，9×9", "胜 3 目半，9×9"], ["第 44 手", "第 44 手"]]) assert.equal(spaced(from), to);
 });

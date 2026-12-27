@@ -108,7 +108,7 @@ await test("shell structure: the controller only lists names, by area, and lists
   assert.deepEqual([...missing], []);
   // And nothing is listed that neither a view nor a test reaches.
   const sources = [Object.values(MODULES).join("\n")];
-  for (const dir of ["scripts/tests", "scripts/ui-tests"]) for (const n of fs.readdirSync(path.join(root, dir))) sources.push(fs.readFileSync(path.join(root, dir, n), "utf8"));
+  for (const dir of ["scripts/tests", "scripts/ui-tests"]) for (const n of fs.readdirSync(path.join(root, dir)).filter((f) => /\.m?js$/.test(f))) sources.push(fs.readFileSync(path.join(root, dir, n), "utf8"));
   sources.push(fs.readFileSync(path.join(root, "scripts/ui-test.mjs"), "utf8"));
   const text = sources.join("\n");
   const unused = names.filter((n) => !new RegExp(`\\.${n.replace(/\$/g, "\\$")}(?![\\w$])`).test(text));
@@ -132,7 +132,7 @@ await test("shell structure: no module is longer than 600 lines, but for content
   const CEILING = {
     "rules.js": Infinity, // the rules of Go, the game tree and its markup: one model
     "solver.js": Infinity, // the problem solver: one search
-    "app/review.jsx": 950, // the review's panel in its three tabs
+    "app/review.jsx": 770, // the review's panel in its three tabs
     "sgf.js": 851, // the SGF reader and writer (the tree-size check lives in sgf-size.js)
     "board.js": 810, // the board's canvas renderer
     "app/practice-ctl.js": 790, // lessons, problems and drills on one board state

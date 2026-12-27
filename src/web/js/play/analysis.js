@@ -37,19 +37,11 @@ import { changeProfile } from "../app/ctl-core.js";
 export const visitsFor = (size) => (size === 19 ? 40 : size === 13 ? 56 : 80);
 
 /**
- * Searches per position of the quick look a review opens with while the
- * stronger network is installed: a few seconds for the whole game with the
- * shipped network, so the curve and the key moves are there at once. It is
- * never stored; the stronger network's own pass replaces it.
- */
-export const QUICK_VISITS = 16;
-
-/**
  * Searches per position when the stronger network goes over a whole game,
  * several positions at once (engine.js analyzeMany). Few: against a search
  * of 100, 8 judged what a move cost as well as 20 did (60 positions of three
  * games: half within 0.3 points; docs/review-v25-zh.md), and the
- * mistakes that matter get a closer look each (lookCloser).
+ * mistakes that matter get closer looks (lookCloser).
  */
 export const lineVisits = (size) => (size === 19 ? 8 : size === 13 ? 12 : 16);
 
@@ -61,9 +53,9 @@ export const lineVisits = (size) => (size === 19 ? 8 : size === 13 ? 12 : 16);
  * what the player looks at always go first; `signal` cancels the pass, and
  * a search still queued then never runs. `existing` positions are kept.
  * @param {any} game
- * @param {{ visits?: number, signal?: AbortSignal, lane?: string, quick?: boolean, onProgress?: (done: number, total: number) => void, onPoint?: (i: number, point: any) => void, existing?: any[] }} [opts]
+ * @param {{ visits?: number, signal?: AbortSignal, lane?: string, onProgress?: (done: number, total: number) => void, onPoint?: (i: number, point: any) => void, existing?: any[] }} [opts]
  */
-export async function analyzeLine(game, { visits = 40, signal = null, lane = "background", quick = false, onProgress, onPoint, existing = null } = {}) {
+export async function analyzeLine(game, { visits = 40, signal = null, lane = "background", onProgress, onPoint, existing = null } = {}) {
   const line = game.mainLine();
   const points = line.map((_, i) => existing?.[i] || null);
   let done = points.filter(Boolean).length;
@@ -73,9 +65,14 @@ export async function analyzeLine(game, { visits = 40, signal = null, lane = "ba
     onPoint?.(i, p);
     onProgress?.(++done, line.length);
   };
-  if (!quick && lane === "background") {
+  if (lane === "background") {
     const at = new Map(line.map((node, i) => [node, i]));
-    await Engine.analyzeMany(game, line.filter((_, i) => !points[i]), { visits: lineVisits(game.size), signal, onPoint: (node, p) => keep(at.get(node), p) });
+    // Every fourth position first: the whole curve is there early, in outline, and only gets finer.
+    for (const step of [4, 1]) {
+      const todo = line.filter((_, i) => !points[i] && i % step === 0);
+      await Engine.analyzeMany(game, todo, { visits: lineVisits(game.size), signal, onPoint: (node, p) => keep(at.get(node), p) });
+      if (signal?.aborted) return null;
+    }
   }
   for (let i = 0; i < line.length; i++) {
     if (signal?.aborted) return null;
@@ -83,7 +80,7 @@ export async function analyzeLine(game, { visits = 40, signal = null, lane = "ba
     let p = null;
     const status = { stopped: false };
     try {
-      p = await Engine.analyzeNode(game, line[i], visits, { signal, lane, status, quick });
+      p = await Engine.analyzeNode(game, line[i], visits, { signal, lane, status });
     } catch (_) {
       p = null;
     }
@@ -96,64 +93,69 @@ export async function analyzeLine(game, { visits = 40, signal = null, lane = "ba
   return points;
 }
 
-/** The most key mistakes one game has looked at closely (three are shown). */
+/** The most key mistakes one game has looked at closely, and the most looked at again (three are shown). */
 const CLOSER_MOST = 6;
+const SURER_MOST = 5;
 const closerVisits = (size) => (size === 19 ? 120 : size === 13 ? 160 : 200);
 
 /**
- * The closer look every key mistake gets before anything is said for good
- * about it: one deeper search of the position after it and one of the
- * position before it, so that the loss, the better line and the reason all
- * come from looks of the same depth. A mistake can turn out smaller than it
- * seemed; the one that takes its place is looked at too, up to CLOSER_MOST
- * in all. The mistakes known at the start are looked at together. The review, the drills and Today all read what it finds, which
- * the game's file keeps (storeAnalysis `closer`).
+ * The closer looks a game's key mistakes get before anything is said about
+ * them. First a deeper search of the position before each and one of the
+ * position after it: a mistake can turn out smaller than it seemed, and the
+ * one that takes its place is looked at too, up to CLOSER_MOST in all. Then
+ * the ones that are left are searched once more, twice as long. That second
+ * look gives the loss and the better line, and only a reason both looks
+ * found is given (app/moment-why.js agreed). Nothing is shown before: a
+ * key move that has been shown stays. The review, the drills and Today all
+ * read what it finds, which the game's file keeps (storeAnalysis `closer`).
  *
- * `refined` ({ index: look }) is what is known already; a new object is
- * passed to `onLook` after each one. Resolves { refined, done }: `done` false
+ * `refined` ({ index: look }) is what is known already; `first` on a look
+ * says that it is the second one. Resolves { refined, done }: `done` false
  * when a search could not be made; null when stopped.
  * @param {any} game
  * @param {any[]} points
- * @param {{ humanColor?: number | null, refined?: any, signal?: AbortSignal | null, lane?: string, onLook?: (refined: any) => void }} [opts]
+ * @param {{ humanColor?: number | null, refined?: any, signal?: AbortSignal | null, lane?: string }} [opts]
  */
-export async function lookCloser(game, points, { humanColor = null, refined = {}, signal = null, lane = "background", onLook } = {}) {
+export async function lookCloser(game, points, { humanColor = null, refined = {}, signal = null, lane = "background" } = {}) {
   const line = game.mainLine();
-  const visits = closerVisits(game.size);
   let out = refined || {};
   let done = true;
-  const tried = new Set();
-  const next = () => keyMovesOf(game, points, humanColor, out).filter((km) => !out[km.index] && !tried.has(km.index)).slice(0, CLOSER_MOST - tried.size);
-  for (let kms = next(); kms.length; kms = next()) {
-    if (signal?.aborted) return null;
+
+  /** Search the positions before and after each of `kms`; `take(km, look)` for each that was done. False when stopped. */
+  const look = async (kms, visits, take) => {
     const seen = new Map();
-    const keep = (index) => {
-      const after = seen.get(line[index]);
-      const before = seen.get(line[index - 1]);
-      if (!after || !before || out[index]) return;
-      out = { ...out, [index]: { ...after, before } };
-      onLook?.(out);
-    };
     const wanted = [...new Set(kms.flatMap((km) => [line[km.index - 1], line[km.index]]))];
-    await Engine.analyzeMany(game, wanted, {
-      visits: Engine.scaledVisits(visits, "strong"),
-      signal,
-      onPoint: (node, p) => {
-        seen.set(node, p);
-        for (const km of kms) keep(km.index);
-      },
-    });
+    await Engine.analyzeMany(game, wanted, { visits: Engine.scaledVisits(visits, "strong"), signal, onPoint: (node, p) => void seen.set(node, p) });
     for (const km of kms) {
-      if (signal?.aborted) return null;
-      tried.add(km.index);
-      if (out[km.index]) continue;
-      for (const i of [km.index, km.index - 1]) {
-        if (!seen.has(line[i])) seen.set(line[i], await Engine.analyzeNode(game, line[i], visits, { signal, lane }).catch(() => null));
-        if (signal?.aborted) return null;
-        if (!seen.get(line[i])) break;
+      for (const node of [line[km.index], line[km.index - 1]]) {
+        if (signal?.aborted) return false;
+        if (!seen.has(node)) seen.set(node, await Engine.analyzeNode(game, node, visits, { signal, lane }).catch(() => null));
+        if (!seen.get(node)) break;
       }
-      keep(km.index);
-      if (!out[km.index]) done = false;
+      if (signal?.aborted) return false;
+      const after = seen.get(line[km.index]);
+      const before = seen.get(line[km.index - 1]);
+      if (after && before) take(km, { ...after, before });
+      else done = false;
     }
+    return true;
+  };
+
+  const tried = new Set();
+  const again = new Set();
+  for (;;) {
+    const top = keyMovesOf(game, points, humanColor, out);
+    const fresh = top.filter((km) => !out[km.index] && !tried.has(km.index)).slice(0, CLOSER_MOST - tried.size);
+    const visits = closerVisits(game.size);
+    if (fresh.length) {
+      fresh.forEach((km) => tried.add(km.index));
+      if (!(await look(fresh, visits, (km, a) => (out = { ...out, [km.index]: a })))) return null;
+      continue;
+    }
+    const twice = top.filter((km) => out[km.index] && !out[km.index].first && !again.has(km.index)).slice(0, SURER_MOST - again.size);
+    if (!twice.length) break;
+    twice.forEach((km) => again.add(km.index));
+    if (!(await look(twice, visits * 2, (km, a) => (out = { ...out, [km.index]: { ...a, first: km.look } })))) return null;
   }
   return { refined: out, done };
 }
@@ -225,7 +227,7 @@ export function storeAnalysis(recordId, game, points, { humanColor = null, refin
   if (!recordId || !analysisFits(points, game)) return null;
   let model;
   try {
-    model = buildReview({ game, points, humanColor, refined, keyMoves });
+    model = buildReview({ game, points, humanColor, refined, keyMoves: keyMoves || keyMovesOf(game, points, humanColor, refined, { sure: closer }) });
   } catch (e) {
     console.error("review failed", e);
     return null;
@@ -306,6 +308,9 @@ export function wantsAnalysis(rec) {
 
 /** A game against the computer whose closer looks were stopped before they were done: it has taught nothing yet. */
 const wantsCloser = (rec) => rec.opponent === "ai" && !rec.learned && !rec.refined && !!state.engine.available;
+
+/** Are these the closer looks of a review that may be shown: every one of its key moves looked at twice? */
+export const looksDone = (kms, refined) => kms.every((km) => refined?.[km.index]?.first);
 
 /** The closer looks a record keeps, when its analysis is current ({}: none). */
 export function storedCloser(rec, game) {

@@ -20,6 +20,7 @@
  * review, hints and scoring use it. Every optional path falls back to the
  * shipped network when its process cannot answer.
  */
+import { Game } from "./rules.js";
 import { BLACK, EMPTY } from "./rules.js";
 import * as KataGo from "./katago.js";
 import * as Line from "./katago-line.js";
@@ -314,6 +315,26 @@ export async function decide(game, opponent, { signal, lane = "move", node = gam
   return { move, analysis: null, mode: "offline", impl: it.id };
 }
 
+const warmed = new Set();
+
+/**
+ * Have the process that will play `opponent` started before its first move:
+ * loading the stronger network takes seconds, which would otherwise be the
+ * player's wait. Called while the opponent is being chosen and while the
+ * player thinks; once for each network, in the background, giving way to
+ * everything (a load that has begun goes on: only the search is given up).
+ * The shipped network is ready in an instant and is left alone.
+ * @param {any} opponent
+ */
+export async function warm(opponent) {
+  const it = resolveOpponent(opponent, installed());
+  if (!it || it.kind === "standard" || warmed.has(it.kind) || !KataGo.canCancel()) return;
+  warmed.add(it.kind);
+  const opts = it.kind === "human" ? { ...humanRequest(it.level.human), visits: 1 } : { engine: "strong", visits: 1 };
+  const { value } = await askKataGo((signal, status) => KataGo.analyze(new Game({ size: 19 }), { ...opts, signal, status }), { yields: true });
+  if (!value) warmed.delete(it.kind);
+}
+
 /**
  * The offline engine's move (ai.js) at the local level of what plays
  * `opponent` here: the computer's move when the search could not give one
@@ -385,15 +406,14 @@ export async function hint(game, { signal, lane = "move", node = game.current } 
  * Review data for one position: Black-POV win rate and score lead, and the
  * best move with its line. `visits` trades accuracy for speed. Null when
  * there is none; `status.stopped` then says the search was cancelled
- * (no estimate stands in for it). `quick` asks the shipped network
- * whichever is installed.
+ * (no estimate stands in for it).
  * @param {any} game
  * @param {any} node
  * @param {number} [visits]
- * @param {SearchOptions & { quick?: boolean }} [opts]
+ * @param {SearchOptions} [opts]
  */
-export async function analyzeNode(game, node, visits = 48, { signal, lane = "background", status = null, quick = false } = {}) {
-  const { analysis: a, cancelled } = await (quick ? searchQ : analysisR)(game, { node, visits, signal, lane });
+export async function analyzeNode(game, node, visits = 48, { signal, lane = "background", status = null } = {}) {
+  const { analysis: a, cancelled } = await analysisR(game, { node, visits, signal, lane });
   if (cancelled && status) status.stopped = true;
   return pointOf(a);
 }
@@ -434,12 +454,6 @@ export async function analyzeMany(game, nodes, { visits, signal = null, onPoint 
   );
   return nodes.filter((n) => left.has(n));
 }
-
-/**
- * Whether a review starts with a quick look of the shipped network before
- * the stronger one goes over the game (play/analysis.js QUICK_VISITS).
- */
-export const looksTwice = () => analysisEngine() === "strong";
 
 /** Offline stand-in for analyzeNode: a heuristic score estimate. */
 export function estimateNode(game, node) {

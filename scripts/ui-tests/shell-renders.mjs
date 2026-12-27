@@ -139,8 +139,8 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     const report = `move ${move.total} renders in ${move.batches} notifications [${move.top}]; analysis ${perTick} per notification (${tick.total} in ${tick.batches}) [${tick.top}]; attempt ${attempt.total} in ${attempt.batches} [${attempt.top}]`;
     if (process.env.RENDER_REPORT) console.log(report);
     assert(move.shell === 0 && attempt.shell === 0, `the shell re-rendered: ${report}`);
-    // The analysis starts and ends with an update() of everything (the review's state changes).
-    assert(tick.shell <= 2, `the shell re-rendered during the analysis: ${report}`);
+    // An update() of everything where the review's state changes: the analysis starts, the closer looks start, the key moves are there.
+    assert(tick.shell <= 3, `the shell re-rendered ${tick.shell} times during the analysis: ${report}`);
     // Nor the review around what shows it (store.js "analysis"): its board and panel render with those two updates, not per tick.
     assert(tick.review <= 4, `the review re-rendered during the analysis (${tick.review}): ${report}`);
     assert(move.total < RENDERS.move, `a move: ${report}`);

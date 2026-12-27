@@ -343,7 +343,7 @@ export default async function ({ test, assert, root }) {
       await idle();
       state.profile = PM.newProfile();
       // Looked at closely, move 11 lost nothing and the better move at 21 is another one.
-      deep = (k, visits) => (visits !== 120 ? null : k === 10 || k === 11 ? { lead: 0.5 } : k === 20 ? { lead: -5.5, best: "S1" } : null);
+      deep = (k, visits) => (visits !== 120 && visits !== 240 ? null : k === 10 || k === 11 ? { lead: 0.5 } : k === 20 ? { lead: -5.5, best: "S1" } : null);
       const agree = (r, rec, what) => {
         const said = r.model.moments.map((m) => [m.index, m.best.x, m.best.y]);
         assert.deepEqual(said, [[21, 17, 18]], what);
@@ -358,6 +358,7 @@ export default async function ({ test, assert, root }) {
         let r = state.review;
         await until(() => !r.analyzing, 15000, "the first look");
         assert.equal(state.profile.mistakes.length, 0, "no drill from the first look alone");
+        assert.deepEqual([r.settled, r.keyMoves.length, r.focus], [false, 0, null], "and no key move shown that could be taken back");
         await until(() => !r.refining, 15000, "the closer looks");
         agree(r, Lib.getGame(g.recordId), "at first");
         C.dropReview();

@@ -109,9 +109,9 @@ export function turningPoints(game, points, color = null, n = MOMENTS) {
     .sort((x, y) => x.index - y.index);
 }
 
-/** The key mistakes of a game, explained (explain.js), with refined analyses where there are any. */
-export function keyMovesOf(game, points, humanColor = null, refined = null) {
-  return describeMistakes(game, points || [], colorOf(humanColor), MOMENTS, refined).top;
+/** The key mistakes of a game, explained (explain.js), with refined analyses where there are any; `sure`: only what the closer looks bear out. */
+export function keyMovesOf(game, points, humanColor = null, refined = null, { sure = false } = {}) {
+  return describeMistakes(game, points || [], colorOf(humanColor), MOMENTS, refined, { sure }).top;
 }
 
 const pick = (st) => ({ loss: st.loss, mistakes: st.mistakes, blunders: st.blunders, accuracy: st.accuracy, measured: st.measured });
