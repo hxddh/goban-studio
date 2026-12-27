@@ -83,6 +83,8 @@ export function teachingPause(loss, playerRank, leadBefore = null) {
   return Number.isFinite(leadBefore) && leadBefore >= EVEN && leadBefore - loss <= -EVEN;
 }
 
+/** On a small board, the points a move must cost for a teaching game to stop. */
+export const SMALL_BAR = 12;
 /** On a small board, the player's own moves after a stop before the next one that is no worse. */
 export const REST = 8;
 
@@ -91,14 +93,17 @@ export const REST = 8;
  * makes one every few moves: a 9×9 game that stops for each is hard to
  * finish. `stops` are the ones so far, { at: moves played before it, loss }.
  *
- * The first one stops, and any that costs more than all before it, so the
- * worst of a game always does; another only after a good few moves of play.
- * A move taken back and tried again is said once more (silence would say
- * that it is better), and then the player goes on: nobody is held at one
+ * The first big one stops, and any that costs more than all before it, so
+ * the worst of a game is among them; another only after a good few moves of
+ * play. A move taken back and tried again is said once more (silence would
+ * say that it is better), and then the player goes on: nobody is held at one
  * move until they find a good one. The rest is marked, and waits for the review.
  */
 export function worthStopping(loss, { size, at, stops = [] }) {
+  if (size >= 19) return true;
   const past = stops.filter((s) => s.at <= at);
-  if (size >= 19 || !past.length || past.filter((s) => s.at === at).length === 1) return true;
+  if (loss < SMALL_BAR) return false;
+  const here = past.filter((s) => s.at === at).length;
+  if (here || !past.length) return here < 2;
   return loss > Math.max(...past.map((s) => s.loss)) || at - Math.max(...past.map((s) => s.at)) >= 2 * REST;
 }

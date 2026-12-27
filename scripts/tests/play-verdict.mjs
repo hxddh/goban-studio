@@ -4,7 +4,7 @@
  * teaching warning.
  */
 import { test, assert } from "./helpers.mjs";
-import { SLACK_FROM, blunderFrom, mistakeFrom, moveLoss, tallyVerdicts, teachingPause, worthStopping, REST, verdictOf } from "../../src/web/js/play/verdict.js";
+import { SLACK_FROM, blunderFrom, mistakeFrom, moveLoss, tallyVerdicts, teachingPause, worthStopping, REST, SMALL_BAR, verdictOf } from "../../src/web/js/play/verdict.js";
 
 await test("play verdict: the loss is the best move's lead minus the lead after the move, for the mover", () => {
   const before = { moves: [{ scoreLead: 3 }] };
@@ -54,18 +54,19 @@ await test("play verdict: a teaching game pauses only on a move that changes the
   assert.equal(teachingPause(5, 15, null), false, "no lead known");
 });
 
-await test("play verdict: on a small board a teaching game stops for the first blunder, a worse one, or after a good few moves", () => {
-  const stops = [{ at: 4, loss: 10 }];
+await test("play verdict: on a small board a teaching game stops for the first big blunder, a worse one, or after a good few moves", () => {
+  const stops = [{ at: 4, loss: 14 }];
   const at = (n, loss, size = 9) => worthStopping(loss, { size, at: n, stops });
-  assert.equal(worthStopping(8, { size: 9, at: 4 }), true, "the first");
-  assert.equal(at(8, 9), false);
-  assert.equal(at(8, 10), false);
-  assert.equal(at(8, 11), true, "the worst so far always");
-  assert.equal(at(4, 8), true, "the same move tried again");
-  assert.equal(worthStopping(9, { size: 9, at: 4, stops: [...stops, { at: 4, loss: 9 }] }), false, "once more, not until it is a good one");
-  assert.equal(at(4 + 2 * REST - 2, 9), false);
-  assert.equal(at(4 + 2 * REST, 9), true, "after a rest");
-  assert.equal(at(2, 8), true, "a stop later than this position (undone since) does not count");
-  assert.equal(at(8, 9, 13), false);
+  assert.equal(worthStopping(SMALL_BAR, { size: 9, at: 4 }), true, "the first");
+  assert.equal(worthStopping(SMALL_BAR - 0.5, { size: 13, at: 4 }), false, "not big enough for a small board");
+  assert.equal(at(8, 13), false);
+  assert.equal(at(8, 14), false);
+  assert.equal(at(8, 15), true, "a worse one than before");
+  assert.equal(at(4, 12), true, "the same move tried again");
+  assert.equal(worthStopping(30, { size: 9, at: 4, stops: [...stops, { at: 4, loss: 13 }] }), false, "once more, not until it is a good one");
+  assert.equal(at(4 + 2 * REST - 2, 13), false);
+  assert.equal(at(4 + 2 * REST, 13), true, "after a rest");
+  assert.equal(at(2, 13), true, "a stop later than this position (undone since) does not count");
+  assert.equal(at(8, 13, 13), false);
   assert.equal(at(8, 9, 19), true, "the full board has room for each");
 });

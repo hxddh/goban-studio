@@ -466,8 +466,8 @@ force; the table gives the light standard palette.
   leaving the point alone, or gives no reason. On a small board it names
   only the part the point is in.
 * **Teaching on a small board.** A game of twenty moves cannot stop eight
-  times. The first blunder stops it, a worse one always does, another only
-  after eight of the player's moves; a move tried again is said once more
+  times. Only a blunder of 12 points or more stops it: the first, a worse
+  one, another only after eight of the player's moves; a move tried again is said once more
   and then let go. The rest is in the review, and Settings says so: no
   stop does not mean a good move.
 * **Review: the area lost.** One thin line round the area, at 70 %, with

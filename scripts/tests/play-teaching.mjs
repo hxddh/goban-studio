@@ -239,12 +239,12 @@ export default async function ({ test, assert, root }) {
   await store.open();
 
   // The fake host: before Black's 3rd move the position is even (best E5);
-  // after Black's B9 (a self-atari) White leads by 8 and its line takes at A9.
+  // after Black's B9 (a self-atari) White leads by 14 and its line takes at A9.
   const requests = [];
   const info = (size, visits, moves) => {
     const k = moves.trim() ? moves.trim().split(/\s+/).length / 2 : 0;
     const zeros = Array(size * size).fill("0").join(" ");
-    if (k === 5) return `info move A9 visits ${visits} winrate 0.2 scoreLead -8 order 0 pv A9 E5 ownership ${zeros}`;
+    if (k === 5) return `info move A9 visits ${visits} winrate 0.2 scoreLead -14 order 0 pv A9 E5 ownership ${zeros}`;
     return `info move E5 visits ${visits} winrate 0.5 scoreLead 0.5 order 0 pv E5 ownership ${zeros}`;
   };
   globalThis.zero = {
@@ -279,15 +279,15 @@ export default async function ({ test, assert, root }) {
     assert.equal(requests.length - searches, 4, "the computer's own, a quick look after the move, and a closer one before and after it");
     assert.equal(g.pending.reason?.key, "why.warn.selfAtari");
     await until(() => state.announce, 1000, "the announcement");
-    assert.match(state.announce, /This move may cost about 9 points — White can capture it at once\./);
+    assert.match(state.announce, /This move may cost about 15 points — White can capture it at once\./);
     // The card's text (play.jsx renders warningText).
     assert.equal(warningText("8.5", g.pending.reason), "This move may cost about 8.5 points — White can capture it at once.");
     // The same comparison is the move's verdict (the panel and the move list).
-    assert.equal(g.verdicts[g.game.current.id], 8.5);
+    assert.equal(g.verdicts[g.game.current.id], 14.5);
     Play.teachTakeBack();
     assert.equal(g.pending, null);
     // Tried again, it is said again: silence would say it is better now.
-    assert.deepEqual(g.stops, [{ at: 4, loss: 8.5 }]);
+    assert.deepEqual(g.stops, [{ at: 4, loss: 14.5 }]);
     Play.humanPlay(1, 0);
     await until(() => g.pending, 3000, "the warning again");
     Play.teachTakeBack();
@@ -298,14 +298,14 @@ export default async function ({ test, assert, root }) {
     Play.newGame({ size: 9, color: BLACK, opponentRank: 30 });
     const g = state.game;
     for (const [x, y] of [[8, 8], [2, 0], [8, 7], [1, 1]]) assert.ok(g.game.play(x, y).ok);
-    g.stops = [{ at: 2, loss: 12 }];
+    g.stops = [{ at: 2, loss: 20 }];
     await Play.ponder();
     const searches = requests.length;
     Play.humanPlay(1, 0);
     const node = g.game.current;
     await until(() => g.game.moveNumber === 6 && !g.thinking, 3000, "the reply");
     assert.equal(g.pending, null);
-    assert.equal(g.verdicts[node.id], 8.5, "it is kept for the end of the game");
+    assert.equal(g.verdicts[node.id], 14.5, "it is kept for the end of the game");
     assert.ok(!requests.slice(searches).some((r) => r.visits >= 100 && r.moves.split(" ").length === 8), "no closer look was needed, so no wait");
   });
 

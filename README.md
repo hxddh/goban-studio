@@ -33,8 +33,8 @@ text is about.
   it says why when both looks found the same reason, and can show the
   better five-move continuation on the board; smaller slips wait for the
   review. On 9×9 and 13×13, where a new player blunders every few moves,
-  it stops for the first blunder, for any worse one, and otherwise only
-  after eight moves of yours. A hint gives its reason when it is sure of one. While you play,
+  it stops only for one of 12 points or more: the first, any worse one,
+  and otherwise only after eight moves of yours. A hint gives its reason when it is sure of one. While you play,
   the window holds the board, the two players and four words; the rest
   comes when the pointer moves over the column (or with ⌘. / Ctrl+.). The balance and a verdict on each move can
   be turned on in Settings; otherwise they wait for the review. Size-aware byo-yomi with countdown audio and pause (veiling the
