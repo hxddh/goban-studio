@@ -10,6 +10,9 @@ import { warningReason, warningText } from "./teach-why.js";
 import { gameSignal } from "./game-session.js";
 import { moveLoss, teachingPause } from "../play/verdict.js";
 
+/** From this many points on a move that would pass is looked at once more. */
+const DOUBTFUL = 5;
+
 /**
  * How the player's move (at `node`) compares with the best one: said
  * quietly in the panel and the move list; in a teaching game only a move
@@ -32,8 +35,15 @@ export async function judgeMove(g, gen, node, result) {
     const best = look.before.moves?.[0];
     return teachingPause(loss, state.settings.playerRank, best ? g.humanColor * best.scoreLead : null);
   };
-  const quick = await Engine.weigh(g.game, from, node, { known: g.before?.nodeId === from.id ? g.before : null, signal }).catch(() => null);
+  let quick = await Engine.weigh(g.game, from, node, { known: g.before?.nodeId === from.id ? g.before : null, signal }).catch(() => null);
   if (gone() || !quick) return false;
+  // Near the bar a dozen visits can miss a blunder: look at the same position a little longer.
+  const near = moveLoss(quick.before, quick.after, g.humanColor);
+  if (teachingOn() && near >= DOUBTFUL && !pauses(quick, near)) {
+    const surer = await Engine.weigh(g.game, from, node, { look: Engine.LOOKS.sure, known: quick.before, signal }).catch(() => null);
+    if (gone()) return false;
+    quick = surer || quick;
+  }
   g.eval = quick.after;
   let loss = moveLoss(quick.before, quick.after, g.humanColor);
   if (loss == null) return false;

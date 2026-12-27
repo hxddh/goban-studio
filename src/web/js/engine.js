@@ -356,12 +356,12 @@ export async function evaluate(game, { node = game.current, visits = 48, signal,
 }
 
 /**
- * What two looks at a move cost, in the network's own visits: a quick one
- * after every move, and a closer one before anything is said about it. A
- * dozen visits of the stronger network tell a blunder from a good move;
- * the shipped one needs more of its quicker visits (docs/review-v27-zh.md).
+ * The looks at a move, in the network's own visits: a quick one after every
+ * move; a surer one at the same position when the quick one is near the bar;
+ * and a closer one at both positions before anything is said about it. The
+ * shipped network needs more of its quicker visits (docs/review-v27-zh.md).
  */
-export const LOOKS = { quick: { strong: 12, standard: 64 }, close: { strong: 60, standard: 200, maxTime: 2 } };
+export const LOOKS = { quick: { strong: 12, standard: 64 }, sure: { strong: 32, standard: 128 }, close: { strong: 60, standard: 200, maxTime: 2 } };
 
 /**
  * A move weighed: the position before it (`from`) and after it (`to`), both
