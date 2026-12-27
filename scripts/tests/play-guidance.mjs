@@ -3,12 +3,13 @@
  *
  * fixtures/guidance.json.gz holds eight games of players of 20 to 9 kyu
  * (moves drawn from the human-style model), one side of each the player.
- * `warn`: the first dozen moves that the quick look would stop for, each
- * with the closer look of the app and one of 300 visits. `rest`: moves it
- * would not stop for, the costliest first, with what 120 visits say.
+ * `warn`: moves a look of 12 visits stopped for, at most a dozen a game,
+ * with the looks the app takes (engine.js LOOKS), made as the app makes
+ * them, and one of 300 visits. `rest`: other moves, the costliest first,
+ * with the leads the app's looks found and what 120 visits say they cost.
  * `hint`: positions with the hint's search and the one with the point left
- * alone, and both again with 300 visits. The rules were set on games 0–2;
- * the others were only measured (docs/review-v27-zh.md).
+ * alone, and both again with 300 visits. The rules for the reasons were set
+ * on games 0-2; the others were only measured (docs/review-v27-zh.md).
  *
  * A position: [lead, the best move's lead, line, ownership]; ownership is a
  * string, a character a point: U+0100 + (v + 1) * 100.
@@ -34,6 +35,8 @@ const RANK = 20;
 
 const warned = [];
 const quiet = [];
+/** Stopped for as well, without a longer look to check the reason by. */
+const unexplained = [];
 const hints = [];
 for (const { rank, color, moves, warn, rest, hint } of GAMES) {
   const game = new Game({ size: 19, komi: 6.5 });
@@ -54,8 +57,10 @@ for (const { rank, color, moves, warn, rest, hint } of GAMES) {
     const seen = { signMapBefore: boards[k], move: xy(moves.split(" ")[k]), mover: color };
     warned.push({ at, loss, said: moveLoss(second.before, second.after, color), reason: warningReason({ ...seen, first, second }), longer: warningReason({ ...seen, first: deep, second: deep }), both: warningReason({ ...seen, first: second, second: deep }) });
   }
-  // (Past the first dozen there is no closer look to go by: left out.)
-  for (const [k, [, best, after, , loss]] of Object.entries(rest)) if (!teachingPause(color * (best - after), RANK, color * best)) quiet.push({ at: `${rank} #${k}`, loss });
+  for (const [k, { quick, close, loss }] of Object.entries(rest)) {
+    const stops = ([[, best], [after]]) => teachingPause(color * (best - after), RANK, color * best);
+    (stops(quick) && close && stops(close) ? unexplained : quiet).push({ at: `${rank} #${k}`, loss });
+  }
   for (const [k, h] of Object.entries(hint)) {
     const now = point(h.now);
     const deep = point(h.nowDeep);
@@ -77,16 +82,17 @@ const list = (l) => l.map((s) => `${s.at} ${name(s.reason) ?? ""}`).join(", ");
 const told = warned.filter((w) => w.reason);
 const why = hints.filter((h) => h.reason);
 if (process.env.REPORT) {
-  console.log(`warned ${warned.length}, of them < 4 points: ${warned.filter((w) => w.loss < 4).length}; blunders let pass: ${quiet.filter((q) => q.loss >= 8).length} of ${[...warned, ...quiet].filter((q) => q.loss >= 8).length}`);
+  console.log(`warned ${warned.length + unexplained.length}, of them < 4 points: ${[...warned, ...unexplained].filter((w) => w.loss < 4).length}; blunders let pass: ${quiet.filter((q) => q.loss >= 8).length} of ${[...warned, ...unexplained, ...quiet].filter((q) => q.loss >= 8).length}`);
   console.log(`warnings with a reason ${told.length}, hold ${told.filter(holds).length}: ${list(told.filter((w) => !holds(w)))}`);
   console.log(`hints ${hints.length}, with a reason ${why.length}, hold ${why.filter(holds).length}: ${list(why.filter((h) => !holds(h)))}`);
 }
 
 await test("what a teaching game says: it stops for blunders, not for good moves", () => {
-  const wrong = warned.filter((w) => w.loss < 4);
-  assert.ok(wrong.length / warned.length <= 0.05, `stopped for nothing: ${list(wrong)}`);
+  const stopped = [...warned, ...unexplained];
+  const wrong = stopped.filter((w) => w.loss < 4);
+  assert.ok(wrong.length / stopped.length <= 0.05, `stopped for nothing: ${list(wrong)}`);
   const missed = quiet.filter((q) => q.loss >= 8);
-  const all = [...warned, ...quiet].filter((q) => q.loss >= 8);
+  const all = [...stopped, ...quiet].filter((q) => q.loss >= 8);
   assert.ok(missed.length / all.length <= 0.1, `${missed.length} of ${all.length} let pass: ${list(missed)}`);
 });
 

@@ -75,8 +75,10 @@ export function warningReason({ first, second, ...o }) {
     const [a, b] = [first, second].map((l) => l && warnWhy({ ...o, ...l, loss: loss(l) }));
     if (!a || !b) return null;
     const same = agreed(a.facts, b.facts);
-    if (a.reason && a.reason.key === b.reason?.key && (same.at || AT_ONCE.has(b.reason.key))) return b.reason;
-    return milder(same);
+    if (a.reason && a.reason.key === b.reason?.key && AT_ONCE.has(b.reason.key)) return b.reason;
+    // Where one part of the board carries only just enough of the loss, a longer look finds another.
+    if (!same.at || !(same.share >= CARRIES)) return same.slow ? { key: "why.warn.slow", params: [] } : null;
+    return a.reason && a.reason.key === b.reason?.key && b.reason.key !== "why.warn.leak" ? b.reason : milder(same);
   } catch (_) {
     return null; // a reason is a bonus: never let it break the warning
   }
@@ -85,13 +87,20 @@ export function warningReason({ first, second, ...o }) {
 /** Reasons that name the reply, not a place. */
 const AT_ONCE = new Set(["why.warn.selfAtari", "why.warn.ladder", "why.warn.snapback", "why.warn.doubleAtari", "why.warn.slow"]);
 
-/** What two looks agree on when they do not give the same reason, without giving the better point away. */
+/** The share of the loss that one part of the board must carry in both looks. */
+const CARRIES = 0.55;
+
+/**
+ * What two looks agree on when they do not give the same reason, without
+ * giving the better point away. Which part of the board it was holds in a
+ * longer look; whether the ground there was open or thin often does not, so
+ * of ground only the place is said, unless both found it safely the player's.
+ */
 function milder(f) {
   if (f.kind === "race" || f.kind === "group" || f.kind === "weak") return { key: "why.warn.weak", params: [f.params[1]] };
   if (f.kind === "lived") return { key: "why.warn.escapes", params: f.params };
   if (f.slow) return { key: "why.warn.slow", params: [] };
-  if (f.kind === "mine" || f.kind === "thin") return { key: "why.warn.leak", params: [f.params[0]] };
-  if (f.kind) return { key: "why.warn.bigger", params: [f.params[0]] };
+  if (f.kind === "mine") return { key: "why.warn.leak", params: [f.params[0]] };
   return f.area ? { key: "why.warn.place", params: [{ key: "area." + f.area }] } : null;
 }
 
@@ -162,7 +171,6 @@ function reasonOf({ signMapBefore, move, mover, loss, before, after }, found) {
   const about = ex.why.stake?.key.slice("why.stake.".length);
   if (about === "weak") return { key: "why.warn.weak", params: [ex.why.stake.params[1]] };
   if (about === "mine" || about === "thin") return { key: "why.warn.leak", params: [ex.why.stake.params[0]] };
-  if (about === "open" || about === "tilt" || about === "theirs") return { key: "why.warn.bigger", params: [ex.why.stake.params[0]] };
   return null;
 }
 
@@ -212,12 +220,11 @@ function needWhy(signMap, color, { x, y, pv = [], ownership, lead, idle }) {
     if (f.kind === "race") return { key: "why.need.race", params: [f.params[1]] };
     if (f.kind === "group" || f.kind === "weak") return { key: "why.need.group", params: [f.params[1]] };
     if (f.kind === "lived") return { key: "why.need.catch", params: f.params };
-    if (f.kind === "mine") return { key: "why.need.keep", params: [f.params[0]] };
-    // Thin, open or leaning to the other side: who gets there first has it. Which of
+    // Firm, thin, open or leaning to the other side: who gets there first has it. Which of
     // them it is changes with the length of the look, so it is not said.
     if (f.kind) return { key: "why.need.open", params: [f.params[0]] };
   }
-  return f.shared ? { key: "why.need.shared", params: [] } : null;
+  return null;
 }
 
 function hintWhy(signMap, color, hint) {

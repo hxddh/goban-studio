@@ -147,6 +147,8 @@ export function factsOf({ mover, move, best, size, attribution, theme, ownBefore
     // Without the ownership maps nothing is known of where.
     mapped: !!(ownBefore && ownAfter),
     area: major ? main.area : null,
+    // How much of the loss is there.
+    share: main ? main.share : 0,
     // No part of the board carries much of the loss.
     spread: !major,
     at: major ? main.center : null,
@@ -198,6 +200,7 @@ export function agreed(first, second) {
     params: both ? both[1] : [],
     area: place ? second.area : null,
     at: place ? second.at : null,
+    share: Math.min(first.share, second.share),
     spread: first.spread && second.spread,
     there: first.there && second.there,
     away: first.away && second.away,
