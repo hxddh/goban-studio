@@ -65,6 +65,9 @@ export default async function ({ check, assert, fresh, origin, clickPoint }) {
 
   await check("quiet game: \"shall we count?\" stands in the middle of the board, and nothing covers its answers", async () => {
     const page = await open();
+    // It comes in with a movement, which must leave it where it belongs.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => (document.documentElement.dataset.motion = "full"));
     for (const [x, y] of GAME.slice(0, 2)) await clickPoint(page, x, y);
     // (The next move draws the page; it would clear a plain value.)
     await page.evaluate(() => Object.defineProperty(window.__state.game, "proposal", { get: () => true, set: () => {}, configurable: true }));
