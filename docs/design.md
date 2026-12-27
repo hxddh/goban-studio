@@ -470,6 +470,10 @@ force; the table gives the light standard palette.
   one, another only after eight of the player's moves; a move tried again is said once more
   and then let go. The rest is in the review, and Settings says so: no
   stop does not mean a good move.
+* **"Shall we count?"** is asked only when counting now gives what KataGo
+  expects, within three points: it is sure of a side long before the side
+  is fenced, and the count gives unfenced ground to nobody. The question
+  stands in the middle of the board's foot.
 * **Review: the area lost.** One thin line round the area, at 70 %, with
   round corners; notches and hairs a point wide are smoothed away, and at
   the edge it ends just outside the last line. Nothing is tinted.
