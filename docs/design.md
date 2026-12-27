@@ -456,6 +456,17 @@ force; the table gives the light standard palette.
   keyboard focus (at once), on the inverse of the page like a toast: live
   analysis (sparkle), territory (eye), export image (a picture), Export
   SGF (an arrow out of a box), close (×).
+* **Teaching: the warning.** The warning compares the board before and
+  after the move as one network sees both, never with the opponent's own
+  search. It interrupts only after a closer second look agrees, comes up
+  once and complete, and never changes while it is read. It gives a reason
+  only when both looks found it; else it says only where the points went,
+  or only the number. It never names the better point: *Show better* does.
+  A hint that does nothing obvious on the board says what would be lost by
+  leaving the point alone, or gives no reason.
+* **Review: the area lost.** One thin line round the area, at 70 %, with
+  round corners; notches and hairs a point wide are smoothed away, and at
+  the edge it ends just outside the last line. Nothing is tinted.
 * **The free board.** *Open board* at the foot of the Library opens an
   empty board in the review's layout: Black and White alternate, a stone
   is the record itself (no line being tried), stepping back and playing

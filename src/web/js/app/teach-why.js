@@ -3,11 +3,14 @@
  * points?") and for the hint ("why this point?").
  *
  * The warning reuses the review's explanation (explain.js explainMistake:
- * where the points went and which pattern the punishing line shows), fed
- * with the two searches the warning already has: the pondering before the
- * player's move and the computer's own search after it. The hint reads the
- * hinted move and its line off the board (story.js simulate). Nothing here
- * searches; it is a few board walks.
+ * where the points went and which pattern the punishing line shows), for
+ * each of the two looks the warning took (engine.js weigh), and says what
+ * both of them found: the same reason, else the milder one that is true in
+ * both, else where the points went (moment-why.js agreed). The hint reads
+ * the hinted move and its line off the board (story.js simulate); where
+ * that says little, it compares the board with the one the opponent would
+ * get if the player left the point alone. Nothing here searches; it is a
+ * few board walks.
  *
  * Every reason is a fact read off the board or the engine's line. When no
  * reason is confident, the chooser returns null and the text stays the plain
@@ -16,7 +19,8 @@
 import { coordLabel } from "../rules.js";
 import { t } from "../i18n.js";
 import { explainMistake } from "./explain.js";
-import { chains } from "./insight.js";
+import { attributeLoss, chains } from "./insight.js";
+import { agreed, factsOf } from "./moment-why.js";
 import { simulate } from "./story.js";
 
 const DIRS = [
@@ -60,19 +64,45 @@ function realCut(f) {
  * The reason a move may cost points, or null.
  *   signMapBefore  the board the player faced
  *   move, mover    the player's move and colour
- *   before         the search of the position before the move (moves, ownership)
- *   after          the search of the position after it (moves[0].pv is the punishing line)
+ *   first, second  the two looks at it, the closer one last: each { before, after },
+ *                  the searches of the position before the move (moves, ownership) and
+ *                  after it (moves[0].pv is the punishing line)
  * Returns { key, params } (params may be { key } objects, see whyText).
  */
-export function warningReason(input) {
+export function warningReason({ first, second, ...o }) {
   try {
-    return warnWhy(input);
+    const loss = ({ before, after }) => o.mover * ((before?.moves?.[0]?.scoreLead ?? 0) - (after?.scoreLead ?? 0));
+    const [a, b] = [first, second].map((l) => l && warnWhy({ ...o, ...l, loss: loss(l) }));
+    if (!a || !b) return null;
+    const same = agreed(a.facts, b.facts);
+    if (a.reason && a.reason.key === b.reason?.key && (same.at || AT_ONCE.has(b.reason.key))) return b.reason;
+    return milder(same);
   } catch (_) {
     return null; // a reason is a bonus: never let it break the warning
   }
 }
 
-function warnWhy({ signMapBefore, move, mover, loss, before, after }) {
+/** Reasons that name the reply, not a place. */
+const AT_ONCE = new Set(["why.warn.selfAtari", "why.warn.ladder", "why.warn.snapback", "why.warn.doubleAtari", "why.warn.slow"]);
+
+/** What two looks agree on when they do not give the same reason, without giving the better point away. */
+function milder(f) {
+  if (f.kind === "race" || f.kind === "group" || f.kind === "weak") return { key: "why.warn.weak", params: [f.params[1]] };
+  if (f.kind === "lived") return { key: "why.warn.escapes", params: f.params };
+  if (f.slow) return { key: "why.warn.slow", params: [] };
+  if (f.kind === "mine" || f.kind === "thin") return { key: "why.warn.leak", params: [f.params[0]] };
+  if (f.kind) return { key: "why.warn.bigger", params: [f.params[0]] };
+  return f.area ? { key: "why.warn.place", params: [{ key: "area." + f.area }] } : null;
+}
+
+/** One look: { reason, facts }. */
+function warnWhy(o) {
+  let facts = null;
+  const reason = reasonOf(o, (f) => (facts = f));
+  return facts ? { reason, facts } : null;
+}
+
+function reasonOf({ signMapBefore, move, mover, loss, before, after }, found) {
   if (!signMapBefore || !move || move.pass || !after) return null;
   const size = signMapBefore.length;
   const opp = { key: colorKey(-mover) };
@@ -82,9 +112,6 @@ function warnWhy({ signMapBefore, move, mover, loss, before, after }) {
   const punish = (after.moves?.[0]?.pv || []).slice(0, 10);
   const facts = simulate(signMapAfter, -mover, punish);
   const reply = facts[0] && !facts[0].pass && facts[0].color === -mover ? facts[0] : null;
-
-  // The move put itself in atari and the reply takes it.
-  if (own[0].selfAtari && reply?.captured.some((p) => p.x === move.x && p.y === move.y)) return { key: "why.warn.selfAtari", params: [opp] };
 
   const best = before?.moves?.[0];
   const m = {
@@ -98,6 +125,9 @@ function warnWhy({ signMapBefore, move, mover, loss, before, after }) {
   };
   const ex = explainMistake(m, before, { ...after, pv: punish }, { size });
   const { theme, attribution } = ex;
+  found(ex.facts);
+  // The move put itself in atari and the reply takes it.
+  if (own[0].selfAtari && reply?.captured.some((p) => p.x === move.x && p.y === move.y)) return { key: "why.warn.selfAtari", params: [opp] };
   const main = attribution.regions[0];
   const ownAfter = after.ownership;
   const deadNow = (stones) => !!ownAfter && stones.length > 0 && stones.reduce((s, p) => s + ownAfter[p.y * size + p.x] * mover, 0) / stones.length <= -0.5;
@@ -140,14 +170,54 @@ function warnWhy({ signMapBefore, move, mover, loss, before, after }) {
  * The reason for a hinted move, or null: what the move itself does, read off
  * the board after it (and off its line, for a ladder).
  *   signMap  the board now; color  the side to move
- *   hint     { x, y, pv } (pv starts with the hinted move when it comes from KataGo)
+ *   hint     { x, y, pv, ownership, lead, idle } (pv starts with the hinted move when it
+ *            comes from KataGo; idle: the search of the board with the point left alone)
  */
 export function hintReason(signMap, color, hint) {
   try {
-    return hintWhy(signMap, color, hint);
+    const now = hintWhy(signMap, color, hint);
+    return now && !MINOR.has(now.key) ? now : needWhy(signMap, color, hint) || now;
   } catch (_) {
     return null;
   }
+}
+
+/** What a move does at once that may not be why it is good. */
+const MINOR = new Set(["why.hint.connect", "why.hint.cut", "why.hint.atari", "why.hint.capture1", "why.hint.removeEye"]);
+
+/** Would a look at the board with the point left alone say more than the move itself does? (engine.js hint) */
+export const hintNeedsIdle = (signMap, color, hint) => {
+  const now = hint && !hint.pass ? hintReason(signMap, color, { ...hint, idle: null }) : null;
+  return !!hint && !hint.pass && (!now || MINOR.has(now.key));
+};
+
+/** Leaving a point alone that costs fewer points than this is no reason to play it. */
+const WAITS = 4;
+
+/** What the player loses by leaving the hinted point alone: that is what it is for. */
+function needWhy(signMap, color, { x, y, pv = [], ownership, lead, idle }) {
+  if (!ownership || !idle?.ownership) return null;
+  const size = signMap.length;
+  const best = { x, y };
+  const line = (idle.moves?.[0]?.pv || []).slice(0, 10);
+  const punish = simulate(signMap, -color, line, { ownership: idle.ownership });
+  const loss = color * (lead - idle.scoreLead);
+  // Where it can wait, it is not what the board is about.
+  if (!(loss >= WAITS)) return null;
+  const attribution = attributeLoss({ signMapBefore: signMap, ownBefore: ownership, ownAfter: idle.ownership, mover: color, best, loss, refutation: punish });
+  const better = simulate(signMap, color, pv.length ? pv.slice(0, 10) : [best], { ownership });
+  // (Nothing was played: the "move" is nowhere near anything.)
+  const f = factsOf({ mover: color, move: { x: -99, y: -99 }, best, size, attribution, theme: null, ownBefore: ownership, ownAfter: idle.ownership, better, punish });
+  if (f.there || f.kind === "race") {
+    if (f.kind === "race") return { key: "why.need.race", params: [f.params[1]] };
+    if (f.kind === "group" || f.kind === "weak") return { key: "why.need.group", params: [f.params[1]] };
+    if (f.kind === "lived") return { key: "why.need.catch", params: f.params };
+    if (f.kind === "mine") return { key: "why.need.keep", params: [f.params[0]] };
+    // Thin, open or leaning to the other side: who gets there first has it. Which of
+    // them it is changes with the length of the look, so it is not said.
+    if (f.kind) return { key: "why.need.open", params: [f.params[0]] };
+  }
+  return f.shared ? { key: "why.need.shared", params: [] } : null;
 }
 
 function hintWhy(signMap, color, hint) {

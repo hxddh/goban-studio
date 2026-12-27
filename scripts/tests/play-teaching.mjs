@@ -4,7 +4,7 @@
  *
  * The reason chooser (src/web/js/app/teach-why.js) on constructed positions (atari, cut, eye space,
  * ladder, and positions where no reason is confident), then the play controller with a fake KataGo
- * host: a teaching warning shows and announces its reason, and costs no extra search.
+ * host: a teaching warning shows and announces its reason, and needs a second look that agrees.
  */
 import fs from "node:fs";
 import { register, TEARDOWN_EXPORTS } from "./helpers.mjs";
@@ -29,17 +29,22 @@ function own(size, pts, v) {
 }
 
 export default async function ({ test, assert, root }) {
-  const { warningReason, hintReason, warningText, hintText } = await import("../../src/web/js/app/teach-why.js");
+  const { warningReason, hintNeedsIdle, hintReason, warningText, hintText } = await import("../../src/web/js/app/teach-why.js");
   const { setLang } = await import("../../src/web/js/i18n.js");
   const { MESSAGES } = await import("../../src/web/js/messages.js");
   const { PLAY } = await import("../../src/web/js/messages/play.js");
   setLang("en");
+  /** Two looks that found the same thing. */
+  const warn = ({ before, after, loss = 0, ...o }) => {
+    const look = { before, after: after && { ...after, scoreLead: (before?.moves[0].scoreLead ?? 0) - o.mover * loss } };
+    return warningReason({ ...o, first: look, second: look });
+  };
   const E = ". . . . . . . . .";
 
   await test("play teaching: a move that puts itself in atari is taken at once", () => {
     // White at C9 and B8; Black's B9 has one liberty (A9) and White takes it.
     const before = board([". . O . . . . . .", ". O . . . . . . .", E, E, E, E, E, E, E]);
-    const r = warningReason({
+    const r = warn({
       signMapBefore: before,
       move: { x: 1, y: 0 },
       mover: 1,
@@ -56,7 +61,7 @@ export default async function ({ test, assert, root }) {
     // vital point B9. Ownership: the group was Black's before and is White's after.
     const before = board([". . . X O . . . .", "X X X X O . . . .", "O O O O O . . . .", E, E, E, E, E, E]);
     const group = [[0, 1], [1, 1], [2, 1], [3, 1], [3, 0], [0, 0], [1, 0], [2, 0]];
-    const r = warningReason({
+    const r = warn({
       signMapBefore: before,
       move: { x: 8, y: 8 },
       mover: 1,
@@ -77,7 +82,7 @@ export default async function ({ test, assert, root }) {
     // Black runs to E4, White ataris again at E3 and the chase zig-zags down: a ladder.
     const before = board([E, E, E, ". . . . O . . . .", ". . . O X . . . .", ". . . . . O . . .", E, E, E]);
     const stone = [[4, 4]];
-    const r = warningReason({
+    const r = warn({
       signMapBefore: before,
       move: { x: 0, y: 8 },
       mover: 1,
@@ -92,7 +97,7 @@ export default async function ({ test, assert, root }) {
   await test("play teaching: no confident reason means the plain number, never a guess", () => {
     const before = board([E, E, ". . X . . . O . .", E, E, E, ". . O . . . X . .", E, E]);
     // No ownership, a quiet line: nothing to say.
-    const quiet = warningReason({
+    const quiet = warn({
       signMapBefore: before,
       move: { x: 4, y: 4 },
       mover: 1,
@@ -103,7 +108,7 @@ export default async function ({ test, assert, root }) {
     assert.equal(quiet, null);
     assert.equal(warningText("5", quiet), "This move may cost about 5 points.");
     // A loss spread thin over the board (no region carries it) has no reason either.
-    const thin = warningReason({
+    const thin = warn({
       signMapBefore: before,
       move: { x: 4, y: 4 },
       mover: 1,
@@ -113,8 +118,39 @@ export default async function ({ test, assert, root }) {
     });
     assert.equal(thin, null);
     // Bad input never throws.
-    assert.equal(warningReason({ signMapBefore: before, move: { x: 2, y: 2 }, mover: 1, after: {} }), null);
+    assert.equal(warningReason({ signMapBefore: before, move: { x: 2, y: 2 }, mover: 1, first: { after: {} }, second: null }), null);
     assert.equal(hintReason(before, 1, { pass: true }), null);
+  });
+
+  await test("play teaching: two looks that differ say the milder thing both found, or only where", () => {
+    const before = board([". . . X O . . . .", "X X X X O . . . .", "O O O O O . . . .", E, E, E, E, E, E]);
+    const group = [[0, 1], [1, 1], [2, 1], [3, 1], [3, 0], [0, 0], [1, 0], [2, 0]];
+    const o = { signMapBefore: before, move: { x: 8, y: 8 }, mover: 1 };
+    const look = (was, is, area = group) => ({ before: { moves: [{ x: 1, y: 0, pv: [{ x: 1, y: 0 }], scoreLead: 0 }], ownership: own(9, area, was) }, after: { scoreLead: -16, moves: [{ x: 1, y: 0, pv: [{ x: 1, y: 0 }] }], ownership: own(9, area, is) } });
+    assert.equal(warningReason({ ...o, first: look(0.9, -0.9), second: look(0.9, -0.9) }).key, "why.warn.noEyes");
+    // The second look is not sure that they are lost: in danger is what both say.
+    assert.deepEqual(warningReason({ ...o, first: look(0.9, -0.9), second: look(0.1, -0.45) }), { key: "why.warn.weak", params: ["C8"] });
+    // Another part of the board each time: nothing holds.
+    const far = [[7, 7], [8, 7], [7, 8], [8, 8], [6, 8], [6, 7]];
+    assert.equal(warningReason({ ...o, first: look(0.9, -0.9), second: look(0.9, -0.9, far) }), null);
+    assert.equal(warningReason({ ...o, first: look(0.9, -0.9), second: null }), null, "one look is not enough");
+  });
+
+  await test("play teaching: a hint says what is lost by leaving the point alone, when that is worth something", () => {
+    const now = board([". . . X O . . . .", "X X X X O . . . .", "O O O O O . . . .", E, E, E, E, E, E]);
+    const group = [[0, 1], [1, 1], [2, 1], [3, 1], [3, 0], [0, 0], [1, 0], [2, 0]];
+    const h = (lead) => ({ x: 1, y: 0, pv: [{ x: 1, y: 0 }], ownership: own(9, group, 0.9), lead: 8, idle: { scoreLead: lead, moves: [{ x: 1, y: 0, pv: [{ x: 1, y: 0 }] }], ownership: own(9, group, -0.9) } });
+    // Two eyes at once can be seen on the board: no second look is asked for.
+    const eyes = hintReason(now, 1, { ...h(8), idle: null });
+    assert.equal(eyes?.key, "why.hint.secondEye");
+    assert.equal(hintNeedsIdle(now, 1, h(8)), false);
+    // A quiet point: the board alone gives no reason, the ground lost without it does.
+    const open = board([E, E, E, E, E, E, E, E, E]);
+    const corner = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]];
+    const q = (lead) => ({ x: 4, y: 4, pv: [{ x: 4, y: 4 }], ownership: own(9, corner, 0.2), lead: 8, idle: { scoreLead: lead, moves: [{ x: 5, y: 5, pv: [{ x: 5, y: 5 }] }], ownership: own(9, corner, -0.6) } });
+    assert.equal(hintNeedsIdle(open, 1, q(0)), true);
+    assert.equal(hintReason(open, 1, q(0))?.key, "why.need.open");
+    assert.equal(hintReason(open, 1, q(6)), null, "two points can wait");
   });
 
   await test("play teaching: hints say what the move does (capture, atari, cut, connect, corner)", () => {
@@ -220,7 +256,7 @@ export default async function ({ test, assert, root }) {
     },
   };
 
-  await test("play teaching: the warning shows and announces its reason, with no extra search", async () => {
+  await test("play teaching: the warning shows and announces its reason after a second, closer look", async () => {
     A.setLang("en");
     for (const rec of Lib.listGames()) Lib.deleteGame(rec.id);
     state.settings = { ...P.DEFAULT_SETTINGS, lang: "en", teaching: true, showEval: false, onboarded: true, confirmMove: false };
@@ -235,7 +271,7 @@ export default async function ({ test, assert, root }) {
     const searches = requests.length;
     Play.humanPlay(1, 0);
     await until(() => g.pending, 3000, "the teaching warning");
-    assert.equal(requests.length - searches, 1, "one search: the computer's own");
+    assert.equal(requests.length - searches, 4, "the computer's own, a quick look after the move, and a closer one before and after it");
     assert.equal(g.pending.reason?.key, "why.warn.selfAtari");
     await until(() => state.announce, 1000, "the announcement");
     assert.match(state.announce, /This move may cost about 9 points — White can capture it at once\./);

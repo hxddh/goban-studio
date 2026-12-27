@@ -159,6 +159,8 @@ jobs:
           test -f dist/GobanStudio/resources/frontend/dist/content/book.json
           # v9: the course, problems and classics past the start-up index (src/web/js/content.js)
           for f in course problems classics; do test -s "dist/GobanStudio/resources/frontend/dist/content/$f.json"; done
+          # The program carries its icon and this version.
+          node scripts/check-exe.mjs "$(find dist/GobanStudio -name goban-studio.exe | head -n1)"
           ls -R dist/GobanStudio | head -40
       - name: signing mode
         id: mode

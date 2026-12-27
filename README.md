@@ -29,11 +29,12 @@ text is about.
   or Classical style; the strongest thinks for a fixed time, so it is
   stronger on a faster computer. Teaching mode stops only
   for a move that changes the game (a blunder, or a mistake that turns a
-  won game into a lost one), says why, and can show the better five-move
-  continuation on the board; smaller slips wait for the review. A hint
-  gives its reason. While you play, the window holds the board, the two
-  players and four words; the rest comes when the pointer moves over the
-  column (or with ⌘. / Ctrl+.). The balance and a verdict on each move can
+  won game into a lost one), and only when a second, closer look agrees;
+  it says why when both looks found the same reason, and can show the
+  better five-move continuation on the board; smaller slips wait for the
+  review. A hint gives its reason when it is sure of one. While you play,
+  the window holds the board, the two players and four words; the rest
+  comes when the pointer moves over the column (or with ⌘. / Ctrl+.). The balance and a verdict on each move can
   be turned on in Settings; otherwise they wait for the review. Size-aware byo-yomi with countdown audio and pause (veiling the
   board in rated games), undo and redo, pass, count with open-boundary
   warnings; no clock, a time per move, byo-yomi or an increment, with the
@@ -330,8 +331,8 @@ three packages on the CPUs they ship for, and only then creates the tag
 and the GitHub release:
 
 ```bash
-gh workflow run release.yml --ref main -f tag=v26.0.0
-gh workflow run release.yml -f tag=v26.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
+gh workflow run release.yml --ref main -f tag=v27.0.0
+gh workflow run release.yml -f tag=v27.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
 ```
 
 The tag must be `v` + the version in `package.json`, its notes must exist
