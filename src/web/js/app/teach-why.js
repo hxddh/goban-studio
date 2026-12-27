@@ -199,6 +199,9 @@ export const hintNeedsIdle = (signMap, color, hint) => {
   return !!hint && !hint.pass && (!now || MINOR.has(now.key));
 };
 
+/** The share of what is at stake that must be in one part of the board. */
+const CENTRED = 0.45;
+
 /** Leaving a point alone that costs fewer points than this is no reason to play it. */
 const WAITS = 4;
 
@@ -218,11 +221,12 @@ function needWhy(signMap, color, { x, y, pv = [], ownership, lead, idle }) {
   const f = factsOf({ mover: color, move: { x: -99, y: -99 }, best, size, attribution, theme: null, ownBefore: ownership, ownAfter: idle.ownership, better, punish });
   if (f.there || f.kind === "race") {
     if (f.kind === "race") return { key: "why.need.race", params: [f.params[1]] };
-    if (f.kind === "group" || f.kind === "weak") return { key: "why.need.group", params: [f.params[1]] };
+    // Stones are named only when they were safe and are lost without the move.
+    if (f.kind === "group") return { key: "why.need.group", params: [f.params[1]] };
     if (f.kind === "lived") return { key: "why.need.catch", params: f.params };
-    // Firm, thin, open or leaning to the other side: who gets there first has it. Which of
-    // them it is changes with the length of the look, so it is not said.
-    if (f.kind) return { key: "why.need.open", params: [f.params[0]] };
+    // Stones in some danger, ground that is firm, thin, open or leaning to the other
+    // side: which of them it is changes with the length of the look, so only the place is said.
+    if (f.kind && f.share >= CENTRED) return { key: "why.need.open", params: [{ key: "area." + f.area }] };
   }
   return null;
 }

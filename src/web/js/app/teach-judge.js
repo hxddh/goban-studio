@@ -12,6 +12,8 @@ import { moveLoss, teachingPause } from "../play/verdict.js";
 
 /** From this many points on a move that would pass is looked at once more. */
 const DOUBTFUL = 5;
+/** How far below the bar the quicker looks may be (points). */
+export const MARGIN = 1.5;
 
 /**
  * How the player's move (at `node`) compares with the best one: said
@@ -48,7 +50,8 @@ export async function judgeMove(g, gen, node, result) {
   let loss = moveLoss(quick.before, quick.after, g.humanColor);
   if (loss == null) return false;
   (g.verdicts ||= {})[node.id] = loss;
-  if (!teachingOn() || !pauses(quick, loss)) return false;
+  // Close to the bar is close enough for the closer look, which decides.
+  if (!teachingOn() || !pauses(quick, loss + MARGIN)) return false;
   const close = await Engine.weigh(g.game, from, node, { look: Engine.LOOKS.close, signal }).catch(() => null);
   if (gone()) return false;
   const closer = close && moveLoss(close.before, close.after, g.humanColor);

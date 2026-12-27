@@ -19,6 +19,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { Game, assert, root, test } from "./helpers.mjs";
 import { moveLoss, teachingPause } from "../../src/web/js/play/verdict.js";
+import { MARGIN } from "../../src/web/js/app/teach-judge.js";
 import { hintNeedsIdle, hintReason, warningReason } from "../../src/web/js/app/teach-why.js";
 
 const GAMES = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(root, "scripts/tests/fixtures/guidance.json.gz"))).toString("utf8")).slice(...(process.env.GAMES || "0,99").split(",").map(Number));
@@ -45,12 +46,12 @@ for (const { rank, color, moves, warn, rest, hint } of GAMES) {
     game.play(xy(v).x, xy(v).y);
     boards.push(game.board.signMap);
   }
-  const pauses = (l) => teachingPause(moveLoss(l.before, l.after, color), RANK, color * l.before.moves[0].scoreLead);
+  const pauses = (l, more = 0) => teachingPause(moveLoss(l.before, l.after, color) + more, RANK, color * l.before.moves[0].scoreLead);
   for (const [k, w] of Object.entries(warn)) {
     const at = `${rank} #${k}`;
     const [first, second, deep] = [w.quick, w.close, w.deep].map(look);
     const loss = moveLoss(deep.before, deep.after, color);
-    if (!pauses(first) || !pauses(second)) {
+    if (!pauses(first, MARGIN) || !pauses(second)) {
       quiet.push({ at, loss });
       continue;
     }
@@ -58,8 +59,8 @@ for (const { rank, color, moves, warn, rest, hint } of GAMES) {
     warned.push({ at, loss, said: moveLoss(second.before, second.after, color), reason: warningReason({ ...seen, first, second }), longer: warningReason({ ...seen, first: deep, second: deep }), both: warningReason({ ...seen, first: second, second: deep }) });
   }
   for (const [k, { quick, close, loss }] of Object.entries(rest)) {
-    const stops = ([[, best], [after]]) => teachingPause(color * (best - after), RANK, color * best);
-    (stops(quick) && close && stops(close) ? unexplained : quiet).push({ at: `${rank} #${k}`, loss });
+    const stops = ([[, best], [after]], more = 0) => teachingPause(color * (best - after) + more, RANK, color * best);
+    (stops(quick, MARGIN) && close && stops(close) ? unexplained : quiet).push({ at: `${rank} #${k}`, loss });
   }
   for (const [k, h] of Object.entries(hint)) {
     const now = point(h.now);
