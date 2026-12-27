@@ -146,10 +146,15 @@ export default async function ({ test, assert, root }) {
     assert.equal(hintNeedsIdle(now, 1, h(8)), false);
     // A quiet point: the board alone gives no reason, the ground lost without it does.
     const open = board([E, E, E, E, E, E, E, E, E]);
-    const corner = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]];
-    const q = (lead) => ({ x: 4, y: 4, pv: [{ x: 4, y: 4 }], ownership: own(9, corner, 0.2), lead: 8, idle: { scoreLead: lead, moves: [{ x: 5, y: 5, pv: [{ x: 5, y: 5 }] }], ownership: own(9, corner, -0.6) } });
+    const side = [[0, 3], [1, 3], [2, 3], [0, 4], [1, 4], [2, 4], [0, 5], [1, 5], [2, 5]];
+    const q = (lead, x = 1, area = side) => ({ x, y: 4, pv: [{ x, y: 4 }], ownership: own(9, area, 0.2), lead: 8, idle: { scoreLead: lead, moves: [{ x: 5, y: 5, pv: [{ x: 5, y: 5 }] }], ownership: own(9, area, -0.6) } });
     assert.equal(hintNeedsIdle(open, 1, q(0)), true);
-    assert.equal(hintReason(open, 1, q(0))?.key, "why.need.open");
+    assert.deepEqual(hintReason(open, 1, q(0)), { key: "why.need.open", params: [{ key: "area.left" }] });
+    // Never a place the hinted point is not in: on a small board the two sides are only a few points apart.
+    assert.equal(hintReason(open, 1, q(0, 7)), null);
+    // The shipped network alone is not sure enough of any of this: no second look, and nothing said.
+    assert.equal(hintNeedsIdle(open, 1, { ...q(0), engine: "standard" }), false);
+    assert.equal(hintReason(open, 1, { ...q(0), engine: "standard" }), null);
     assert.equal(hintReason(open, 1, q(6)), null, "two points can wait");
   });
 
