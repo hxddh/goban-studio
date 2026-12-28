@@ -1,0 +1,39 @@
+name: net-bench (temporary)
+# Speed of two strong networks with the shipped KataGo builds. Removed once read.
+on:
+  push:
+    branches: [claude/nice-archimedes-ez8iok]
+    paths: [.github/workflows/net-bench.yml]
+permissions:
+  contents: read
+jobs:
+  bench:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: bench
+        run: |
+          set -u
+          mkdir b && cd b
+          N=https://media.katagotraining.org/uploaded/networks/models/kata1
+          R=https://github.com/hxddh/goban-studio/releases/download/v28.0.0
+          curl -sfL -o b18.bin.gz $N/kata1-b18c384nbt-s9996604416-d4316597426.bin.gz
+          curl -sfL -o tf384.bin.gz $N/kata1-tf2-b10c384-s2941M-d5872M.bin.gz
+          if [ "$RUNNER_OS" = macOS ]; then curl -sfL -o a.zip $R/GobanStudio-macOS-arm64.zip; ditto -xk a.zip a; bins="katago-metal katago"; else curl -sfL -o a.zip $R/GobanStudio-Windows-x64.zip; 7z x -oa a.zip > /dev/null; bins="katago-avx2.exe katago.exe"; fi
+          for b in $bins; do
+            K="$(find a -name "$b" -type f | head -1)"; echo "=== $K"; [ "$RUNNER_OS" = macOS ] && xattr -dr com.apple.quarantine a || true
+            for round in 1 2; do for m in b18 tf384; do
+              echo "--- $b $m round $round"
+              s=$(date +%s)
+              "$K" benchmark -model $m.bin.gz -config ../engine/model/gtp.cfg -v 120 -n 6 -t 4 -override-config "logDir=.,homeDataDir=." 2>&1 | tr '\r' '\n' | grep -i "numSearchThreads = \|error\|backend\|fp16" | tail -6
+              echo "wall $(( $(date +%s) - s ))s"
+            done; done
+          done
