@@ -113,16 +113,21 @@ export function factsOf({ mover, move, best, size, attribution, theme, ownBefore
   let params = [];
   let there = false;
   let away = false;
+  // On a small board a region is a handful of points and one stone can tip its mean:
+  // what a word claims must be clear, not just past the line (docs/review-v29-zh.md).
+  const small = size < 19;
+  const held = major && ownBefore && ownAfter ? { was: mean(ownBefore, main.points), is: mean(ownAfter, main.points) } : null;
+  const race = () => !small || (mean(ownAfter, main.lost) <= -0.55 && mean(ownAfter, main.lived) <= -0.6);
 
-  if (major && (attribution.kind === "semeai" || (attribution.kind === "group-died" && main.lived.length)) && main.lost.length && main.lived.length) {
+  if (major && (attribution.kind === "semeai" || (attribution.kind === "group-died" && main.lived.length)) && main.lost.length && main.lived.length && race()) {
     const a = nearest(main.lost, main.center);
     kind = "race";
     params = [own, at(a), opp, at(nearest(main.lived, a))];
-  } else if (major && main.lost.length) {
+  } else if (major && main.lost.length && !(small && main.lived.length > main.lost.length)) {
     const was = mean(ownBefore, main.lost);
     const firm = was >= 0.3 && mean(ownAfter, main.lost) <= -0.5;
     // Stones that were as good as lost already were not what the move decided.
-    if (firm || was > -0.2) {
+    if (firm || was > (small ? 0.05 : -0.2)) {
       kind = firm ? "group" : "weak";
       params = [own, at(nearest(main.lost, good || main.center))];
       there = true;
@@ -132,17 +137,15 @@ export function factsOf({ mover, move, best, size, attribution, theme, ownBefore
     kind = "lived";
     params = [opp, at(nearest(main.lived, good || main.center))];
     there = true;
-  } else if (major && ownBefore && ownAfter) {
-    const b = mean(ownBefore, main.points);
-    const a = mean(ownAfter, main.points);
+  } else if (held) {
+    const { was: b, is: a } = held;
     params = [{ key: "area." + main.area }, own, opp];
     // The better move is played there, or this ground is not what it was about.
     // (On a small board three points away can be the other side: most of the ground must be round it.)
-    const small = size < 19;
     there = !!good && (small ? aroundShare(main, good, (p) => mover * (ownBefore[p.y * size + p.x] - ownAfter[p.y * size + p.x]), size) >= 0.5 : main.points.some((p) => near(p, good) <= 3));
-    if (b >= 0.3) kind = a <= -0.15 ? "mine" : "thin";
+    if (b >= 0.3) kind = a <= (small ? -0.25 : -0.15) ? "mine" : !small || b - a >= 0.4 ? "thin" : null;
     else if (small && !there && b > -0.3) params = [];
-    else if (there) kind = b > -0.3 ? (a <= -0.3 ? "open" : "tilt") : "theirs";
+    else if (there) kind = b > -0.3 ? (a <= (small ? -0.45 : -0.3) && !(small && b > 0.15) ? "open" : "tilt") : "theirs";
   }
 
   // Tactics seen in the punishing line are the lesson, whatever they cost.
@@ -160,6 +163,9 @@ export function factsOf({ mover, move, best, size, attribution, theme, ownBefore
     kind,
     params: kind ? params : [],
     colours: [own, opp],
+    // On a small board: this ground was the mover's and is not any more, whatever else happened there.
+    gap: small && !!held && held.was >= 0.3 && held.is <= 0.35 && held.was - held.is >= 0.4,
+    small,
     // Without the ownership maps nothing is known of where.
     mapped: !!(ownBefore && ownAfter),
     area: major ? main.area : null,
@@ -198,6 +204,7 @@ function common(a, b) {
   if (race && has("race", "lived")) return ["lived", (b.kind === "lived" ? b : a).params];
   if (has("mine", "thin")) return ["thin", b.params];
   if (has("open", "tilt")) return ["tilt", b.params];
+  if (a.gap && b.gap) return ["thin", [{ key: "area." + b.area }, ...b.colours]];
   if (has(...GROUND) && !(has("theirs", "mine") || has("theirs", "thin"))) return ["tilt", b.params];
   return null;
 }
@@ -222,6 +229,7 @@ export function agreed(first, second) {
     away: first.away && second.away,
     slow: first.slow && second.slow,
     ko: first.ko && second.ko,
+    gap: !!first.gap && !!second.gap,
     shared: first.shared && second.shared && first.best === second.best,
     sure: first.sure && first.best === second.best,
     corner: first.corner === second.corner ? second.corner : null,
@@ -249,7 +257,8 @@ export function wordsOf(f) {
   }
   if (f.tactic) rule = f.tactic;
   // Played where nothing was left to gain: that is the lesson, whichever ground was bigger.
-  if (f.slow && (!kind || !rule || rule === "open")) {
+  // (On a small board nothing stays settled for long: only where no ground says more.)
+  if (f.slow && (!kind || (!f.small && (!rule || rule === "open")))) {
     // "This ground" would now be the settled one: the better move is told by where it is.
     result = area ? say("why.warn.bigger", area) : null;
     kind = "settled";

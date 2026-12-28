@@ -291,6 +291,9 @@ export default async function ({ test, assert, root }) {
     Play.humanPlay(1, 0);
     await until(() => g.pending, 3000, "the warning again");
     Play.teachTakeBack();
+    // The level hears what the first try cost (model/move-loss.js).
+    assert.deepEqual([g.taught, g.aided], [2, { 5: 14.5 }]);
+    assert.match(Play.unratedReason(g), /after a warning/);
   });
 
   await test("play teaching: on a small board the game goes on after a blunder no worse than the one it stopped for", async () => {

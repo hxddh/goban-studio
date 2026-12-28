@@ -199,7 +199,7 @@ export default async function ({ test, assert, root }) {
       await idle();
     });
 
-    await test("play analysis: a game finished after an undo is kept in the player's games but does not move the rating", async () => {
+    await test("play analysis: a game finished after an undo is kept in the player's games; its own moves move the level, not its result", async () => {
       state.profile = PM.newProfile();
       const rating = JSON.stringify(state.profile.rating);
       C.newGame({ size: 19, color: BLACK, opponentRank: 30 });
@@ -220,6 +220,17 @@ export default async function ({ test, assert, root }) {
       assert.equal(JSON.stringify(state.profile.rating), rating, "the estimate did not move");
       assert.deepEqual(state.profile.history, []);
       assert.ok(!g.ratingChange, "no rating change to show");
+      // Its analysis reads the player's own moves instead of the result, without the one taken back.
+      assert.deepEqual(g.aided, { 19: null });
+      assert.match(C.reviewUnrated(), /your own moves/);
+      const r = state.review;
+      await until(() => !r.analyzing && !r.refining && Lib.getGame(g.recordId).learned, 15000, "the analysis");
+      const read = state.profile.games.find((x) => x.id === g.recordId);
+      assert.equal(read.own.n, 23, "24 moves of Black, one of them helped");
+      assert.ok(read.ownUsed && !read.rated);
+      assert.notEqual(JSON.stringify(state.profile.rating), rating, "now it did");
+      assert.equal(state.profile.history.length, 1);
+      assert.match(Image.ratingChangeText(C.reviewRating()), /^Strength ≈/, "and the report says how far");
       C.dropReview();
       await idle();
     });
