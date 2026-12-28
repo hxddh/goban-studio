@@ -1563,6 +1563,58 @@ do more. On a slower computer it is weaker than its label.
 - The 30-kyu setting measured about 32 kyu and is shown as 30 kyu, the
   bottom of the app's scale.
 
+## v29: what your own moves give away
+
+**Short version.** The result of a game with a hint, an undo or a move taken
+back after a warning says little about the player. Until v28 such games were
+left out (taken-back moves in teaching games: rated as if nothing had
+happened), so a player who always used help kept the rank they had typed in.
+v29 reads what the player's own moves gave away (`model/move-loss.js`).
+
+**What is read.** The finished game's analysis gives each move's loss in
+points. Passes and moves made after a hint are left out; a move taken back
+counts at what the first try cost. Each loss counts for at most **2 points**:
+how often a move gives something away tells players apart better than how
+much (of the caps 1.5 to 12, two was among the best on both small boards; 12 was clearly
+worse). At least 10 own moves are needed.
+
+**Measured** on games of the human-style model playing itself as `rank_20k` …
+`rank_1k`, nine ranks, analysed by the strong network as the app does it:
+
+| Board | Games | Own moves a side | Given away a move, rank r (kyu) | One game's spread | As ranks |
+| --- | --- | --- | --- | --- | --- |
+| 9×9 | 108 | 25 | 0.811 + 0.0235 r | 0.246 | ≈ 10 |
+| 13×13 | 27 | 55 | 0.931 + 0.0196 r | 0.144 | ≈ 7 |
+@@ROW19@@
+
+So one game says little, and the step is small: a Kalman filter with that
+spread (scaled by the number of moves), the growth of σ of a rated game, and
+σ never below 1 nat, so results keep the last word. A reading is used once
+(`ownUsed`), and only for a game with help.
+
+**What comes of it.** 200 simulated players who use help in every game, their
+games drawn from the measured ones; the median estimate:
+
+| Board | Said | Is | After 5 | 10 | 20 | 30 games |
+| --- | --- | --- | --- | --- | --- | --- |
+| 9×9 | 25k | 18k | 19k | 18k | 17k | 16k |
+| 9×9 | 25k | 20k | 21k | 19k | 18k | 17k |
+| 9×9 | 15k | 10k | 13k | 13k | 12k | 12k |
+| 9×9 | 20k | 8k | 14k | 12k | 10k | 10k |
+| 13×13 | 25k | 18k | 17k | 16k | 15k | 14k |
+| 13×13 | 25k | 20k | 20k | 19k | 19k | 19k |
+| 13×13 | 15k | 10k | 16k | 15k | 15k | 15k |
+| 13×13 | 20k | 8k | 12k | 10k | 9k | 8k |
+@@SIM19@@
+
+(On 13×13 a rank has only six sides to draw from, so a line there also shows
+how those six happened to play: the 10-kyu ones played like 15 kyu.)
+
+- **Below about 15 kyu it hardly tells ranks apart**: on 9×9 the model's 15k,
+  18k and 20k give away 1.23, 1.17 and 1.20. The straight line then reads a
+  20-kyu player as up to four ranks too strong.
+- The players are a model of people, like everywhere in this file.
+
 ## Limitations
 
 - **The anchor is a model, not people.** No human played these games. The

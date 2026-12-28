@@ -376,7 +376,10 @@ await test("why a move was a mistake: each reason needs its fact, and without on
   // Stones as good as lost before the move were not what it decided.
   assert.equal(say({ lost: [{ x: 6, y: 6 }] }, -0.5, -0.9).stake.key, "why.stake.place");
   // Played where nothing was left: the better move is told by where it is, in words all the way down.
-  const settled = say({}, 0, -0.6, { attribution: { kind: "territory", regions: [region({})], slow: true } });
+  // On a small board only where the ground says nothing more: here first "open", then a loss too slight to name.
+  const slow = { attribution: { kind: "territory", regions: [region({})], slow: true } };
+  assert.equal(say({}, 0, -0.6, slow).stake.key, "why.stake.open");
+  const settled = say({}, 0.7, 0.5, slow);
   assert.equal(settled.stake.key, "why.stake.settled");
   assert.doesNotMatch(storyText(settled.goal), /object/);
   assert.match(storyText(settled.goal), new RegExp(t("area.bottom-right")));

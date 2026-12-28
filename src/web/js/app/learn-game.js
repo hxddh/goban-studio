@@ -41,7 +41,7 @@ export function learnFromGame({ game, points, humanColor, recordId = null, trend
       const summary = summarizeGame({ game, points, meta: { humanColor }, keyMoves: mistakes.top });
       const ten = describeMistakes(game, points, humanColor, 10, refined, { every: true }).top;
       const themes = themeCounts(ten, humanColor);
-      p = recordGame(p, { id: String(trendId), ...recordAnalysis(summary, humanColor, themes), themeLoss: themeLosses(ten, humanColor), own: ownMoves(lossesOf(game, points), points, { color: humanColor, aided: lib?.aided }) || undefined });
+      p = recordGame(p, { id: String(trendId), ...recordAnalysis(summary, humanColor, themes), themeLoss: themeLosses(ten, humanColor), own: ownMoves(lossesOf(game, points), { color: humanColor, aided: lib?.aided }) || undefined });
     }
     // The two costliest mistakes become drills.
     const gameId = recordId || String(now);

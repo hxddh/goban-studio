@@ -4,8 +4,8 @@
  * own moves gave away does not depend on who won, and the moves that were
  * helped are left out (docs/strength.md, "what your own moves cost").
  *
- *   ownMoves(losses, points, { color, aided })   the player's own moves of
- *                                        one game: { loss, n }
+ *   ownMoves(losses, { color, aided })   the player's own moves of one
+ *                                        game: { loss, n }
  *   applyOwnMoves(entry, own, size, at)  the estimate after such a game
  *
  * What tells players apart is how often a move gives something away, not
@@ -18,8 +18,6 @@ import { MU_MAX, MU_MIN, SIGMA0, SIGMA_GAME, sigmaAt } from "./rating.js";
 import { finite, obj, round } from "./util.js";
 
 const CAP = 2;
-/** Moves made with the game this far won or lost say little: both sides play safe, or wild. */
-const DECIDED = 30;
 /** Fewest own moves that are read. */
 export const MIN_OWN = 10;
 
@@ -30,8 +28,8 @@ export const MIN_OWN = 10;
  * 1 kyu, analysed as the app analyses a finished game.
  */
 export const GIVEN_AWAY = {
-  9: { at: 0.777, each: 0.0242, spread: 0.242, n: 25 },
-  13: { at: 0.777, each: 0.0242, spread: 0.16, n: 50 },
+  9: { at: 0.811, each: 0.0235, spread: 0.246, n: 25 },
+  13: { at: 0.931, each: 0.0196, spread: 0.144, n: 50 },
   19: { at: 0.6, each: 0.03, spread: 0.12, n: 90 },
 };
 /** However many such games there are, the estimate is never surer than this (nats): only results are. */
@@ -43,14 +41,13 @@ export function normalizeOwn(v) {
 
 /**
  * @param {{ index: number, loss: number, move: any }[]} losses   explain.js lossesOf
- * @param {any[]} points   the analysis they come from (points[i]: after move i)
  * @param {{ color: number, aided?: Record<string, number | null> }} of   move number → what the first move there cost, null when not known
  */
-export function ownMoves(losses, points, { color, aided = {} }) {
+export function ownMoves(losses, { color, aided = {} }) {
   let sum = 0;
   let n = 0;
   for (const m of losses) {
-    if (m.move.color !== color || m.move.pass || Math.abs(points[m.index - 1]?.scoreLead ?? 0) > DECIDED) continue;
+    if (m.move.color !== color || m.move.pass) continue;
     const loss = m.index in aided ? aided[m.index] : m.loss;
     if (!finite(loss)) continue;
     sum += Math.min(CAP, Math.max(0, loss));

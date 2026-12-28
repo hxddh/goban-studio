@@ -14,9 +14,8 @@ const DAY = 86_400_000;
 const losses = (loss) => Array.from({ length: 40 }, (_, i) => ({ index: i + 1, loss: i % 2 ? 9 : loss, move: { color: i % 2 ? WHITE : BLACK, x: i % 9, y: (i / 9) | 0 } }));
 const game = (id, extra = {}) => ({ id, at: AT + Number(id) * DAY, size: 19, result: "B+R", won: true, moves: 120, color: BLACK, level: "10k", ...extra });
 
-await test("own moves: the player's own, without passes, helped ones and those of a decided game; what was taken back counts at what it cost", () => {
-  const level = Array(41).fill({ scoreLead: 0 });
-  const read = (l, of = {}, points = level) => M.ownMoves(l, points, { color: BLACK, ...of });
+await test("own moves: the player's own, without passes and helped ones; what was taken back counts at what it cost", () => {
+  const read = (l, of = {}) => M.ownMoves(l, { color: BLACK, ...of });
   assert.deepEqual(read(losses(1)), { loss: 1, n: 20 });
   assert.equal(read(losses(1), { color: WHITE }).loss, 2, "a blunder of nine counts for two");
   // Move 1 had a hint, move 3 was a blunder of 11 taken back after the warning.
@@ -26,7 +25,6 @@ await test("own moves: the player's own, without passes, helped ones and those o
   assert.equal(read(better).loss, 19 / 20, "a move better than expected costs nothing");
   assert.equal(read(losses(1).slice(0, 2 * M.MIN_OWN - 2)), null, "too few");
   assert.equal(read(losses(1).map((m) => ({ ...m, move: { ...m.move, pass: true } }))), null);
-  assert.equal(read(losses(1), {}, level.map((p, i) => ({ scoreLead: i < 10 ? 0 : -45 }))), null, "lost long ago");
 });
 
 /** `games` helped games of someone who gives away what a player of `rank` does. */
