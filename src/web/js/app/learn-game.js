@@ -6,10 +6,21 @@
 import * as Games from "../data/games.js";
 import { keepDrills, recordGame } from "../model/record.js";
 import { themeLosses } from "../model/focus.js";
+import { estimate, ratingChange } from "../model/level.js";
+import { ownMoves } from "../model/move-loss.js";
+import { rateBase } from "../model/rerate.js";
+import { state } from "./store.js";
 import { changeProfile } from "./ctl-core.js";
-import { describeMistakes } from "./explain.js";
+import { describeMistakes, lossesOf } from "./explain.js";
 import { lessonOf } from "../play/review-model.js";
 import { recordAnalysis, summarizeGame, themeCounts } from "./summary.js";
+
+/** How the player's own moves compare with the computer's (model/move-loss.js), for a game against one of known strength. */
+function ownOf(game, points, color, lib) {
+  const opponent = lib?.rateBase?.even;
+  const own = Number.isFinite(opponent) ? ownMoves(lossesOf(game, points), { color, aided: lib.aided }) : null;
+  return own ? { ...own, opponent } : undefined;
+}
 
 /**
  * What a game against the computer teaches, from its whole-game analysis:
@@ -27,15 +38,17 @@ export function learnFromGame({ game, points, humanColor, recordId = null, trend
   const before = !!lib?.learned;
   mistakes = mistakes || describeMistakes(game, points, humanColor, 3, refined, { sure: !!refined });
   const now = Date.now();
+  const was = state.profile;
+  const listed = (p) => p.games.find((r) => r.id === String(trendId));
   changeProfile((profile) => {
     let p = profile;
     // Complete the game's record with per-phase losses and the themes of
     // up to ten explained mistakes, and what each theme cost (the focus).
-    if (trendId && p.games.some((r) => r.id === String(trendId))) {
+    if (trendId && listed(p)) {
       const summary = summarizeGame({ game, points, meta: { humanColor }, keyMoves: mistakes.top });
       const ten = describeMistakes(game, points, humanColor, 10, refined, { every: true }).top;
       const themes = themeCounts(ten, humanColor);
-      p = recordGame(p, { id: String(trendId), ...recordAnalysis(summary, humanColor, themes), themeLoss: themeLosses(ten, humanColor) });
+      p = recordGame(p, { id: String(trendId), ...recordAnalysis(summary, humanColor, themes), themeLoss: themeLosses(ten, humanColor), own: ownOf(game, points, humanColor, lib) });
     }
     // The two costliest mistakes become drills.
     const gameId = recordId || String(now);
@@ -60,6 +73,11 @@ export function learnFromGame({ game, points, humanColor, recordId = null, trend
     p = keepDrills(p, gameId, drills, now, { add: !before });
     return p;
   });
+  // A game with help: its own moves moved the level (model/move-loss.js), and the report says how far.
+  if (lib && listed(state.profile)?.ownUsed && !listed(was).ownUsed) {
+    const of = { size: game.size, now };
+    Games.patchGame(recordId, { rating: ratingChange(estimate(was, of), estimate(state.profile, of)), ...(lib.rateBase ? { rateBase: { ...lib.rateBase, ...rateBase(was, game.size) } } : {}) });
+  }
   if (lib && !before) Games.patchGame(recordId, { learned: true });
   return !before;
 }

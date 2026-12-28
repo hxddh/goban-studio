@@ -147,7 +147,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     await page.close();
   });
 
-  await check("play edits: against the computer, undo takes back the pair and says once the game will not be rated; redo restores the pair with no new reply; the result says why it was not rated", async () => {
+  await check("play edits: against the computer, undo takes back the pair and says once that the result will not count; redo restores the pair with no new reply; the result says why", async () => {
     const page = await fresh();
     await onboard(page, 1);
     await page.keyboard.press("Control+n");
@@ -169,10 +169,10 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     await reply(4);
     const line = () => page.evaluate(() => window.__state.game.game.mainLine().slice(1).map((n) => (n.move.pass ? "pass" : `${n.move.x},${n.move.y}`)).join(" "));
     const before = await line();
-    // Undo: the player's move and the reply to it; a quiet word that the game is no longer rated.
+    // Undo: the player's move and the reply to it; a quiet word that the result will not count.
     await page.click(".panel .actions .btn >> nth=1");
     await page.waitForFunction(() => window.__state.game.game.moveNumber === 2);
-    await page.waitForFunction(() => window.__state.toasts.some((x) => x.message.startsWith("This game will not be rated") && x.tone === "info"));
+    await page.waitForFunction(() => window.__state.toasts.some((x) => x.message.startsWith("You took back a move or used a hint") && x.tone === "info"));
     // Redo, from the menu: the same pair, and the computer is not asked again.
     await page.click(".panel .menu-wrap > button");
     await page.click(".menu [role=menuitem] >> nth=0");
@@ -184,13 +184,13 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     // Undone again, then resigned: the result line says why it is not rated.
     await page.click(".panel .actions .btn >> nth=1");
     await page.waitForFunction(() => window.__state.game.game.moveNumber === 2 && window.__state.game.undos === 2);
-    assert(await page.evaluate(() => window.__state.toasts.filter((x) => x.message.startsWith("This game will not be rated")).length <= 1), "said once per game");
+    assert(await page.evaluate(() => window.__state.toasts.filter((x) => x.message.startsWith("You took back a move or used a hint")).length <= 1), "said once per game");
     await page.click(".panel .menu-wrap > button");
     await page.click(".menu [role=menuitem] >> nth=-1");
     await page.click(".sheet-foot .btn.primary");
     await page.waitForSelector(".review-layer .review-result");
     const note = await page.textContent(".review-result .unrated-note");
-    assert(note === "Not rated: you took back moves", note);
+    assert(note === "You took back moves: your level follows your own moves, not the result", note);
     noErrors(page);
     await page.close();
   });

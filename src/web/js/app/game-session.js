@@ -71,6 +71,8 @@ export function freshGameState(game, meta = {}) {
     scoring: null,
     undos: meta.undos || 0,
     hints: meta.hints || 0,
+    taught: meta.taught || 0, // moves taken back after a teaching warning
+    aided: { ...meta.aided }, // move number → what the player's own first move there cost, or null (noteAided)
     reviewed: meta.reviewed === true, // opened review mid-game: never rated
     early: meta.early === true, // counted before the game was decided: not rated
     saved: !!meta.recordId,
@@ -102,6 +104,21 @@ export function noteAssisted(g, key = "play.unratedNow") {
   toast(t(key), "info", { key: "unrated" });
 }
 
+/**
+ * The player's next move is not only their own: a hint was asked for here,
+ * or the move played here first was taken back. What that move cost is
+ * kept when it is known, for the level (model/move-loss.js). The first
+ * thing noted at a move stands; what was noted after it is of moves that
+ * are gone.
+ */
+export function noteAided(g, loss = null) {
+  if (g.opponent !== "ai") return;
+  const n = g.game.moveNumber + 1;
+  for (const k of Object.keys(g.aided)) if (Number(k) > n) delete g.aided[k];
+  // (The first word stays: after a hint, null, a move taken back there is not the player's own either.)
+  if (!(n in g.aided)) g.aided[n] = loss;
+}
+
 export function persistCurrent() {
   const g = state.game;
   if (!g) return;
@@ -115,6 +132,8 @@ export function persistCurrent() {
     name: g.name,
     undos: g.undos,
     hints: g.hints,
+    taught: g.taught || undefined,
+    aided: Object.keys(g.aided).length ? g.aided : undefined,
     reviewed: g.reviewed || undefined,
     early: g.early || undefined,
     clock: g.clock,
@@ -133,6 +152,8 @@ function recordMeta(g) {
     playStyle: g.playStyle === "classical" ? "classical" : undefined,
     undos: g.undos,
     hints: g.hints,
+    taught: g.taught || undefined,
+    aided: Object.keys(g.aided).length ? g.aided : undefined,
     reviewed: g.reviewed || undefined,
     early: g.early || undefined,
     source: "game",

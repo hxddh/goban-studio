@@ -12,7 +12,8 @@ await test("shell bundle: the built script is minified and well under its old si
   const text = fs.readFileSync(file, "utf8");
   const kb = fs.statSync(file).size / 1024;
   // 887 KB with four languages of strings in it; about 810 KB with English only and the names of about 300 whole-board questions. Most of it is code and the content index.
-  assert.ok(kb < 830, `bundle.js is ${kb.toFixed(0)} KB`);
+  // (v29 reads the level from a helped game's own moves as well: 832 KB. Nothing in it could wait for later.)
+  assert.ok(kb < 840, `bundle.js is ${kb.toFixed(0)} KB`);
   const lines = text.split("\n").length;
   assert.ok(lines < 2000, `minified: ${lines} lines`);
   assert.ok(!text.includes("sourceMappingURL"), "no source map in a normal build");

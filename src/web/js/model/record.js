@@ -5,6 +5,7 @@
  */
 import { levelTheta, thetaToGoR } from "./ladder.js";
 import { MAX_MISTAKES, applyMoveRank, normalizeGame, normalizeGames, normalizeProfile } from "./profile.js";
+import { applyOwnMoves } from "./move-loss.js";
 import { countDay, dayKey, finite, obj } from "./util.js";
 import { MAX_HISTORY, MIN_RATED_MOVES, ratingFor, readRating, updateRating } from "./rating.js";
 import { MEMORY, RATING, migrateProblemRecord, nextMemory, ratingOf, scheduled } from "./memory.js";
@@ -26,12 +27,13 @@ const defined = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v])
  * Recording the same id again (the analysis arriving later) merges the new
  * fields into the record and never rates it twice.
  *
- * `undos` and `hints` are how often the player took a move back or asked
- * for a hint (Play counts them; teaching mode's own warnings are not
- * hints). A game with any of either is `assisted`: it is kept in the list
- * and its analysis still counts as evidence for the focus, but it never
- * moves the rating — no Glicko step, no history point, and its moves are
- * not read as a prior either. Once assisted, a record stays assisted.
+ * `undos`, `hints` and `taught` are how often the player took a move back,
+ * asked for a hint, or took one back after a teaching warning (a warning
+ * alone is no help). A game with any of them is `assisted`: its result
+ * says little of the player and is never rated. How much less its own moves
+ * gave away than the computer's (`own`, with the analysis) moves the
+ * estimate instead, once per game and with a history point
+ * (model/move-loss.js). Once assisted, a record stays assisted.
  */
 export function recordGame(profile, game) {
   const p = normalizeProfile(profile);
@@ -41,17 +43,30 @@ export function recordGame(profile, game) {
   const merged = normalizeGame({ ...(existing || {}), ...incoming, rated: existing?.rated || false, rating: existing?.rating ?? null });
   if (!merged) return p;
   let { rating, history } = p;
-  const opponent = finite(game?.opponent) ? game.opponent : merged.level ? levelTheta(merged.level, { mode: merged.mode, size: merged.size, handicap: merged.handicap }) : null;
-  if (!merged.rated && !merged.assisted && game?.rated !== false && merged.won !== null && merged.moves >= MIN_RATED_MOVES && finite(opponent)) {
-    const at = merged.at;
-    const before = rating[merged.size]?.games > 0 ? rating[merged.size] : { ...ratingFor(p, merged.size), games: 0 };
-    const after = updateRating(before, { opponent, size: merged.size, won: merged.won, at });
+  /** The estimate of this board before the game, and the step to `after`, kept with the game and in the history. */
+  const from = () => (rating[merged.size]?.games > 0 ? rating[merged.size] : { ...ratingFor(p, merged.size), games: 0 });
+  const step = (before, after, at) => {
     rating = { ...rating, [merged.size]: after };
     const read = readRating(after, at);
     history = [...history, { at, size: merged.size, rank: read.rank, pm: read.pm, r: read.r, sd: Math.round((read.hi - read.lo) / 2) }].slice(-MAX_HISTORY);
     const b = Math.round(thetaToGoR(before.mu));
-    merged.rated = true;
     merged.rating = { before: b, after: read.r, delta: read.r - b };
+  };
+  const opponent = finite(game?.opponent) ? game.opponent : merged.level ? levelTheta(merged.level, { mode: merged.mode, size: merged.size, handicap: merged.handicap }) : null;
+  if (!merged.rated && !merged.assisted && game?.rated !== false && merged.won !== null && merged.moves >= MIN_RATED_MOVES && finite(opponent)) {
+    const at = merged.at;
+    const before = from();
+    step(before, updateRating(before, { opponent, size: merged.size, won: merged.won, at }), at);
+    merged.rated = true;
+  }
+  // With help, what the player's own moves cost counts instead of the result.
+  if (merged.own && merged.assisted && !merged.rated && !merged.ownUsed) {
+    const before = from();
+    // (Its analysis can come after a later game: the estimate goes on from there.)
+    const at = Math.max(merged.at, before.at || 0);
+    step(before, applyOwnMoves(before, merged.own, merged.size, at), at);
+    merged.ownUsed = true;
+    if (at !== merged.at) merged.ownAt = at;
   }
   // A reading from the player's moves, once per game, as a weak prior.
   if (merged.moveRank && !merged.assisted && !merged.moveRankUsed && !existing?.moveRankUsed) {

@@ -98,8 +98,9 @@ unfinished game, which its row continues), `"import"` (an SGF opened,
 pasted or dropped) or `"board"` (a free board saved from the Library's
 *Open board*). A finished game against the computer that could be rated
 keeps `meta.rateBase`: `{ size, entry, history, opponent, handicap,
-eligible }` — the strength estimate's state on that board size before the
-game, and the opponent's measured strength — so that counting the game
+even, eligible }` — the strength estimate's state on that board size before
+the game, and the opponent's measured strength (`even`: without the handicap,
+for a game read by its moves) — so that counting the game
 again can replace its rating step instead of adding one
 (`model/rerate.js`). Games finished before this was kept have none: a
 rated one among them cannot be counted again.
@@ -233,7 +234,9 @@ before, and `normalizeSettings` / `normalizeProfile` fill in the rest.
 
 `profile.json` (`model/player.js`, version 13): a problem record may carry
 `first` and `seen` (the first attempt's result and time), a game record
-`assisted` (it used undo or hints and was not rated), a rating-history
+`assisted` (it used undo or hints and its result was not rated), `taught`,
+`own` and `ownUsed` (v29: moves taken back after a warning; how much
+less its own moves gave away than the computer's, and that the estimate has it), a rating-history
 point `r` and `sd`, and the profile `days` (a map of practice days) and
 `marks` (when each milestone was first reached). `docs/plan.md`
 ("Progress") says what reads them.

@@ -16,7 +16,7 @@ import { countReady, resignStep, thinkTime } from "./feel.js";
 import { moveMade } from "../model/clock.js";
 import { hintNeedsIdle, hintReason, hintText } from "./teach-why.js";
 import { judgeMove } from "./teach-judge.js";
-import { cacheEval, gameOver, gameSignal, isComputerTurn, noteAssisted, persistCurrent, playReviewing } from "./game-session.js";
+import { cacheEval, gameOver, gameSignal, isComputerTurn, noteAided, noteAssisted, persistCurrent, playReviewing } from "./game-session.js";
 import { finishGame, startScoring, toggleDead } from "./game-end.js";
 
 /* ------------------------------------------------------------ moves */
@@ -306,8 +306,11 @@ async function reply(g, gen, result, started) {
 export function teachTakeBack() {
   const g = state.game;
   if (!g?.pending) return;
+  const { loss } = g.pending;
   g.pending = null;
   g.game.undo();
+  g.taught++;
+  noteAided(g, loss);
   g.hint = null;
   persistCurrent();
   update();
@@ -368,6 +371,7 @@ export function undo() {
   back();
   if (g.opponent === "ai" && g.game.turn !== g.humanColor && g.game.current.parent) back();
   g.redo.push(taken);
+  noteAided(g);
   noteAssisted(g);
   g.undos++;
   persistCurrent();
@@ -559,6 +563,7 @@ export async function askHint() {
     return update();
   }
   noteAssisted(g);
+  noteAided(g);
   g.hints++;
   if (!h.pass) {
     g.hint = { x: h.x, y: h.y, reason: hintReason(node.board.signMap, g.game.turn, h) };

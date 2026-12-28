@@ -20,7 +20,7 @@ export const PROFILE_MIN_V = 9;
 /** Prior spread around the rank you gave (nats; ≈ 4–6 ranks). */
 export const SIGMA0 = 2.5;
 /** Uncertainty added before every game (nats), so the estimate keeps moving. */
-const SIGMA_GAME = 0.2;
+export const SIGMA_GAME = 0.2;
 /** Uncertainty added per day without games (nats per √day). */
 const SIGMA_DAY = 0.1;
 /** Measurement error of a level's θ relative to its neighbours (nats). */

@@ -40,8 +40,8 @@ text is about.
   be turned on in Settings; otherwise they wait for the review. Size-aware byo-yomi with countdown audio and pause (veiling the
   board in rated games), undo and redo, pass, count with open-boundary
   warnings; no clock, a time per move, byo-yomi or an increment, with the
-  times you set; a game that used undo, hints or mid-game review is not rated,
-  and says so. After a game, *Rematch* starts the same one again, with the
+  times you set; the result of a game that used undo or hints is not rated,
+  your own moves in it are, and it says so. After a game, *Rematch* starts the same one again, with the
   colours swapped if you like, or the opponent that suits you now.
   A beginner is offered 9×9, then 13×13, then 19×19.
 - **The review** — when a game ends, the same board transitions smoothly
@@ -333,8 +333,8 @@ three packages on the CPUs they ship for, and only then creates the tag
 and the GitHub release:
 
 ```bash
-gh workflow run release.yml --ref main -f tag=v28.0.0
-gh workflow run release.yml -f tag=v28.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
+gh workflow run release.yml --ref main -f tag=v29.0.0
+gh workflow run release.yml -f tag=v29.0.0 -f rehearse=true   # every gate and build, publishes nothing, any branch
 ```
 
 The tag must be `v` + the version in `package.json`, its notes must exist
