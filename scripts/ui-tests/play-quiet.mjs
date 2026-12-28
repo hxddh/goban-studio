@@ -63,6 +63,30 @@ export default async function ({ check, assert, fresh, origin, clickPoint }) {
       window.__turns.changed.clear();
     });
 
+  await check("quiet game: \"shall we count?\" stands in the middle of the board, and nothing covers its answers", async () => {
+    const page = await open();
+    // It comes in with a movement, which must leave it where it belongs.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => (document.documentElement.dataset.motion = "full"));
+    for (const [x, y] of GAME.slice(0, 2)) await clickPoint(page, x, y);
+    // (The next move draws the page; it would clear a plain value.)
+    await page.evaluate(() => Object.defineProperty(window.__state.game, "proposal", { get: () => true, set: () => {}, configurable: true }));
+    await clickPoint(page, 9, 3);
+    await page.waitForSelector(".float-bar");
+    await page.waitForTimeout(600);
+    const at = await page.evaluate(() => {
+      const bar = document.querySelector(".float-bar").getBoundingClientRect();
+      const board = window.__board.canvas.getBoundingClientRect();
+      const free = [...document.querySelectorAll(".float-bar .btn")].every((b) => {
+        const r = b.getBoundingClientRect();
+        return [r.left + 3, r.right - 3].every((x) => b.contains(document.elementFromPoint(x, r.top + r.height / 2)));
+      });
+      return { off: (bar.left + bar.right - board.left - board.right) / 2, inside: bar.left >= board.left && bar.right <= board.right, free };
+    });
+    assert(Math.abs(at.off) < 3 && at.inside && at.free, JSON.stringify(at));
+    await page.close();
+  });
+
   for (const clock of [0, 2]) {
     await check(`quiet game: over ${GAME.length} moves ${clock ? "with clocks" : "without a clock"} no word of the column moves, and ${clock ? "only the clocks change" : "nothing changes but whose turn it is"}`, async () => {
       const page = await open({ evalNote: false }, { clock });

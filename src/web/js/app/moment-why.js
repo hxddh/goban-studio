@@ -72,6 +72,19 @@ const RULE = { race: "race", group: "group", weak: "group", lived: "lived", mine
 const STONES = ["race", "group", "weak"];
 const GROUND = ["mine", "thin", "open", "tilt", "theirs"];
 
+/** On a small board: how much of what is at stake is within a third of the board of the given point. */
+export function aroundShare(region, best, turned, size) {
+  const reach = Math.ceil(size / 3);
+  let all = 0;
+  let here = 0;
+  for (const p of region?.points || []) {
+    const v = Math.max(0, turned(p));
+    all += v;
+    if (near(p, best) <= reach) here += v;
+  }
+  return all ? here / all : 0;
+}
+
 /**
  * What one search says about a mistake: plain values that can be stored.
  *   kind, params  the stake (why.stake.*), or null where no part of the board carries the loss
@@ -124,8 +137,11 @@ export function factsOf({ mover, move, best, size, attribution, theme, ownBefore
     const a = mean(ownAfter, main.points);
     params = [{ key: "area." + main.area }, own, opp];
     // The better move is played there, or this ground is not what it was about.
-    there = !!good && main.points.some((p) => near(p, good) <= 3);
+    // (On a small board three points away can be the other side: most of the ground must be round it.)
+    const small = size < 19;
+    there = !!good && (small ? aroundShare(main, good, (p) => mover * (ownBefore[p.y * size + p.x] - ownAfter[p.y * size + p.x]), size) >= 0.5 : main.points.some((p) => near(p, good) <= 3));
     if (b >= 0.3) kind = a <= -0.15 ? "mine" : "thin";
+    else if (small && !there && b > -0.3) params = [];
     else if (there) kind = b > -0.3 ? (a <= -0.3 ? "open" : "tilt") : "theirs";
   }
 

@@ -428,7 +428,7 @@ export async function hint(game, { signal, lane = "move", node = game.current, m
   const { analysis, cancelled } = await analysisR(game, { node, visits: 200, signal, lane });
   if (analysis?.moves?.length) {
     const top = analysis.moves[0];
-    const h = { ...toMove(top), pv: top.pv || [], source: "katago", ownership: analysis.ownership, lead: top.scoreLead, idle: null };
+    const h = { ...toMove(top), pv: top.pv || [], source: "katago", ownership: analysis.ownership, lead: top.scoreLead, engine: analysis.engine, idle: null };
     if (more?.(h)) {
       const left = { parent: node, move: { pass: true, color: node.turn }, board: node.board, turn: -node.turn, children: [] };
       const idle = await analysisR(game, { node: left, visits: 100, signal, lane });

@@ -423,6 +423,14 @@ await test("why a move was a mistake: two looks say what both found, the milder 
   assert.deepEqual([both(race, weak).stake.key, both(race, weak).stake.params[1]], ["why.stake.weak", "G3"]);
   // Another part of the board: not even where is sure, only what was better.
   assert.equal(stake(open, look({ area: "top-left", center: pt(1, 1) }, 0, -0.6)), "better");
+  // On a small board the ground runs across it: the better move "gets there first" only where most of it is.
+  const wide = { area: "top-right", center: pt(7, 1), points: [pt(7, 0), pt(8, 0), pt(7, 1), pt(8, 1), pt(7, 2), pt(4, 5)] };
+  const far = wordsOf(look(wide, 0, -0.6, { best: pt(1, 6) }));
+  assert.deepEqual([far.stake.key, far.goal.key, far.rule], ["why.stake.place", "why.goal.only", null]);
+  const near = wordsOf(look(wide, 0, -0.6, { best: pt(6, 2) }));
+  assert.deepEqual([near.stake.key, near.goal.params[1].key], ["why.stake.open", "why.goal.take"]);
+  const kept = wordsOf(look(wide, 0.7, -0.5, { best: pt(3, 6) }));
+  assert.deepEqual([kept.stake.key, kept.goal.key], ["why.stake.mine", "why.goal.only"], "nor does it keep ground it is far from");
   // The pass that is stored keeps the facts, so they survive JSON.
   assert.deepEqual(both(JSON.parse(JSON.stringify(group)), weak), both(group, weak));
 });

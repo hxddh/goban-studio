@@ -11,6 +11,7 @@ import { state, update, updateSlice, toast, announce } from "./store.js";
 import { moveText } from "../a11y.js";
 import { confirmAction, teachingOn } from "./ctl-core.js";
 import { colorName } from "./game-view.js";
+import { openBoundaries } from "../play/scoring-check.js";
 import { countReady, resignStep, thinkTime } from "./feel.js";
 import { moveMade } from "../model/clock.js";
 import { hintNeedsIdle, hintReason, hintText } from "./teach-why.js";
@@ -138,9 +139,26 @@ function proposalWaits(g) {
   return g.proposalSeen >= 0 && g.game.moveNumber < g.proposalSeen + 6;
 }
 
+/** A count this many points from what KataGo expects is taken too early (an odd neutral point is less). */
+const COUNT_OFF = 3;
+
+/**
+ * Would counting now give what KataGo expects? It can be sure who will own a
+ * side long before anybody has fenced it, and the count then gives it to
+ * nobody: a new player who was asked "shall we count?" would win by 7 where
+ * they led by 30. Open ground for both sides can cancel out in the points, so
+ * the borders are looked at too.
+ */
+function countFits(g, a) {
+  const dead = Engine.deadFromOwnership(g.game.board, a.ownership);
+  const score = g.game.score(dead);
+  if (openBoundaries(g.game.board, dead, score.seki)?.wide) return false;
+  return Math.abs(score.diff - a.moves[0].scoreLead) < COUNT_OFF;
+}
+
 function checkProposal(a) {
   const g = state.game;
-  if (!proposalWaits(g) && countReady(a, g.game.moveNumber, g.game.size)) g.proposal = true;
+  if (!proposalWaits(g) && countReady(a, g.game.moveNumber, g.game.size) && countFits(g, a)) g.proposal = true;
 }
 
 /**
@@ -277,7 +295,7 @@ async function reply(g, gen, result, started) {
   } else if (!playOnGame(move.x, move.y)) {
     g.game.pass();
     afterMove();
-  } else if (ready && !proposalWaits(g)) {
+  } else if (ready && !proposalWaits(g) && countFits(g, a)) {
     g.proposal = true;
     updateSlice("game");
   }
