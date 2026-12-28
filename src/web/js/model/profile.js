@@ -24,6 +24,7 @@
  * without them reads as before (nothing to migrate), and a record whose
  * first-sight result is not known is left out of the solving level.
  */
+import { normalizeOwn } from "./move-loss.js";
 import { SIZES, gorToTheta, isLevel, rankToRating } from "./ladder.js";
 import { normalizeMoveRank } from "./move-rank.js";
 import { MAX_HISTORY, MU_MAX, MU_MIN, PROFILE_MIN_V, PROFILE_V, SIGMA0, priorRating } from "./rating.js";
@@ -64,7 +65,8 @@ export function setPriorRank(profile, rank, at = 0) {
  *     phases: { opening|middle|endgame: { loss, mistakes, blunders, moves, accuracy } } | null,
  *     themes: { theme: count }, themeLoss?: { theme: points },
  *     moveRank?: { rank, lo, hi, n }, moveRankUsed?,  // model/move-rank.js
- *     assisted?: true, undos?, hints?,   // played with an undo or a hint: never rated
+ *     assisted?: true, undos?, hints?, taught?,   // with an undo, a hint or a move taken back in a teaching game: the result is not rated
+ *     own?: { loss, n }, ownUsed?,   // its own moves, which are read instead (model/move-loss.js)
  *     rating: { before, after, delta } | null }   // GoR around this game's rating step
  */
 export function normalizeGame(r) {
@@ -91,7 +93,9 @@ export function normalizeGame(r) {
   const moveRank = normalizeMoveRank(r.moveRank);
   const undos = Math.max(0, Math.floor(num(r.undos, 0)));
   const hints = Math.max(0, Math.floor(num(r.hints, 0)));
-  const assisted = r.assisted === true || undos > 0 || hints > 0;
+  const taught = Math.max(0, Math.floor(num(r.taught, 0)));
+  const own = normalizeOwn(r.own);
+  const assisted = r.assisted === true || undos > 0 || hints > 0 || taught > 0;
   return {
     id: String(r.id ?? at),
     at,
@@ -113,6 +117,9 @@ export function normalizeGame(r) {
     ...(assisted ? { assisted: true } : {}),
     ...(undos ? { undos } : {}),
     ...(hints ? { hints } : {}),
+    ...(taught ? { taught } : {}),
+    ...(own ? { own } : {}),
+    ...(r.ownUsed === true ? { ownUsed: true } : {}),
     rating: rt,
   };
 }

@@ -61,7 +61,7 @@ function purpose(f) {
   if (f.escaped) return [{ key: "why.does.escape", params: [colour(f.color)] }, true];
   if (parts(f)) return [{ key: "why.hint.cut", params: [colour(-f.color)] }, false];
   if (f.connects >= 2) return [{ key: "why.does.connect", params: [colour(f.color)] }, false];
-  if (f.zone.corner && f.zone.boxOwn === 0 && f.zone.boxOpp === 0) return [{ key: "why.hint.corner", params: [] }, true];
+  if (f.zone.empty) return [{ key: "why.hint.corner", params: [] }, true];
   if (f.ataris.length && !f.selfAtari) return [{ key: "why.hint.atari", params: [] }, false];
   return null;
 }

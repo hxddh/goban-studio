@@ -317,7 +317,7 @@ function ResultLine({ compact = false }) {
   const m = r.model;
   const headline = m ? reviewHeadline(m) : C.resultText(result);
   const rating = ratingChangeText(C.reviewRating());
-  const unrated = rating ? "" : C.reviewUnrated(r);
+  const unrated = C.reviewUnrated(r);
   // With a key move on the board its title is the heading; the result is one line over it.
   const more = C.canRecount(r) && !r.recount && <MoreMenu id="review-result" label={t("review.resultMore")} items={[{ icon: "replay", label: t("recount.again"), onClick: C.startRecount }]} />;
   if (compact)

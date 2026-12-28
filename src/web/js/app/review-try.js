@@ -213,7 +213,7 @@ const counted = (result) => !!result && (/^draw$/i.test(result) || result === "0
  * back either: counting it again would rate it a second time.
  */
 function ratedAndForgotten(rec, result) {
-  if (rec.undos || rec.hints) return false;
+  if ((rec.undos || rec.hints || rec.taught) && !rec.rating) return false;
   return !!rec.rating || (!!rec.rateBase?.eligible && !/^(draw|0)$/i.test(result));
 }
 
@@ -318,7 +318,7 @@ export function confirmRecount() {
     if (known) changeProfile((p) => rerateGame(p, id, { won, result, opponent: base?.opponent, base }));
     else if (base?.eligible && won !== null) {
       // Not recorded when it ended (a draw then): it is rated now, as a game just finished.
-      changeProfile((p) => recordGame(p, { id, at: now, size, won, result, moves: r.game.mainLine().length - 1, color: me, handicap: base.handicap || 0, opponent: base.opponent, undos: rec.undos || 0, hints: rec.hints || 0 }));
+      changeProfile((p) => recordGame(p, { id, at: now, size, won, result, moves: r.game.mainLine().length - 1, color: me, handicap: base.handicap || 0, opponent: base.opponent, undos: rec.undos || 0, hints: rec.hints || 0, taught: rec.taught || 0 }));
     }
     const mine = state.profile.games.find((g) => g.id === String(id));
     // The estimate before this game and after it, as the result line shows it.

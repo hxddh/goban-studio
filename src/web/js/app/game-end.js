@@ -5,7 +5,7 @@
 import { BLACK } from "../rules.js";
 import * as Engine from "../engine.js";
 import * as Games from "../data/games.js";
-import { estimate } from "../model/level.js";
+import { estimate, ratingChange } from "../model/level.js";
 import { implOpponent } from "../model/ladder.js";
 import { recordGame } from "../model/record.js";
 import { rateBase } from "../model/rerate.js";
@@ -163,12 +163,12 @@ export function finishGame() {
   showFinished();
 }
 
-/** Rate the finished game (once; a game with undos, hints or mid-game review is recorded unrated). */
+/** Rate the finished game (once; one with undos, hints, moves taken back after a warning or mid-game review is recorded unrated). */
 function rate(g, { won, result, size, handicap, opponent }) {
   const now = Date.now();
   const before = estimate(state.profile, { size, now });
   const id = g.recordId || String(now);
-  changeProfile((p) => recordGame(p, { id, at: now, size, won, result, moves: g.game.moveNumber, color: g.humanColor, handicap, opponent, undos: g.undos, hints: g.hints, assisted: g.reviewed ? true : undefined }));
+  changeProfile((p) => recordGame(p, { id, at: now, size, won, result, moves: g.game.moveNumber, color: g.humanColor, handicap, opponent, undos: g.undos, hints: g.hints, taught: g.taught, assisted: g.reviewed ? true : undefined }));
   const rec = state.profile.games.find((x) => x.id === id);
   g.rated = false;
   g.trendId = id;
@@ -181,9 +181,9 @@ function rate(g, { won, result, size, handicap, opponent }) {
 }
 
 /**
- * Why a game against the computer was not rated, in a phrase ("Not rated:
- * you took back moves"), or "" when it has no undo, hint or mid-game review. Takes the
- * game on the board or a Library record ({ opponent, undos, hints, reviewed, early }).
+ * Why the result of a game against the computer was not rated, in a phrase
+ * ("You used hints: ..."), or "" when it was played without help. Takes the
+ * game on the board or a Library record ({ opponent, undos, hints, taught, reviewed, early }).
  */
 export function unratedReason(g) {
   if (!g || g.opponent !== "ai") return "";
@@ -191,7 +191,7 @@ export function unratedReason(g) {
   if (g.reviewed) return t("play.unrated.reviewed");
   const undos = g.undos > 0;
   const hints = g.hints > 0;
-  if (!undos && !hints) return "";
+  if (!undos && !hints) return g.taught > 0 ? t("play.unrated.taught") : "";
   return t(undos && hints ? "play.unrated.both" : undos ? "play.unrated.undos" : "play.unrated.hints");
 }
 
@@ -226,12 +226,6 @@ export function showFinished() {
     if (state.review) dropReview();
     openPostGame(g);
   }
-}
-
-/** The estimate (model/player.js estimate) before and after a rated game, as the report shows it. */
-export function ratingChange(before, after) {
-  if (!before || !after) return null;
-  return { before: { r: before.r, rank: before.rank, pm: before.pm }, after: { r: after.r, rank: after.rank, pm: after.pm } };
 }
 
 /** unratedReason for the game a review is of (the game on the board, or its Library record). */

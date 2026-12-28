@@ -12,6 +12,6 @@
 export { opponentOf, freshGameState, persistCurrent, saveToLibrary, unfinishedGame, parkCurrent, playReviewing, boardShown, hiddenAway, playShowsBoard, isComputerTurn } from "./game-session.js";
 export { restoreCurrent, resumeRecord, suggestedOpponent, BEGINNER_RANK, firstRunOffer, recommendedGame, maxHandicap, newGame, continueCurrent, openNewGame, openPlayFromHere, playFromHere } from "./game-start.js";
 export { canPlayHere, humanPlay, clearGhost, ponder, moveSources, maybeComputerMove, retryComputerMove, teachTakeBack, teachKeep, teachShowBest, undo, canRedo, redo, requestPass, passAskText, passNow, cancelPass, acceptCount, dismissProposal, requestResign, askHint, resumePlay } from "./game-turn.js";
-export { clockTick, togglePause, toggleDead, confirmScore, unratedReason, openPostGame, showFinished, ratingChange, reviewUnrated, resultHeadline, reviewCurrentGame, exportSGF, saveText } from "./game-end.js";
+export { clockTick, togglePause, toggleDead, confirmScore, unratedReason, openPostGame, showFinished, reviewUnrated, resultHeadline, reviewCurrentGame, exportSGF, saveText } from "./game-end.js";
 export { thinkTime } from "./feel.js";
 export { learnFromGame } from "./learn-game.js";

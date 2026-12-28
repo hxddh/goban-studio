@@ -88,7 +88,7 @@ export const PLAY = {
   "play.passAsk": m("停一手？双方接连停一手，对局就结束并计算胜负。", "Pass this turn? When both players pass in a row, the game ends and is counted.", "패스할까요? 두 사람이 연속으로 패스하면 대국이 끝나고 계가합니다.", "パスしますか？両者が続けてパスすると終局し、整地に入ります。"),
   "play.passAskEndsAi": m("电脑刚停了一手。你也停一手，对局就结束并计算胜负。", "The computer just passed. If you pass too, the game ends and is counted.", "컴퓨터가 방금 패스했습니다. 나도 패스하면 대국이 끝나고 계가합니다.", "コンピューターがパスしました。あなたもパスすると終局し、整地に入ります。"),
   "play.passAskEnds": m("{0}棋刚停了一手。你也停一手，对局就结束并计算胜负。", "{0} just passed. If you pass too, the game ends and is counted.", "{0:이/가} 방금 패스했습니다. 나도 패스하면 대국이 끝나고 계가합니다.", "{0}がパスしました。あなたもパスすると終局し、整地に入ります。"),
-  "play.unratedNow": m("这盘用了悔棋或提示，不计入棋力。", "This game will not be rated: you took back a move or used a hint.", "무르기나 힌트를 써서 이 대국은 기력에 반영되지 않습니다.", "待ったかヒントを使ったので、この対局は棋力に反映されません。"),
+  "play.unratedNow": m("这盘用了悔棋或提示：级别看你自己下的棋，不看输赢。", "You took back a move or used a hint: your level will follow your own moves in this game, not its result.", "무르기나 힌트를 썼습니다. 이 대국의 기력은 승패가 아니라 직접 둔 수로 봅니다.", "待ったかヒントを使いました。この対局の棋力は、勝敗ではなく自分で打った手で見ます。"),
   "play.unratedNowReview": m("这盘中途打开了复盘，不计入棋力。", "This game will not be rated: you opened review mid-game.", "대국 중 복기를 열어 이 대국은 기력에 반영되지 않습니다.", "対局中に検討を開いたため、この対局は棋力に反映されません。"),
   "play.unrated.early": m("未计入棋力：棋局下完前就计算了胜负", "Not rated: counted before the game was over", "기력 미반영: 대국이 끝나기 전에 계가했습니다", "棋力に未反映：終局前に整地しました"),
   "play.unrated.reviewed": m("未计入棋力：对局中途查看过复盘", "Not rated: you opened review during the game", "기력 미반영: 대국 중 복기를 열었습니다", "棋力に未反映：対局中に検討を開きました"),
@@ -96,9 +96,10 @@ export const PLAY = {
   "play.countEarlyBody": m("还有没封好的边界或可以下的地方，现在计算的结果不准。这样结束的对局不计入棋力。", "Borders are still open or there are moves left to play, so a count now would not be the real result. A game ended this way is not rated.", "아직 경계가 열려 있거나 둘 곳이 남아 있어 지금 계가하면 정확하지 않습니다. 이렇게 끝낸 대국은 기력에 반영되지 않습니다.", "まだ境界が開いていたり打つところが残っていたりするため、今の整地は正確ではありません。こうして終えた対局は棋力に反映されません。"),
   "play.countEarlyBodyTwo": m("还有没封好的边界或可以下的地方，现在计算的结果不准。", "Borders are still open or there are moves left to play, so a count now would not be the real result.", "아직 경계가 열려 있거나 둘 곳이 남아 있어 지금 계가하면 정확하지 않습니다.", "まだ境界が開いていたり打つところが残っていたりするため、今の整地は正確ではありません。"),
   "play.countAnyway": m("仍然计算", "Count anyway", "그래도 계가", "それでも整地する"),
-  "play.unrated.undos": m("未计入棋力：你悔过棋", "Not rated: you took back moves", "기력 미반영: 수를 물렀습니다", "棋力に未反映：待ったをしました"),
-  "play.unrated.hints": m("未计入棋力：你用过提示", "Not rated: you used hints", "기력 미반영: 힌트를 사용했습니다", "棋力に未反映：ヒントを使いました"),
-  "play.unrated.both": m("未计入棋力：你悔过棋，也用过提示", "Not rated: you took back moves and used hints", "기력 미반영: 수를 무르고 힌트도 사용했습니다", "棋力に未反映：待ったをし、ヒントも使いました"),
+  "play.unrated.undos": m("你悔过棋：级别看你自己下的棋，不看输赢", "You took back moves: your level follows your own moves, not the result", "수를 물렀습니다: 승패가 아니라 직접 둔 수로 기력을 봅니다", "待ったをしました：棋力は勝敗ではなく自分の手で見ます"),
+  "play.unrated.hints": m("你用过提示：级别看你自己下的棋，不看输赢", "You used hints: your level follows your own moves, not the result", "힌트를 사용했습니다: 승패가 아니라 직접 둔 수로 기력을 봅니다", "ヒントを使いました：棋力は勝敗ではなく自分の手で見ます"),
+  "play.unrated.both": m("你悔过棋，也用过提示：级别看你自己下的棋，不看输赢", "You took back moves and used hints: your level follows your own moves, not the result", "수를 무르고 힌트도 사용했습니다: 승패가 아니라 직접 둔 수로 기력을 봅니다", "待ったをし、ヒントも使いました：棋力は勝敗ではなく自分の手で見ます"),
+  "play.unrated.taught": m("你按提醒重下过：级别看你自己下的棋，不看输赢", "You played again after a warning: your level follows your own moves, not the result", "경고를 받고 다시 두었습니다: 승패가 아니라 직접 둔 수로 기력을 봅니다", "注意を受けて打ち直しました：棋力は勝敗ではなく自分の手で見ます"),
   // The computer could not move (app/play-ctl.js computerFailed, play.jsx).
   "play.engineFailed": m(
     "电脑这一手没能走出来。",

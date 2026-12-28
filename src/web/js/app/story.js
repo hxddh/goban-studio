@@ -238,9 +238,11 @@ export function simulate(signMap, firstColor, moves = [], { ownership = null } =
     // Where the move is and what is around it.
     let nearOwn = 0;
     let nearOpp = 0;
+    let stones = 0;
     for (let yy = 0; yy < size; yy++)
       for (let xx = 0; xx < size; xx++) {
         const v = before[yy][xx];
+        if (v) stones++;
         if (!v || Math.abs(xx - x) + Math.abs(yy - y) > 3) continue;
         if (v === c) nearOwn++;
         else nearOpp++;
@@ -254,6 +256,8 @@ export function simulate(signMap, firstColor, moves = [], { ownership = null } =
           if (before[yy][xx] === c) boxOwn++;
           else if (before[yy][xx] === -c) boxOpp++;
         }
+    // (On a small board a corner without a stone in it is somebody's before long: it is empty in the opening only.)
+    const empty = !!box && !boxOwn && !boxOpp && (size >= 19 || stones * 10 < size * size);
     const edge = Math.min(x, y, size - 1 - x, size - 1 - y);
     const own = ownership ? ownership[y * size + x] * c : null;
 
@@ -277,7 +281,7 @@ export function simulate(signMap, firstColor, moves = [], { ownership = null } =
       eyesBefore,
       eyesAfter,
       oppEyesLost,
-      zone: { area: areaName(x, y, size), corner: !!box, boxOwn, boxOpp, edge },
+      zone: { area: areaName(x, y, size), corner: !!box, empty, boxOwn, boxOpp, edge },
       nearOwn,
       nearOpp,
       own,
@@ -368,7 +372,7 @@ export function describe(f) {
   const z = f.zone;
   const area = { key: "area." + z.area };
   if (z.corner && z.boxOwn === 0 && z.boxOpp > 0) return { key: "story.approach", params: [C], targets: [] };
-  if (z.corner && z.boxOwn === 0 && z.boxOpp === 0) return { key: "story.corner", params: [C], targets: [] };
+  if (z.empty) return { key: "story.corner", params: [C], targets: [] };
   const invaded = f.own != null ? f.own <= -0.5 && f.nearOwn === 0 : f.nearOpp >= 2 && f.nearOwn === 0;
   if (invaded) return { key: "story.invade", params: [C, area], targets: [] };
   if (f.nearOwn + f.nearOpp === 0 && z.edge >= 2 && z.edge <= 4) return { key: "story.bigPoint", params: [C, area], targets: [] };

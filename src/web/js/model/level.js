@@ -27,6 +27,12 @@ export function estimate(profile, { size = null, now = 0 } = {}) {
   return { size: sz, ...readRating(entry, Math.max(now, entry.at || 0)) };
 }
 
+/** An estimate before a game and after it, as the report shows it and the game file keeps it. */
+export function ratingChange(before, after) {
+  if (!before || !after) return null;
+  return { before: { r: before.r, rank: before.rank, pm: before.pm }, after: { r: after.r, rank: after.rank, pm: after.pm } };
+}
+
 /** History points of one board (all boards without `size`), oldest first. */
 export function historyOf(profile, size = null) {
   return normalizeProfile(profile).history.filter((h) => size == null || h.size === size);
@@ -41,7 +47,7 @@ export function historyOf(profile, size = null) {
  * as ranks ("≈ 12 kyu (±1)"). Points stored before the GoR was kept read
  * it from the rank (the middle of that rank) and `pm` × 100. One board with
  * `size`, else all boards in time order (each point says its `size`).
- * Games played with an undo or a hint are not rated and add no point.
+ * A game with help adds its point when its own moves have been read (model/move-loss.js).
  */
 export function ratingHistory(profile, size = null) {
   return historyOf(profile, size)

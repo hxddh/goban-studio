@@ -280,7 +280,7 @@ function hintWhy(signMap, color, hint) {
   if (f.connects >= 2) return { key: "why.hint.connect", params: [] };
   if (realCut(f)) return { key: "why.hint.cut", params: [opp] };
   if (f.ataris.length === 1) return { key: "why.hint.atari", params: [] };
-  if (f.zone.corner && f.zone.boxOwn === 0 && f.zone.boxOpp === 0) return { key: "why.hint.corner", params: [] };
+  if (f.zone.empty) return { key: "why.hint.corner", params: [] };
   return null;
 }
 

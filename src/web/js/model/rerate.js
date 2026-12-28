@@ -25,7 +25,7 @@ export function rateBase(profile, size) {
   return { size, entry: entry ? { ...entry } : null, history: p.history.length };
 }
 
-const touched = (g) => g.rated || g.moveRankUsed;
+const touched = (g) => g.rated || g.moveRankUsed || g.ownUsed;
 
 /**
  * Whether `id`'s rating can be replaced: nothing on its board size was
@@ -61,8 +61,8 @@ export function rerateGame(profile, id, { won, result, opponent = undefined, bas
     if (base.entry) rating[g.size] = { ...base.entry };
     else delete rating[g.size];
     const at = history.findLastIndex((h) => h.at === g.at && h.size === g.size);
-    if (g.rated && at >= 0) history = history.filter((_, i) => i !== at);
+    if ((g.rated || g.ownUsed) && at >= 0) history = history.filter((_, i) => i !== at);
   }
-  const games = p.games.map((x) => (x === g ? { ...x, rated: false, rating: null, moveRankUsed: false, won: null, result: null } : x));
+  const games = p.games.map((x) => (x === g ? { ...x, rated: false, rating: null, moveRankUsed: false, ownUsed: false, won: null, result: null } : x));
   return recordGame({ ...p, rating, history, games }, { id: g.id, at: g.at, size: g.size, won: won === true ? true : won === false ? false : null, result: result || null, opponent });
 }
