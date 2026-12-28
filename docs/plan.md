@@ -289,12 +289,13 @@ Pure functions of the profile, for the views that show progress:
   `keepMilestones` stamps the new ones in `profile.marks` and says which
   were new; a level or a count once reached stays reached.
 
-**Games with help are not rated.** `recordGame` takes `undos` and `hints`
-(how often the player took a move back or asked for a hint; teaching
-mode's own warnings are not hints). A game with any of either is stored
-with `assisted: true`: it stays in the list and its analysis still feeds
-the focus, but it makes no rating step and no history point, and its
-moves are not read as a prior either.
+**The result of a game with help is not rated; its own moves are read.**
+`recordGame` takes `undos`, `hints` and `taught` (moves taken back after a
+teaching warning; a warning alone is no help). A game with any of them is
+stored with `assisted: true` and its result never makes a rating step.
+When its analysis is there, what the player's own moves gave away (`own`,
+without the helped ones) moves the estimate instead, once, and adds a
+history point (`model/move-loss.js`, `docs/strength.md`, "v29").
 
 **A game counted again is rated again, not twice.** `model/rerate.js`:
 `rateBase(profile, size)` is the estimate's state on a board size before a

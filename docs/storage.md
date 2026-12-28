@@ -233,7 +233,9 @@ before, and `normalizeSettings` / `normalizeProfile` fill in the rest.
 
 `profile.json` (`model/player.js`, version 13): a problem record may carry
 `first` and `seen` (the first attempt's result and time), a game record
-`assisted` (it used undo or hints and was not rated), a rating-history
+`assisted` (it used undo or hints and its result was not rated), `taught`,
+`own` and `ownUsed` (v29: moves taken back after a warning; what its own
+moves gave away, and that the estimate has it), a rating-history
 point `r` and `sd`, and the profile `days` (a map of practice days) and
 `marks` (when each milestone was first reached). `docs/plan.md`
 ("Progress") says what reads them.

@@ -4,38 +4,38 @@
  * own moves gave away does not depend on who won, and the moves that were
  * helped are left out (docs/strength.md, "what your own moves cost").
  *
- *   ownMoves(losses, { color, aided })   the player's own moves of one game:
- *                                        { loss, n }, points a move
+ *   ownMoves(losses, points, { color, aided })   the player's own moves of
+ *                                        one game: { loss, n }
  *   applyOwnMoves(entry, own, size, at)  the estimate after such a game
  *
- * One game says little (on 9×9 hardly more than "a beginner"), so each
- * moves the estimate a part of the way. Pure.
+ * What tells players apart is how often a move gives something away, not
+ * how much: a move counts for at most CAP points. One game still says
+ * little (on 9×9 two players ten ranks apart can look alike), so each moves
+ * the estimate a small part of the way, and several add up. Pure.
  */
-import { gorToTheta, rankToRating } from "./ladder.js";
-import { MU_MAX, MU_MIN, SIGMA_GAME, sigmaAt } from "./rating.js";
+import { rankToRating, thetaToGoR } from "./ladder.js";
+import { MU_MAX, MU_MIN, SIGMA0, SIGMA_GAME, sigmaAt } from "./rating.js";
 import { finite, obj, round } from "./util.js";
 
-/** One blunder counts as at most this many points: the size of a disaster says nothing of the level. */
-const CAP = 12;
+const CAP = 2;
+/** Moves made with the game this far won or lost say little: both sides play safe, or wild. */
+const DECIDED = 30;
 /** Fewest own moves that are read. */
 export const MIN_OWN = 10;
 
 /**
- * By board: the rank of players who lose `at` points a move, the ranks for
- * each time that doubles, and the spread of one game's reading in nats.
- * Measured on games of KataGo's human-style profiles, 20 kyu to 1 kyu,
- * read as the app reads a finished game.
+ * By board: what a player of rank r (kyu positive) gives away a move,
+ * `at` + `each` × r, and how far one game of `n` own moves is off it
+ * (`spread`). Measured on games of KataGo's human-style profiles, 20 kyu to
+ * 1 kyu, analysed as the app analyses a finished game.
  */
-export const LEVELS_BY_LOSS = {
-  9: { at: 2.8, rank: 14, double: 8, sigma: 4 },
-  13: { at: 2.8, rank: 12, double: 8, sigma: 3 },
-  19: { at: 2.8, rank: 9, double: 8, sigma: 2 },
+export const GIVEN_AWAY = {
+  9: { at: 0.777, each: 0.0242, spread: 0.242, n: 25 },
+  13: { at: 0.777, each: 0.0242, spread: 0.16, n: 50 },
+  19: { at: 0.6, each: 0.03, spread: 0.12, n: 90 },
 };
-/** The weakest and strongest players measured: a reading is never beyond them. */
-const WEAKEST = 20;
-const STRONGEST = 1;
 /** However many such games there are, the estimate is never surer than this (nats): only results are. */
-export const SURE = 1.2;
+export const SURE = 1;
 
 export function normalizeOwn(v) {
   return obj(v) && finite(v.loss) && v.loss >= 0 && Number.isInteger(v.n) && v.n > 0 ? { loss: v.loss, n: v.n } : null;
@@ -43,13 +43,14 @@ export function normalizeOwn(v) {
 
 /**
  * @param {{ index: number, loss: number, move: any }[]} losses   explain.js lossesOf
+ * @param {any[]} points   the analysis they come from (points[i]: after move i)
  * @param {{ color: number, aided?: Record<string, number | null> }} of   move number → what the first move there cost, null when not known
  */
-export function ownMoves(losses, { color, aided = {} }) {
+export function ownMoves(losses, points, { color, aided = {} }) {
   let sum = 0;
   let n = 0;
   for (const m of losses) {
-    if (m.move.color !== color || m.move.pass) continue;
+    if (m.move.color !== color || m.move.pass || Math.abs(points[m.index - 1]?.scoreLead ?? 0) > DECIDED) continue;
     const loss = m.index in aided ? aided[m.index] : m.loss;
     if (!finite(loss)) continue;
     sum += Math.min(CAP, Math.max(0, loss));
@@ -58,23 +59,24 @@ export function ownMoves(losses, { color, aided = {} }) {
   return n >= MIN_OWN ? { loss: round(sum / n), n } : null;
 }
 
-/** The rank such moves are typical of (kyu positive), between the weakest and the strongest measured. */
-export function rankOfOwn({ loss }, size) {
-  const l = LEVELS_BY_LOSS[size] || LEVELS_BY_LOSS[19];
-  return Math.min(WEAKEST, Math.max(STRONGEST, l.rank + l.double * Math.log2(Math.max(0.05, loss) / l.at)));
+/** What a player at `mu` gives away a move. */
+export function expectedLoss(mu, size) {
+  const g = GIVEN_AWAY[size];
+  return g.at + g.each * ((rankToRating(0) - thetaToGoR(mu)) / 100);
 }
 
+/** One step of a Kalman filter: the estimate moves by how far the game is from what it expected. */
 export function applyOwnMoves(entry, own, size, at) {
   const o = normalizeOwn(own);
   if (!o || !entry || !finite(entry.mu)) return entry;
-  const rank = rankOfOwn(o, size);
-  const read = gorToTheta(rankToRating(rank));
+  const g = GIVEN_AWAY[size];
   const now = sigmaAt(entry, at);
-  const counted = { ...entry, games: (entry.games || 0) + 1, at };
-  // "As weak as the weakest measured, or weaker" is no news of someone below them.
-  if (rank >= WEAKEST && entry.mu <= read) return counted;
-  const before = Math.sqrt(now * now + SIGMA_GAME * SIGMA_GAME);
-  const v = 1 / (1 / (before * before) + 1 / LEVELS_BY_LOSS[size].sigma ** 2);
-  const mu = entry.mu + (v / LEVELS_BY_LOSS[size].sigma ** 2) * (read - entry.mu);
-  return { ...counted, mu: round(Math.min(MU_MAX, Math.max(MU_MIN, mu))), sigma: round(Math.max(Math.sqrt(v), Math.min(now, SURE))) };
+  const v0 = Math.min(SIGMA0 ** 2, now ** 2 + SIGMA_GAME ** 2);
+  const h = 0.01;
+  const slope = (expectedLoss(entry.mu + h, size) - expectedLoss(entry.mu - h, size)) / (2 * h);
+  const noise = g.spread ** 2 * (g.n / o.n);
+  const gain = (v0 * slope) / (slope * slope * v0 + noise);
+  const mu = entry.mu + gain * (o.loss - expectedLoss(entry.mu, size));
+  const sigma = Math.max(Math.sqrt((1 - gain * slope) * v0), Math.min(now, SURE));
+  return { mu: round(Math.min(MU_MAX, Math.max(MU_MIN, mu))), sigma: round(sigma), games: (entry.games || 0) + 1, at };
 }
