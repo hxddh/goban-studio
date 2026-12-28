@@ -293,8 +293,8 @@ Pure functions of the profile, for the views that show progress:
 `recordGame` takes `undos`, `hints` and `taught` (moves taken back after a
 teaching warning; a warning alone is no help). A game with any of them is
 stored with `assisted: true` and its result never makes a rating step.
-When its analysis is there, what the player's own moves gave away (`own`,
-without the helped ones) moves the estimate instead, once, and adds a
+When its analysis is there, how much less the player's own moves gave away than
+the computer's (`own`, without the helped ones) moves the estimate instead, once, and adds a
 history point (`model/move-loss.js`, `docs/strength.md`, "v29").
 
 **A game counted again is rated again, not twice.** `model/rerate.js`:

@@ -29,9 +29,9 @@ export const MIN_OWN = 10;
  * analysed as the app analyses a finished game.
  */
 export const LESS = {
-  9: { each: 0.29, spread: 0.75, n: 25 },
-  13: { each: 0.2, spread: 0.59, n: 55 },
-  19: { each: 0.15, spread: 0.45, n: 100 },
+  9: { each: 0.26, spread: 0.753, n: 25 },
+  13: { each: 0.137, spread: 0.59, n: 55 },
+  19: { each: 0.119, spread: 0.445, n: 100 },
 };
 /** However many such games there are, the estimate is never surer than this (nats): only results are. */
 export const SURE = 1;
