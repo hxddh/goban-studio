@@ -30,10 +30,10 @@ const defined = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v])
  * `undos`, `hints` and `taught` are how often the player took a move back,
  * asked for a hint, or took one back after a teaching warning (a warning
  * alone is no help). A game with any of them is `assisted`: its result
- * says little of the player and is never rated. What the player's own
- * moves cost (`own`, with the analysis) moves the estimate instead, once
- * per game and with a history point (model/move-loss.js). Once assisted, a
- * record stays assisted.
+ * says little of the player and is never rated. How much less its own moves
+ * gave away than the computer's (`own`, with the analysis) moves the
+ * estimate instead, once per game and with a history point
+ * (model/move-loss.js). Once assisted, a record stays assisted.
  */
 export function recordGame(profile, game) {
   const p = normalizeProfile(profile);

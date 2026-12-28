@@ -66,7 +66,7 @@ export function setPriorRank(profile, rank, at = 0) {
  *     themes: { theme: count }, themeLoss?: { theme: points },
  *     moveRank?: { rank, lo, hi, n }, moveRankUsed?,  // model/move-rank.js
  *     assisted?: true, undos?, hints?, taught?,   // with an undo, a hint or a move taken back in a teaching game: the result is not rated
- *     own?: { loss, n }, ownUsed?,   // its own moves, which are read instead (model/move-loss.js)
+ *     own?: { less, n, opponent }, ownUsed?,   // its own moves, which are read instead (model/move-loss.js)
  *     rating: { before, after, delta } | null }   // GoR around this game's rating step
  */
 export function normalizeGame(r) {

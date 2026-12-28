@@ -151,8 +151,9 @@ export function finishGame() {
     const impl = g.played || Engine.resolveOpponent({ rank: g.rank, impl: g.impl }, {}).id;
     const size = g.game.size;
     const opponent = implOpponent(impl, { size, handicap });
-    // What "Count again" needs to replace this game's rating step (model/rerate.js).
-    if (g.recordId) Games.patchGame(g.recordId, { rateBase: { ...rateBase(state.profile, size), opponent, handicap, eligible: true } });
+    // What "Count again" needs to replace this game's rating step (model/rerate.js); `even`: the
+    // computer's strength without the handicap, for a game read by its moves (model/move-loss.js).
+    if (g.recordId) Games.patchGame(g.recordId, { rateBase: { ...rateBase(state.profile, size), opponent, handicap, even: implOpponent(impl, { size }), eligible: true } });
     if (won !== null) rate(g, { won, result, size, handicap, opponent });
   }
   if (g.ratingChange && g.recordId) Games.patchGame(g.recordId, { rating: g.ratingChange });

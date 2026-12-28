@@ -15,6 +15,13 @@ import { describeMistakes, lossesOf } from "./explain.js";
 import { lessonOf } from "../play/review-model.js";
 import { recordAnalysis, summarizeGame, themeCounts } from "./summary.js";
 
+/** How the player's own moves compare with the computer's (model/move-loss.js), for a game against one of known strength. */
+function ownOf(game, points, color, lib) {
+  const opponent = lib?.rateBase?.even;
+  const own = Number.isFinite(opponent) ? ownMoves(lossesOf(game, points), { color, aided: lib.aided }) : null;
+  return own ? { ...own, opponent } : undefined;
+}
+
 /**
  * What a game against the computer teaches, from its whole-game analysis:
  * the game's record in the player model (per-phase losses, themes and what
@@ -41,7 +48,7 @@ export function learnFromGame({ game, points, humanColor, recordId = null, trend
       const summary = summarizeGame({ game, points, meta: { humanColor }, keyMoves: mistakes.top });
       const ten = describeMistakes(game, points, humanColor, 10, refined, { every: true }).top;
       const themes = themeCounts(ten, humanColor);
-      p = recordGame(p, { id: String(trendId), ...recordAnalysis(summary, humanColor, themes), themeLoss: themeLosses(ten, humanColor), own: ownMoves(lossesOf(game, points), { color: humanColor, aided: lib?.aided }) || undefined });
+      p = recordGame(p, { id: String(trendId), ...recordAnalysis(summary, humanColor, themes), themeLoss: themeLosses(ten, humanColor), own: ownOf(game, points, humanColor, lib) });
     }
     // The two costliest mistakes become drills.
     const gameId = recordId || String(now);
