@@ -86,3 +86,16 @@ await test("own moves: counted again, the step is taken back and made again; aft
   assert.equal(again.games[0].won, false);
   assert.equal(canRerate(P.recordGame(p, game("2")), "1", base), false);
 });
+
+await test("own moves: read after a later game, that game cannot be counted again over them", () => {
+  const start = P.newProfile({ rank: 20 });
+  let p = P.recordGame(start, game("1", { hints: 1 }));
+  const base = rateBase(p, 19);
+  p = P.recordGame(p, game("2"));
+  assert.ok(canRerate(p, "2", base));
+  p = P.recordGame(p, { id: "1", own: OWN });
+  assert.equal(p.history.length, 2);
+  assert.equal(canRerate(p, "2", base), false);
+  assert.equal(canRerate(P.normalizeProfile(JSON.parse(JSON.stringify(p))), "2", base), false, "also after a restart");
+  assert.deepEqual(rerateGame(p, "2", { won: false, result: "W+1.5", base }), p);
+});

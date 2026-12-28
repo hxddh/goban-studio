@@ -115,7 +115,8 @@ export function noteAided(g, loss = null) {
   if (g.opponent !== "ai") return;
   const n = g.game.moveNumber + 1;
   for (const k of Object.keys(g.aided)) if (Number(k) > n) delete g.aided[k];
-  g.aided[n] ??= loss;
+  // (The first word stays: after a hint, null, a move taken back there is not the player's own either.)
+  if (!(n in g.aided)) g.aided[n] = loss;
 }
 
 export function persistCurrent() {

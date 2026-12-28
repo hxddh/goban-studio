@@ -66,6 +66,7 @@ export function recordGame(profile, game) {
     const at = Math.max(merged.at, before.at || 0);
     step(before, applyOwnMoves(before, merged.own, merged.size, at), at);
     merged.ownUsed = true;
+    if (at !== merged.at) merged.ownAt = at;
   }
   // A reading from the player's moves, once per game, as a weak prior.
   if (merged.moveRank && !merged.assisted && !merged.moveRankUsed && !existing?.moveRankUsed) {

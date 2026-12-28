@@ -26,6 +26,8 @@ export function rateBase(profile, size) {
 }
 
 const touched = (g) => g.rated || g.moveRankUsed || g.ownUsed;
+/** When the game moved the estimate: one read by its moves can come after a later game (record.js). */
+const steppedAt = (g) => g.ownAt ?? g.at;
 
 /**
  * Whether `id`'s rating can be replaced: nothing on its board size was
@@ -38,7 +40,7 @@ export function canRerate(profile, id, base = null) {
   if (!g) return false;
   if (!touched(g)) return true;
   if (!base || base.size !== g.size) return false;
-  return !games.some((o) => o.id !== g.id && o.size === g.size && o.at >= g.at && touched(o));
+  return !games.some((o) => o.id !== g.id && o.size === g.size && Math.max(o.at, steppedAt(o)) >= g.at && touched(o));
 }
 
 /**
@@ -60,9 +62,9 @@ export function rerateGame(profile, id, { won, result, opponent = undefined, bas
     rating = { ...rating };
     if (base.entry) rating[g.size] = { ...base.entry };
     else delete rating[g.size];
-    const at = history.findLastIndex((h) => h.at === g.at && h.size === g.size);
+    const at = history.findLastIndex((h) => h.at === steppedAt(g) && h.size === g.size);
     if ((g.rated || g.ownUsed) && at >= 0) history = history.filter((_, i) => i !== at);
   }
-  const games = p.games.map((x) => (x === g ? { ...x, rated: false, rating: null, moveRankUsed: false, ownUsed: false, won: null, result: null } : x));
+  const games = p.games.map((x) => (x === g ? { ...x, rated: false, rating: null, moveRankUsed: false, ownUsed: false, ownAt: undefined, won: null, result: null } : x));
   return recordGame({ ...p, rating, history, games }, { id: g.id, at: g.at, size: g.size, won: won === true ? true : won === false ? false : null, result: result || null, opponent });
 }

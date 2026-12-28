@@ -288,11 +288,14 @@ export default async function ({ test, assert, root }) {
     assert.equal(g.pending, null);
     // Tried again, it is said again: silence would say it is better now.
     assert.deepEqual(g.stops, [{ at: 4, loss: 14.5 }]);
+    // The level hears what the first try cost (model/move-loss.js)...
+    assert.deepEqual([g.taught, g.aided], [1, { 5: 14.5 }]);
+    // ...but not after a hint there: then a move taken back is not the player's own, and stays left out.
+    g.aided = { 5: null };
     Play.humanPlay(1, 0);
     await until(() => g.pending, 3000, "the warning again");
     Play.teachTakeBack();
-    // The level hears what the first try cost (model/move-loss.js).
-    assert.deepEqual([g.taught, g.aided], [2, { 5: 14.5 }]);
+    assert.deepEqual([g.taught, g.aided], [2, { 5: null }]);
     assert.match(Play.unratedReason(g), /after a warning/);
   });
 
