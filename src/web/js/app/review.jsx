@@ -324,7 +324,7 @@ function ResultLine({ compact = false }) {
     return (
       <header class="review-result compact">
         <span class="result-big">{headline}</span>
-        {(rating || unrated) && <span class={rating ? "review-rating" : "unrated-note"}>{rating || unrated}</span>}
+        {(rating || unrated) && <span class={rating ? "review-rating" : "unrated-note"} title={rating && unrated ? unrated : undefined}>{rating || unrated}</span>}
         {more}
       </header>
     );
