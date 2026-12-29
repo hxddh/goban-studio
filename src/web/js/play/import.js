@@ -108,25 +108,27 @@ export function listCollection(texts, { from = 0, count = COLLECTION_PAGE } = {}
 
 /**
  * What an import came to. `done` is a list of
- *   { name, id?, warnings?: string[], error?: string }
+ *   { name, id?, already?, warnings?: string[], error?: string }
  * one per file (or per game of a collection): `id` when it was saved,
- * `error` (a sentence) when it was not. Returns { imported, failed, ids,
- * notes }, where notes is every warning and error with the name of its
+ * `already` when the same record was there before, `error` (a sentence)
+ * when it was not read. Returns { imported, already, failed, ids, notes }, where notes is every warning and error with the name of its
  * file: [{ name, text, tone: "warning" | "error" }].
  */
 export function importSummary(done) {
   const ids = [];
   const notes = [];
   let failed = 0;
+  let already = 0;
   for (const d of done || []) {
     if (d.id) ids.push(d.id);
+    if (d.already) already++;
     if (d.error) {
       failed++;
       notes.push({ name: d.name || "", text: d.error, tone: "error" });
     }
     for (const w of d.warnings || []) notes.push({ name: d.name || "", text: w, tone: "warning" });
   }
-  return { imported: ids.length, failed, ids, notes };
+  return { imported: ids.length, already, failed, ids, notes };
 }
 
 /**

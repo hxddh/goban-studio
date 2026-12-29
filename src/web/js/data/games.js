@@ -250,6 +250,20 @@ function writeFile(file) {
   saveIndex();
 }
 
+/** The record's text without the version of the app that wrote it. */
+const plainSgf = (sgf) => String(sgf || "").replace(/AP\[Goban Studio:[^\]]*\]/, "");
+
+/** The imported record that holds exactly this game already (its moves, names and notes), or null. */
+export async function sameImport(game) {
+  const d = describeGame(game);
+  for (const [id, e] of index()) {
+    if (e.source !== "import" || trashed(id) || e.meta.moves !== d.moves || e.meta.size !== d.size || e.meta.thumb !== d.thumb) continue;
+    const rec = await loadGame(id);
+    if (rec?.sgf && plainSgf(rec.sgf) === plainSgf(game.toSGF())) return rec;
+  }
+  return null;
+}
+
 /** The game file is on disk but not read yet. */
 const unread = (id) => store.has(gameKey(id)) && !store.isLoaded(gameKey(id));
 
@@ -497,34 +511,36 @@ function commitTrashOf(st) {
   return held.id;
 }
 
+/** Whether the player won a game against the computer: true, false, or null (a draw, no result, a game between two people, an imported record). */
+export function playerWon(g) {
+  if (g.source === "import" || g.opponent !== "ai" || !/^[BW]\+/i.test(g.result || "")) return null;
+  return /^B/i.test(g.result) === (g.humanColor !== -1);
+}
+
 /**
  * Filter the list: kind "all" | "won" | "lost" | "imported"; `query`
- * matches name and player names. Wins and losses are from the player's side.
+ * matches the names of the game and its players and `said(g)`, what its row
+ * says (a game without a name has a title too). Wins and losses are from
+ * the player's side.
+ *
+ * @param {any[]} games
+ * @param {{ kind?: string, query?: string, said?: (g: any) => string }} [options]
  */
-export function filterGames(games, { kind = "all", query = "" } = {}) {
+export function filterGames(games, { kind = "all", query = "", said = () => "" } = {}) {
   const q = String(query || "").trim().toLowerCase();
   return games.filter((g) => {
     if (kind === "imported" && g.source !== "import") return false;
-    if (kind === "won" || kind === "lost") {
-      if (g.source === "import" || !g.result || g.opponent !== "ai") return false;
-      // A draw (or a result with no winner) is neither won nor lost.
-      if (!/^[BW]\+/i.test(g.result)) return false;
-      const won = /^B/i.test(g.result) === (g.humanColor !== -1);
-      if ((kind === "won") !== won) return false;
-    }
+    if ((kind === "won" || kind === "lost") && playerWon(g) !== (kind === "won")) return false;
     if (!q) return true;
-    return [g.name, g.playerBlack, g.playerWhite].some((v) => String(v || "").toLowerCase().includes(q));
+    return [g.name, g.playerBlack, g.playerWhite, said(g)].some((v) => String(v || "").toLowerCase().includes(q));
   });
 }
 
 /** How the list can be ordered. */
 export const SORTS = ["newest", "oldest", "result"];
 
-/** 0 won, 1 lost, 2 anything else (a draw, a game between two people, an imported record), for the "result" order. */
-function resultRank(g) {
-  if (g.source === "import" || g.opponent !== "ai" || !/^[BW]\+/i.test(g.result || "")) return 2;
-  return /^B/i.test(g.result) === (g.humanColor !== -1) ? 0 : 1;
-}
+/** Your wins, your losses, anything else: the "result" order. */
+const resultRank = (g) => ({ true: 0, false: 1 })[String(playerWon(g))] ?? 2;
 
 /**
  * Order a list of records: "newest" (most recently changed first, as

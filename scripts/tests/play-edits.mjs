@@ -289,26 +289,26 @@ await test("play edits: the first pass is confirmed in the panel, later ones are
   state.sheet = null;
   C.requestPass();
   assert.equal(state.sheet, null, "no sheet");
-  assert.equal(g.passAsk, "first");
+  assert.equal(g.ask, "first");
   assert.equal(g.game.moveNumber, 4, "nothing was played yet");
-  assert.equal(C.passAskText(), t("play.passAsk"));
-  assert.equal(C.cancelPass(), true);
-  assert.equal(g.passAsk, null);
+  assert.equal(C.askText(), t("play.passAsk"));
+  assert.equal(C.cancelAsk(), true);
+  assert.equal(g.ask, null);
   C.requestPass();
   C.passNow();
   assert.equal(g.game.moveNumber, 5);
   assert.equal(g.game.current.move.pass, true);
   // The other side: its pass would end the game, so it is asked.
   C.requestPass();
-  assert.equal(g.passAsk, "ends");
-  assert.ok(C.passAskText().includes("Black"), C.passAskText());
+  assert.equal(g.ask, "ends");
+  assert.ok(C.askText().includes("Black"), C.askText());
   // A move instead: the question goes.
   C.humanPlay(8, 8);
-  assert.equal(g.passAsk, null);
+  assert.equal(g.ask, null);
   assert.equal(g.game.moveNumber, 6);
   // Black has passed before: this pass is played at once, and Undo takes it back.
   C.requestPass();
-  assert.equal(g.passAsk, null);
+  assert.equal(g.ask, null);
   assert.equal(g.game.moveNumber, 7);
   C.undo();
   assert.equal(g.game.moveNumber, 6);
@@ -316,7 +316,7 @@ await test("play edits: the first pass is confirmed in the panel, later ones are
   assert.equal(g.game.moveNumber, 7);
   // White answers the pass: asked, and asking again (the shortcut twice) confirms; the count starts.
   C.requestPass();
-  assert.equal(g.passAsk, "ends");
+  assert.equal(g.ask, "ends");
   C.requestPass();
   assert.equal(g.game.phase, "scoring");
   assert.ok(g.scoring, "two passes lead to the count");
@@ -556,14 +556,14 @@ await test("play edits: counting a game that is not decided asks first, and a ga
   const g = state.game;
   assert.equal(g.proposal, false, "the engine never said the game was settled");
   C.acceptCount();
-  assert.equal(state.sheet?.kind, "confirm", "it asks first");
+  assert.equal(g.ask, "early", "it asks first, under the players");
+  assert.equal(state.sheet, null, "and covers nothing");
   assert.equal(g.game.phase, "playing", "nothing happened yet");
   // Played on instead: nothing changed.
-  state.sheet = null;
+  C.cancelAsk();
   // Asked again, and confirmed: counted, marked early.
   C.acceptCount();
-  state.sheet.onConfirm();
-  state.sheet = null;
+  C.answerAsk();
   assert.ok(g.scoring, "the count starts");
   assert.equal(g.early, true);
   // Keep playing: the early count no longer stands.
@@ -571,8 +571,7 @@ await test("play edits: counting a game that is not decided asks first, and a ga
   assert.equal(g.early, false, "played on: a normal game again");
   // Counted early and accepted: a result, but no rating step and the reason said.
   C.acceptCount();
-  state.sheet.onConfirm();
-  state.sheet = null;
+  C.answerAsk();
   for (let k = 0; k < 400 && g.scoring?.source === "pending"; k++) await sleep(5);
   C.confirmScore();
   assert.ok(g.game.current.result, "the game has a result");
@@ -592,13 +591,12 @@ await test("play edits: a Resign confirmed after the game moved on to its count 
   state.space = "today";
   const g = state.game;
   C.requestResign();
-  const sheet = state.sheet;
-  assert.equal(sheet?.kind, "confirm");
+  assert.equal(g.ask, "resign");
   // Meanwhile both pass (the player passed before, the computer passes now): the count begins.
   g.game.pass({ color: g.game.turn, force: true });
   g.game.pass({ color: g.game.turn, force: true });
   assert.equal(g.game.phase, "scoring");
-  sheet.onConfirm();
+  C.answerAsk();
   assert.equal(g.game.current.result ?? null, null, "no resignation written over the count");
   assert.equal(state.profile.games.length, 0, "and nothing rated");
 });

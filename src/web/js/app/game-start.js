@@ -30,6 +30,7 @@ export function restoreCurrent() {
     try {
       const { game } = loadSGF(saved.sgf);
       state.game = freshGameState(game, saved);
+      restoreOffer(state.game, saved.settled);
       // Its Library record (game files are read when needed) is read now, for the review and the result.
       if (saved.recordId && !Games.isLoaded(saved.recordId)) Games.loadGame(saved.recordId);
       // A game saved during the count (both passed) counts again;
@@ -43,6 +44,14 @@ export function restoreCurrent() {
   // Nothing saved, nothing on the board: Play shows its home (the
   // suggested game, with its handicap, and New game) until a game starts.
   state.game = null;
+}
+
+/** The offer to count a game was left with stands again, unless it had been declined. */
+function restoreOffer(g, settled) {
+  if (!settled || settled.at !== g.game.moveNumber || g.game.phase !== "playing") return;
+  g.settledAt = settled.at;
+  g.proposalDead = settled.dead || null;
+  g.proposal = g.proposalSeen < 0 || g.game.moveNumber >= g.proposalSeen + 6;
 }
 
 /**
@@ -84,6 +93,8 @@ export async function resumeRecord(id) {
       playStyle: rec.playStyle,
       reviewed: rec.reviewed,
       early: rec.early,
+      from: rec.from,
+      resumedAt: rec.resumedAt,
       clock: rec.clock || null,
       rated: rec.rated === true,
     });
@@ -254,15 +265,16 @@ export function rematch({ swap = false, opponentRank = null, handicap = null } =
   const g = state.game;
   if (!canRematch(g)) return openNewGame();
   const { size, rules, komi } = g.game;
-  const same = handicap == null || handicap === (g.game.handicap || 0);
-  const color = (handicap ?? g.game.handicap) > 0 ? BLACK : swap ? -g.humanColor : g.humanColor;
+  const stones = handicap ?? g.game.handicap;
+  // Stones suggested for the player (nextOpponent) are the player's: Black takes them.
+  const color = handicap > 0 ? BLACK : swap ? -g.humanColor : g.humanColor;
   newGame({
     size,
     rules,
-    komi: same ? komi : null,
-    handicap: handicap ?? g.game.handicap,
+    komi: stones === (g.game.handicap || 0) ? komi : null,
+    handicap: stones,
     opponent: g.opponent,
-    color: same && !swap ? g.humanColor : color,
+    color,
     opponentRank: g.opponent === "ai" ? (opponentRank ?? g.rank) : undefined,
     playStyle: g.playStyle,
     timeControl: timeWord(clockTime(g.clock)),
@@ -279,7 +291,9 @@ export function nextOpponent() {
   if (g?.opponent !== "ai" || !canRematch(g) || state.settings.autoStrength === false) return null;
   const next = suggestedOpponent(g.game.size);
   const now = Engine.nearest(g.rank, Engine.installed());
-  return next.opponentRank === now.rank && next.handicap === (g.game.handicap || 0) ? null : next;
+  // The stones the player had: fewer than none when the computer had them.
+  const had = g.humanColor === BLACK ? g.game.handicap || 0 : -(g.game.handicap || 0);
+  return next.opponentRank === now.rank && next.handicap === had ? null : next;
 }
 
 export function continueCurrent() {
@@ -315,6 +329,8 @@ export function playFromHere(opts = {}) {
   // The record's rules and handicap carry over (the handicap is what
   // the Chinese count compensates); the root stones are set up.
   const game = gameAt(r.game, r.game.current);
+  // The moves up to here are not this game's: none is held against the player (explain.js lossesOf).
+  game.from = game.moveNumber;
   // The game in progress goes to the Library as unfinished first.
   parkCurrent();
   dropReview(r);

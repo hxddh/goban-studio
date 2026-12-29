@@ -410,30 +410,31 @@ export default async function ({ test, assert, root }) {
     store.put("games/g-1.json", { id: "g-1" });
     store.put("games/g-2.json", { id: "g-2" });
     await store.flush();
-    const doc = JSON.parse(JSON.stringify(await B.exportBackup(store, 1730000000000)));
+    const doc = JSON.parse((await Array.fromAsync(B.exportBackup(store, { now: 1730000000000 }))).join(""));
     assert.deepEqual(Object.keys(doc).sort(), ["app", "at", "data", "v"]);
     assert.equal(doc.app, "goban-studio");
     assert.equal(doc.v, 13);
     assert.equal(doc.at, 1730000000000);
     assert.deepEqual(Object.keys(doc.data), ["games/g-1.json", "games/g-2.json", "profile.json", "settings.json"]);
-    const checked = B.checkBackup(doc);
+    const checked = (await B.checkBackup(doc));
     assert.deepEqual(checked.summary, { keys: 4, games: 2, at: 1730000000000 });
-    assert.deepEqual(checked.data["games/g-1.json"], { id: "g-1", v: 13 }, "every file in the current format");
+    assert.deepEqual(checked.keys, Object.keys(doc.data));
     // The export is a copy: later changes do not leak into it.
     store.get("settings.json").lang = "changed";
     assert.equal(doc.data["settings.json"].lang, "ko");
     // Refused documents.
-    assert.equal(B.checkBackup(null).error, "notBackup");
-    assert.equal(B.checkBackup([]).error, "notBackup");
-    assert.equal(B.checkBackup({ app: "other", v: 9, data: {} }).error, "notBackup");
-    assert.equal(B.checkBackup({ app: "goban-studio", format: 1, data: { settings: {} } }).error, "notBackup", "a v8 backup");
-    assert.equal(B.checkBackup({ ...doc, v: 8 }).error, "olderVersion");
-    assert.equal(B.checkBackup({ ...doc, v: 14 }).error, "newerVersion");
-    assert.equal(B.checkBackup({ ...doc, data: [] }).error, "damaged");
-    assert.deepEqual(B.checkBackup({ ...doc, data: { "../x.json": {} } }), { ok: false, error: "damaged", key: "../x.json" });
-    assert.equal(B.checkBackup({ ...doc, data: { "profile.json": "x" } }).error, "damaged");
-    assert.equal(B.parseBackup("\ufeff" + JSON.stringify(doc)).v, 13);
-    assert.equal(B.parseBackup("{nope"), null);
+    assert.equal((await B.checkBackup(null)).error, "notBackup");
+    assert.equal((await B.checkBackup([])).error, "notBackup");
+    assert.equal((await B.checkBackup({ app: "other", v: 9, data: {} })).error, "notBackup");
+    assert.equal((await B.checkBackup({ app: "goban-studio", format: 1, data: { settings: {} } })).error, "notBackup", "a v8 backup");
+    assert.equal((await B.checkBackup({ ...doc, v: 8 })).error, "olderVersion");
+    assert.equal((await B.checkBackup({ ...doc, v: 14 })).error, "newerVersion");
+    assert.equal((await B.checkBackup({ ...doc, data: [] })).error, "damaged");
+    assert.deepEqual((await B.checkBackup({ ...doc, data: { "../x.json": {} } })), { ok: false, error: "damaged", key: "../x.json" });
+    assert.equal((await B.checkBackup({ ...doc, data: { "profile.json": "x" } })).error, "damaged");
+    const fileOf = (text) => ({ size: text.length, pieces: async function* () { yield new TextEncoder().encode(text); } });
+    assert.equal((await B.openBackup(fileOf("\ufeff" + JSON.stringify(doc)))).v, 13);
+    assert.equal(await B.openBackup(fileOf("{nope")), null);
     // Import replaces everything: keys not in the backup go (a snapshot of them is kept).
     store.put("current.json", { sgf: "(;)" });
     store.put("games/g-3.json", { id: "g-3" });

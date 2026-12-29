@@ -107,7 +107,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     }
     await page.click(".panel .menu-wrap > button");
     await page.click(".menu [role=menuitem].danger");
-    await page.click(".sheet-foot .btn.primary");
+    await page.click(".ask [data-ask-yes]");
     await page.waitForSelector(".review-layer .review-result");
   }
   /** Wait for KataGo's verdict on the try; on a timeout, say where the try stood. */
@@ -295,7 +295,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, poin
     }
     for (let i = 0; i < 2; i++) {
       await page.keyboard.press("Control+Shift+P");
-      await page.click(".pass-ask .btn.primary");
+      await page.click(".ask .btn.primary");
     }
     await page.waitForSelector(".score-card");
     await page.click(".score-card .btn.primary");

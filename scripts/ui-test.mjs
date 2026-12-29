@@ -321,7 +321,7 @@ await check("two-player 9×9 game to the count, with the board played by keyboar
   }
   for (let i = 0; i < 2; i++) {
     await page.keyboard.press("Control+Shift+P");
-    await page.click(".pass-ask .btn.primary");
+    await page.click(".ask .btn.primary");
   }
   await page.waitForSelector(".score-card");
   await page.click(".score-card .btn.primary");
@@ -872,7 +872,7 @@ for (const vp of [
     await page.waitForFunction(() => window.__state.play.view === "game" && window.__board?.model.size === 9);
     for (let i = 0; i < 2; i++) {
       await page.keyboard.press("Control+Shift+P");
-      await page.click(".pass-ask .btn.primary");
+      await page.click(".ask .btn.primary");
     }
     await page.waitForSelector(".score-card .btn.primary:not([disabled])");
     await page.click(".score-card .btn.primary");

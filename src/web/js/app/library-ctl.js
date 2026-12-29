@@ -8,7 +8,8 @@ import { MAX_NODES } from "../sgf-size.js";
 import * as Games from "../data/games.js";
 import { recordClassic } from "../model/record.js";
 import { t, tn } from "../i18n.js";
-import { hasFileDialogs, hasNative, normalizePaths, openFileDialog, readFileBytes } from "../host.js";
+import { hasFileDialogs, hasNative, normalizePaths, openFileDialog } from "../host.js";
+import { readFileBytes } from "../host-files.js";
 import { CLASSICS, loaded, withContent } from "../content.js";
 import { state, update, toast, dismissToastKey, runTask } from "./store.js";
 import { MAX_BYTES } from "../data/store.js";
@@ -53,6 +54,7 @@ export function openRecord(id, { look = false } = {}) {
   if (look) unrateLooked(rec);
   try {
     const { game } = loadSGF(rec.sgf);
+    game.from = rec.from || 0;
     // The same review as after a game: its stored analysis opens at once.
     const free = rec.source === "board";
     openReview(game, { source: "record", recordId: rec.id, name: rec.name, humanColor: rec.opponent === "ai" ? rec.humanColor : null, space: "library", back: "library", autoJump: !free, free });
@@ -211,6 +213,7 @@ function importErrorText(e) {
   if (e?.code === "unsupported-size") return t("sgf.unsupportedSize", [String(e.size || "?")]);
   if (e?.code === "too-large") return t("sgf.tooLarge", [MAX_NODES]);
   if (e?.code === "file-too-large") return t("sgf.fileTooLarge", [Math.round(MAX_BYTES / 1048576)]);
+  if (e?.code === "not-go") return t("import.notGo");
   if (e?.code !== "unsupported-rules") return t("library.importError");
   const name = String(e.rules || "").replace(/\s+/g, " ").trim().slice(0, 40) || "?";
   return t("rules.unsupported", [name]);
@@ -219,13 +222,16 @@ function importErrorText(e) {
 const baseName = (name) => String(name || "").split(/[/\\]/).pop().replace(/\.sgf$/i, "") || "goban-studio";
 
 /** Read one game and save it as an imported record: { name, id, game, rec, warnings }, or { name, error }. */
-function importOne(input, name, index = null) {
+async function importOne(input, name, index = null) {
   try {
     // The store keeps no file over MAX_BYTES: a record that large would be
     // in the Library now and gone after a restart.
     const size = typeof input === "string" ? new TextEncoder().encode(input).length : input?.byteLength || 0;
     if (size > MAX_BYTES) throw Object.assign(new Error("too large"), { code: "file-too-large" });
     const { game, warnings } = loadSGF(input, index == null ? {} : { index });
+    // The very same record again: the one that is there, not a second.
+    const same = await Games.sameImport(game);
+    if (same) return { name: baseName(name), already: same.id };
     const rec = Games.saveGame(game, { name: baseName(name), source: "import" });
     return { name: baseName(name), id: rec.id, game, rec, warnings };
   } catch (e) {
@@ -254,6 +260,13 @@ function openImported(d) {
   openReview(d.game, { source: "record", recordId: d.rec.id, name: d.rec.name, space: "library", back: "library", autoJump: true });
 }
 
+/** The record was in the Library before: open that one, and say so. */
+async function openAlready(d) {
+  await openRecord(d.already);
+  toast(t("import.already"), "info");
+  return Games.getGame(d.already);
+}
+
 /** Take an import back: the records it made leave the Library. */
 export function undoImport(ids) {
   const n = Games.deleteGames(ids);
@@ -269,7 +282,10 @@ export function undoImport(ids) {
 function reportImport(done, { opened = false } = {}) {
   const sum = importSummary(done);
   update();
-  if (!sum.imported && !sum.failed) return sum;
+  if (!sum.imported && !sum.failed) {
+    if (sum.already) toast(tn("import.alreadyAll", sum.already), "info");
+    return sum;
+  }
   const details = { label: t("import.details"), run: () => openSheet("importReport", { summary: sum, undoable: !opened }) };
   if (!sum.imported) {
     toast(sum.failed === 1 ? sum.notes[0].text : tn("import.noneRead", sum.failed), "error", sum.failed > 1 ? { action: details } : {});
@@ -281,7 +297,7 @@ function reportImport(done, { opened = false } = {}) {
     else if (sum.notes.length > 1) toast(tn("import.notes", sum.notes.length), "warning", { action: details });
     return sum;
   }
-  const said = tn("import.done", sum.imported) + (sum.failed ? t("a11y.sentence") + tn("import.failedN", sum.failed) : "");
+  const said = tn("import.done", sum.imported) + (sum.already ? t("a11y.sentence") + tn("import.alreadyN", sum.already) : "") + (sum.failed ? t("a11y.sentence") + tn("import.failedN", sum.failed) : "");
   if (sum.notes.length) toast(said, sum.failed ? "warning" : "success", { key: "import", replace: true, action: details });
   else toast(said, "success", { key: "import", replace: true, action: { label: t("common.undoAction"), run: () => undoImport(sum.ids) } });
   return sum;
@@ -301,18 +317,19 @@ export async function importSGFText(text, name = "goban-studio.sgf") {
     games = 1;
   }
   if (games > 1) return openCollection(text, name);
-  const d = importOne(text, name);
+  const d = await importOne(text, name);
   if (d.error) {
     toast(d.error, "error");
     return null;
   }
+  if (d.already) return openAlready(d);
   openImported(d);
   reportImport([d], { opened: true });
   return d.rec;
 }
 
 /** A file with several games: the chooser lists them (import-sheet.jsx). */
-function openCollection(input, name) {
+async function openCollection(input, name) {
   let texts = [];
   let head = [];
   try {
@@ -324,11 +341,12 @@ function openCollection(input, name) {
   }
   if (texts.length < 2) {
     // Not cut into its games after all: the first game, with the reader's own word about the rest.
-    const d = importOne(input, name);
+    const d = await importOne(input, name);
     if (d.error) {
       toast(d.error, "error");
       return null;
     }
+    if (d.already) return openAlready(d);
     openImported(d);
     reportImport([d], { opened: true });
     return d.rec;
@@ -338,10 +356,11 @@ function openCollection(input, name) {
 }
 
 /** The chooser's "Open": one game of the file, imported and opened. */
-export function importFromCollection(texts, name, index) {
-  const d = importOne(texts[index], `${baseName(name)} · ${index + 1}`);
+export async function importFromCollection(texts, name, index) {
+  const d = await importOne(texts[index], `${baseName(name)} · ${index + 1}`);
   if (d.error) return toast(d.error, "error");
   update({ sheet: null });
+  if (d.already) return openAlready(d);
   openImported(d);
   reportImport([d], { opened: true });
 }
@@ -355,7 +374,7 @@ export function importAllFromCollection(texts, name, head = []) {
         update({ sheet: null });
         const done = [];
         for (let i = 0; i < texts.length; i++) {
-          done.push(brief(importOne(texts[i], `${baseName(name)} · ${i + 1}`)));
+          done.push(brief(await importOne(texts[i], `${baseName(name)} · ${i + 1}`)));
           // Let the page breathe: a thousand problems take a moment.
           if (i % 25 === 24) await new Promise((r) => setTimeout(r));
         }
@@ -395,7 +414,7 @@ export async function importSources(sources) {
       const out = [];
       for (const s of list) {
         const data = await read(s);
-        out.push(data == null ? { name: baseName(s.name), error: t("import.unreadable") } : brief(importOne(data, s.name)));
+        out.push(data == null ? { name: baseName(s.name), error: t("import.unreadable") } : brief(await importOne(data, s.name)));
       }
       return out;
     },
@@ -406,18 +425,22 @@ export async function importSources(sources) {
 
 const isSgfName = (name) => /\.sgf$/i.test(String(name || ""));
 
-/** Files from the picker or a drop (File objects). Files that are not .sgf are left out, and said. */
+/** Files that are not records are left out of an import, and said. */
+const leftOut = (n) => n > 0 && toast(tn("import.leftOut", n), "warn");
+
+/** Files from the picker or a drop (File objects). */
 export function importFiles(files) {
   const all = [...(files || [])];
   const sgf = all.filter((f) => isSgfName(f.name));
   if (all.length && !sgf.length) return toast(t("library.onlySgf"), "warn");
+  leftOut(all.length - sgf.length);
   return importSources(sgf.map((f) => ({ name: f.name, read: async () => new Uint8Array(await f.arrayBuffer()) })));
 }
 
-/** Paths from the native dialog, a drop on the window or files opened with the app. */
 /** Paths one import takes, as many as the shell grants at once (files.zig max_open_batch). */
 export const OPEN_BATCH = 256;
 
+/** Paths from the native dialog, a drop on the window or files opened with the app. */
 export function importPaths(paths) {
   const given = [...(paths || [])];
   // The shell grants a drop's first OPEN_BATCH paths (the open dialog returns no more): the rest are said, not tried.
@@ -425,6 +448,7 @@ export function importPaths(paths) {
   if (given.length > all.length) toast(t("import.batchCut", [OPEN_BATCH, given.length]), "warn");
   const sgf = all.filter(isSgfName);
   if (all.length && !sgf.length) return toast(t("library.onlySgf"), "warn");
+  leftOut(all.length - sgf.length);
   return importSources(sgf.map((p) => ({ name: p, read: () => readFileBytes(p) })));
 }
 

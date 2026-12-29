@@ -160,7 +160,7 @@ await test("pause isolation: paused game blocks pass, undo, redo, hint, count an
   Play.togglePause();
   assert.equal(g.paused, true);
   Play.requestPass();
-  assert.equal(g.passAsk, null, "pass request blocked while paused");
+  assert.equal(g.ask, null, "pass request blocked while paused");
   Play.passNow();
   assert.equal(g.game.moveNumber, movesBefore, "passNow blocked while paused");
   Play.undo();
@@ -175,7 +175,7 @@ await test("pause isolation: paused game blocks pass, undo, redo, hint, count an
   assert.equal(g.paused, false);
 });
 
-await test("clock fairness: clockTick freezes during passAsk and end-of-game proposal", async () => {
+await test("clock fairness: clockTick freezes during a question and end-of-game proposal", async () => {
   const { Play, state, P, PM } = await loadApp();
   state.settings = { ...P.DEFAULT_SETTINGS, teaching: false, confirmMove: false };
   state.profile = PM.newProfile();
@@ -186,10 +186,10 @@ await test("clock fairness: clockTick freezes during passAsk and end-of-game pro
   Play.clockTick();
   await new Promise((res) => setTimeout(res, 30));
   const beforePassAsk = g.clock.b.left;
-  g.passAsk = "first";
+  g.ask = "first";
   Play.clockTick();
   assert.equal(g.clock.b.left, beforePassAsk, "clock does not run while pass confirmation is open");
-  g.passAsk = null;
+  g.ask = null;
   await new Promise((res) => setTimeout(res, 30));
   const beforeProposal = g.clock.b.left;
   g.proposal = true;

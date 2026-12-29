@@ -41,7 +41,7 @@ export function weekCounts(now = Date.now(), games = Games.listGames(), problems
   const played = games.filter((g) => g.source !== "import" && g.result && (g.finishedAt || g.updatedAt || 0) >= since).length;
   // A solve, not an attempt: a failed retry of an old problem updates `last` but not `solvedAt`.
   const solved = Object.values(problems).filter((p) => (p.solvedAt || 0) >= since).length;
-  const learned = Object.values(lessons).filter((l) => l?.done && (l.at || 0) >= since).length;
+  const learned = Object.values(lessons).filter((l) => l?.done && (l.doneAt || l.at || 0) >= since).length;
   // Any attempt counts as practice (Progress's dots say so too), solved or not.
   const practised = Object.values(problems).some((p) => (p.last || 0) >= since);
   return { played, solved, lessons: learned, practised };

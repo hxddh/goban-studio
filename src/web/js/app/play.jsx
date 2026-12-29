@@ -138,7 +138,7 @@ function gameFacts(g) {
 function ProposalCard() {
   const dead = state.game.proposalDead;
   return (
-    <div class="count-ask enter-up" role="status">
+    <div class="ask enter-up" role="status">
       <p>{dead ? t(dead.all ? "play.proposeCountAll" : "play.proposeCountDead", [colorName(dead.color), dead.count]) : t("play.proposeCount")}</p>
       <div class="actions">
         <Button kind="primary" size="sm" onClick={C.acceptCount}>
@@ -213,27 +213,33 @@ function turnText(g) {
   return t("play.yourTurn");
 }
 
+/** The question's yes: [its string, its look]. */
+const ASKS = { first: ["common.pass", "primary"], ends: ["common.pass", "primary"], early: ["play.countAnyway", "primary"], resign: ["common.resign", "danger"] };
+
 /**
- * The pass waiting for its confirmation, in the panel. Its button takes the
- * focus, and gives it back when the question goes.
+ * What the game asks before it goes on (game-ask.js), under the players.
+ * Its first answer takes the focus — for what cannot be taken back, the one
+ * that changes nothing — and gives it back when the question goes.
  */
-function PassAsk() {
+function AskCard({ ask }) {
   const ref = useRef(null);
+  const [yes, kind] = ASKS[ask];
+  const danger = kind === "danger";
   useEffect(() => {
     const prev = /** @type {HTMLElement | null} */ (document.activeElement);
-    ref.current?.querySelector(".btn.primary")?.focus({ preventScroll: true });
+    /** @type {HTMLElement | null} */ (ref.current?.querySelector("[data-autofocus]"))?.focus({ preventScroll: true });
     return () => {
       if (prev?.isConnected) prev.focus?.({ preventScroll: true });
     };
   }, []);
   return (
-    <div class="pass-ask enter-up" role="group" aria-label={t("play.passConfirm")} ref={ref}>
-      <p>{C.passAskText()}</p>
+    <div class="ask enter-up" role="group" aria-label={C.askText()} ref={ref}>
+      <p>{C.askText()}</p>
       <div class="actions">
-        <Button kind="primary" size="sm" onClick={C.passNow}>
-          {t("common.pass")}
+        <Button kind={danger ? "danger-solid" : "primary"} size="sm" data-ask-yes data-autofocus={danger ? undefined : true} onClick={C.answerAsk}>
+          {t(yes)}
         </Button>
-        <Button kind="ghost" size="sm" onClick={C.cancelPass}>
+        <Button kind="ghost" size="sm" data-autofocus={danger ? true : undefined} onClick={C.cancelAsk}>
           {t("common.cancel")}
         </Button>
       </div>
@@ -405,9 +411,9 @@ function PlayPanel() {
   const paused = !!g.paused && playing;
   const veil = paused && g.rated && g.opponent === "ai";
   const myTurn = g.opponent === "human" || game.turn === g.humanColor;
-  const canUndo = !!game.current.parent && !g.thinking;
+  const canUndo = C.canUndo(g) && !g.thinking;
   const note = statusNote(g);
-  const tip = playing && !note && !g.pending && !g.hint && !g.passAsk && !g.ghost ? openingTip(g) : null;
+  const tip = playing && !note && !g.pending && !g.hint && !g.ask && !g.ghost ? openingTip(g) : null;
   return (
     <aside class="panel play-panel" aria-label={t("play.panel")}>
       <h1 class="sr-only">{t("nav.play")}</h1>
@@ -429,8 +435,8 @@ function PlayPanel() {
         {g.pending && <TeachCard />}
         {g.scoring && <ScoringCard />}
         {over && !g.scoring && <ResultCard />}
-        {playing && g.passAsk && <PassAsk />}
-        {playing && g.proposal && !g.passAsk && !g.pending && !paused && <ProposalCard />}
+        {playing && g.ask && <AskCard key={g.ask} ask={g.ask} />}
+        {playing && g.proposal && !g.ask && !g.pending && !paused && <ProposalCard />}
         {g.hint && (
           <p class="note">
             <Icon name="bulb" size={15} /> {hintText(coordLabel(g.hint.x, g.hint.y, game.size), g.hint.reason)}
@@ -438,7 +444,7 @@ function PlayPanel() {
         )}
         {g.ghost && <p class="fine">{t("play.confirmHint")}</p>}
         {tip && <p class="quiet-note opening-tip">{tip}</p>}
-        {state.settings.evalNote && playing && !g.pending && !g.passAsk && <EvalNote />}
+        {state.settings.evalNote && playing && !g.pending && !g.ask && <EvalNote />}
       </div>
       {!veil && !g.scoring && (
         <NarrowFold label={t("play.moveList")}>
@@ -446,13 +452,13 @@ function PlayPanel() {
         </NarrowFold>
       )}
       {!state.engine.available && g.opponent === "ai" && <p class="fine offline-note">{t("play.offlineNote")}</p>}
-      {playing && !g.pending && !g.passAsk && (
+      {playing && !g.pending && !g.ask && (
         <div class="panel-foot">
           <div class="actions">
             <Button onClick={C.requestPass} disabled={paused || !myTurn || g.thinking}>
               {t("common.pass")}
             </Button>
-            <Button onClick={C.undo} disabled={paused || !canUndo} title={`${t("common.undo")} (${MOD}Z)`}>
+            <Button onClick={C.undo} disabled={!canUndo} title={`${t("common.undo")} (${MOD}Z)`}>
               {t("common.undo")}
             </Button>
             <Button onClick={C.askHint} disabled={paused || !myTurn || g.thinking} title={`${t("common.hint")} (${SHIFT}${MOD}H)`}>

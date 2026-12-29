@@ -205,6 +205,43 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.close();
   });
 
+  await check("shell data: a long export says how far it is beside the board, keeps Esc and the shortcuts out, and gives Settings back when it is done", async () => {
+    const page = await fresh();
+    await page.context().addInitScript(failingExportHost);
+    await page.context().addInitScript(() => {
+      window.__files["settings.json"] = JSON.stringify({ lang: "en", onboarded: true });
+      for (let i = 0; i < 120; i++) window.__files[`games/g${i}.json`] = JSON.stringify({ v: 13, id: "g" + i, createdAt: 1700000000000 + i, updatedAt: 1700000000000 + i, finishedAt: 1700000000000 + i, source: "game", sgf: "(;GM[1]SZ[9];B[ee])", meta: { size: 9, moves: 1, result: "B+R" } });
+      window.__written = "";
+      const invoke = window.zero.invoke;
+      window.zero.invoke = async (command, p) => {
+        // A slow disk, once the app is up.
+        if (command === "studio.storeRead" && window.__slow) await new Promise((r) => setTimeout(r, 120));
+        if (command === "studio.saveFileDialog") return "/out/backup.json";
+        if (command === "studio.writeTextFile") return ((window.__written += atob(p.b64 || "")), { ok: true, path: p.path });
+        return invoke(command, p);
+      };
+    });
+    await page.goto(origin + "/");
+    await page.waitForSelector(".topnav");
+    await page.waitForFunction(() => !!window.__files["games-index.json"]);
+    await page.keyboard.press("Control+,");
+    await page.click(".settings-tab[data-pane=data]");
+    await page.evaluate(() => (window.__slow = true));
+    await page.click(".settings-pane .btn:has-text('Export backup')");
+    await page.waitForSelector(".sheet [role=progressbar]");
+    await page.keyboard.press("Tab");
+    assert(await page.evaluate(() => !!document.activeElement?.closest(".sheet") && document.querySelector("#main").inert), "Tab stays on the sheet, and the page behind cannot be pressed");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Control+n");
+    assert(await page.evaluate(() => window.__state.sheet?.kind === "progress"), "it stays until it is done");
+    assert(await page.evaluate(() => document.querySelector(".sheet").getBoundingClientRect().left >= document.querySelector(".board").getBoundingClientRect().right - 1), "beside the board");
+    await page.waitForFunction(() => window.__state.sheet?.kind === "settings", null, { timeout: 15000 });
+    const keys = await page.evaluate(() => Object.keys(JSON.parse(window.__written).data).filter((k) => k.startsWith("games/")).length);
+    assert(keys === 120, `${keys} games in the file`);
+    assert(!page.errors.length, page.errors.join("; "));
+    await page.close();
+  });
+
   await check("shell data: on Windows (no menu bar) the Menu beside Settings holds the menus, with Windows shortcuts and settings checked; About opens the issue page through the host", async () => {
     const page = await fresh();
     await page.context().addInitScript(failingExportHost);
@@ -297,12 +334,13 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
       window.__queue = ["/a/one.sgf", "/a/two.sgf", "/a/three.sgf"];
       window.__handlers = {};
       window.zero.on = (name, fn) => ((window.__handlers[name] = fn), () => {});
-      const sgf = btoa("(;GM[1]FF[4]SZ[9]KM[6.5];B[ee];W[cc];B[gg])");
+      // Each its own game: the same one again would open the record that is there.
+      const sgf = (path) => btoa(`(;GM[1]FF[4]SZ[9]KM[6.5]GN[${path.replace(/\W/g, "")}];B[ee];W[cc];B[gg])`);
       const invoke = window.zero.invoke;
       window.zero.invoke = async (command, p) => {
         // Two to a reply: the rest is asked for again.
         if (command === "studio.takeOpenFiles") return { paths: window.__queue.splice(0, 2), more: window.__queue.length > 0 };
-        if (command === "studio.readTextFile") return { size: 43, b64: sgf };
+        if (command === "studio.readTextFile") return { size: atob(sgf(p.path)).length, b64: sgf(p.path) };
         return invoke(command, p);
       };
     });

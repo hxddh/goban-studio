@@ -478,7 +478,8 @@ try {
     // Clear all data and restoring a backup still ask first.
     const ctl = fs.readFileSync(path.join(root, "src/web/js/app/data-ctl.js"), "utf8");
     for (const fn of ["clearData", "offerRestore", "undoRestore"]) {
-      const at = ctl.indexOf(`export function ${fn}(`);
+      const at = ctl.search(new RegExp(`export (async )?function ${fn}\\(`));
+      assert.ok(at > 0, fn);
       assert.match(ctl.slice(at, ctl.indexOf("\n}\n", at)), /confirmAction\(\{[^]*danger: true/, `${fn} asks first`);
     }
   });
@@ -590,7 +591,7 @@ try {
   });
 
   await test("sheets: the kinds a test must open are the kinds the app has", () => {
-    assert.deepEqual([...A.SHEET_KINDS].sort(), ["confirm", "humanAsk", "importReport", "level", "newGame", "onboarding", "rename", "settings", "sgfGames", "shortcuts"]);
+    assert.deepEqual([...A.SHEET_KINDS].sort(), ["confirm", "humanAsk", "importReport", "level", "newGame", "onboarding", "progress", "rename", "settings", "sgfGames", "shortcuts"]);
   });
 } finally {
   mock.timers.reset();

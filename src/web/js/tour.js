@@ -15,7 +15,8 @@
  */
 import * as C from "./app/controller.js";
 import { state, update } from "./app/store.js";
-import { readTextFile, selftestConfig, writeTextFile } from "./host.js";
+import { selftestConfig } from "./host.js";
+import { readTextFile, writeTextFile } from "./host-files.js";
 
 const SETTLE_MS = 1500;
 const ACK_TIMEOUT_MS = 60000;

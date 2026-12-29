@@ -388,8 +388,11 @@ test "Windows device names are recognised in any case, with or without an extens
 
 // ------------------------------------------------ files the user picks
 
-/// Largest file the user's own files (backups, SGF, images) may be.
-pub const max_user_file_bytes: u64 = 64 * 1024 * 1024;
+/// Largest file the user's own files (backups, SGF, images) may be. A backup
+/// holds every game with its review, about 400 KB each, and is written and read
+/// chunk by chunk, so this only stops a runaway: the page keeps its own, smaller
+/// limit for what it reads whole (host-files.js MAX_WHOLE_BYTES).
+pub const max_user_file_bytes: u64 = 16 * 1024 * 1024 * 1024;
 /// Suffix of the temporary file a chunked user-file write goes to.
 pub const part_suffix = ".part";
 
@@ -438,6 +441,8 @@ pub fn writePath(io: std.Io, path: []const u8, bytes: []const u8, offset: u64, d
             const len = file.length(io) catch return error.Disk;
             if (len != offset) return error.OutOfOrder;
         }
+        // What is left of a file the disk had no room for would only fill it.
+        errdefer |err| if (err == error.Disk) dir.deleteFile(io, tmp) catch {};
         if (bytes.len > 0) file.writePositionalAll(io, bytes, offset) catch return error.Disk;
         if (done) durable.syncFile(io, file) catch return error.Disk;
     }

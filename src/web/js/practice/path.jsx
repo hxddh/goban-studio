@@ -110,16 +110,19 @@ function FocusLine({ wf, rows }) {
   );
 }
 
-/** The review load in a few quiet words: "4 to review today · 37 mastered". Empty while both are zero. */
+/** The review load in a few quiet words: "4 to review today · 37 mastered" ({ due, mastered }). Empty while both are zero. */
 export function loadText(load) {
   return [load.due > 0 ? tn("practice.load.due", load.due) : "", load.mastered > 0 ? tn("practice.load.mastered", load.mastered) : ""].filter(Boolean).join(" · ");
 }
 
+/** The reviews of today's list still to do, as its rows count them (the whole backlog comes back over several days). */
+export const reviewsLeft = (now) => now.items.filter((it) => it.role === "review" && !now.done.has(it.key)).length;
+
 /** The load, and the day's size as a small choice. */
-function PathMeta() {
+function PathMeta({ now }) {
   return (
     <div class="path-meta">
-      <span class="path-load">{loadText(reviewLoad(state.profile, Date.now()))}</span>
+      <span class="path-load">{loadText({ due: reviewsLeft(now), mastered: reviewLoad(state.profile, Date.now()).mastered })}</span>
       <span class="daily-size">
         <span class="fine">{t("practice.daily.label")}</span>
         <Segmented value={state.settings.dailySize} options={RULES.DAILY_SIZES.map((n) => ({ value: n, label: String(n) }))} onChange={C.setDailySize} label={t("practice.daily.label")} />
@@ -208,7 +211,7 @@ export function PracticeHome() {
             <h2 class="section-title" id="path-title">
               {t("practice.path.title")}
             </h2>
-            <PathMeta />
+            <PathMeta now={now} />
             <ol class="group path-list">
               {rows.map((row) => {
                 const left = row.items.filter((it) => !now.done.has(it.key));

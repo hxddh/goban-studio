@@ -57,7 +57,7 @@ export function SettingsSheet({ pane: open, focus }) {
   };
   const Pane = PANES[pane];
   return (
-    <Modal title={t("nav.settings")} column class="settings-sheet">
+    <Modal title={t("nav.settings")} class="settings-sheet">
       <div class="settings-split">
         <nav class="settings-nav" aria-label={t("nav.settings")} role="tablist" aria-orientation="horizontal" onKeyDown={onListKey}>
           {SETTINGS_PANES.map((p) => (
@@ -268,11 +268,13 @@ function DataPane() {
               {t("settings.reveal")}
             </Button>
           )}
-          <Button size="sm" kind="danger" onClick={C.clearData}>
-            {t("settings.clearData")}
-          </Button>
         </div>
         <UndoRestoreRow />
+      </section>
+      <section class="settings-group clear-group">
+        <Button size="sm" kind="danger" onClick={C.clearData}>
+          {t("settings.clearData")}
+        </Button>
       </section>
     </>
   );
@@ -329,7 +331,6 @@ export function LevelSheet() {
   const text = rankText(rank);
   return (
     <Modal
-      column
       title={t("onboarding.rankQuestion")}
       onClose={back}
       onEscape={back}

@@ -443,7 +443,13 @@ export default async function ({ test, assert, root }) {
     p = P.recordLesson(p, "stones-capture", { step: 1 }, 20);
     assert.deepEqual(p.lessons["stones-capture"], { done: false, step: 3, at: 20 });
     p = P.recordLesson(p, "stones-capture", { done: true }, 30);
-    assert.deepEqual(p.lessons["stones-capture"], { done: true, step: 3, at: 30 });
+    assert.deepEqual(p.lessons["stones-capture"], { done: true, step: 3, at: 30, doneAt: 30 });
+    // Read again later, it was still finished when it was; so was a lesson finished before that was kept.
+    p = P.recordLesson(p, "stones-capture", { done: true }, 90);
+    assert.deepEqual([p.lessons["stones-capture"].at, p.lessons["stones-capture"].doneAt], [90, 30]);
+    delete p.lessons["stones-capture"].doneAt;
+    p.lessons["stones-capture"].at = 40;
+    assert.equal(P.recordLesson(p, "stones-capture", { step: 1 }, 90).lessons["stones-capture"].doneAt, 40);
   });
 
   /* ------------------------------------------------- profile and records */

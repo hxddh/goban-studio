@@ -11,7 +11,7 @@
  *                         s, d, reps, lapses, rating, retired?,     // FSRS-style memory
  *                         first?, seen? } },   // the first-sight result and when
  *     mistakes: [{ id, gameId, index, theme, loss, due, ... }],  // own games only
- *     lessons: { [id]: { done, step, at } },
+ *     lessons: { [id]: { done, step, at, doneAt? } },
  *     classics: { [id]: { done, at } },             // classic games played through
  *     week: { start, focus: [key], areas? } | null,   // this week's focus, kept
  *     days: { [yyyymmdd]: count },                  // games finished and problems tried per local day
@@ -206,7 +206,7 @@ export function normalizeProfile(raw) {
   }
   const lessons = {};
   for (const [id, e] of Object.entries(obj(raw.lessons) || {})) {
-    if (obj(e)) lessons[id] = { done: e.done === true, step: Math.max(0, Math.floor(num(e.step, 0))), at: num(e.at, 0) };
+    if (obj(e)) lessons[id] = { done: e.done === true, step: Math.max(0, Math.floor(num(e.step, 0))), at: num(e.at, 0), ...(num(e.doneAt, 0) > 0 ? { doneAt: num(e.doneAt, 0) } : {}) };
   }
   const classics = {};
   for (const [id, e] of Object.entries(obj(raw.classics) || {})) if (obj(e) && e.done === true) classics[id] = { done: true, at: num(e.at, 0) };

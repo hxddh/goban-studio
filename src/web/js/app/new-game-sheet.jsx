@@ -63,7 +63,6 @@ export function NewGameSheet({ prefill }) {
   return (
     <Modal
       title={t(fromReview ? "review.playFromHere" : "common.newGame")}
-      column
       stage={fromReview ? null : <StageBoard model={openingBoard(size, h)} label={t("newGame.board")} />}
       footer={
         <>

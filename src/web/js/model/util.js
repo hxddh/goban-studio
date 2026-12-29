@@ -18,6 +18,22 @@ export function dayKey(now) {
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 }
 
+/** Whether something due at `due` is due on the local day of `now`: a review comes back with the day, not at the hour it was missed. */
+export function dueBy(due, now) {
+  const end = new Date(now);
+  end.setHours(23, 59, 59, 999);
+  return (due || 0) <= end.getTime();
+}
+
+/** Calendar days from the local day of `from` to that of `to`. */
+export function daysBetween(from, to) {
+  const day = (ms) => {
+    const d = new Date(ms);
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  };
+  return Math.round((day(to) - day(from)) / 86400000);
+}
+
 /** Days kept in profile.days (a little over a year). */
 export const MAX_DAYS_KEPT = 400;
 

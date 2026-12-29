@@ -252,6 +252,9 @@ export function MoreMenu({ id, items, label, icon = "more", text = null, left = 
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       list[(i - 1 + list.length) % list.length]?.focus();
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      list.at(e.key === "Home" ? 0 : -1)?.focus();
     } else if (e.key === "Escape") {
       e.stopPropagation();
       ref.current.querySelector("[aria-haspopup]")?.focus();

@@ -133,6 +133,9 @@ export function recordLesson(profile, id, { step = null, done = false } = {}, no
   const prev = p.lessons[id] || { done: false, step: 0, at: 0 };
   const next = { ...prev, at: now };
   if (step != null && Number.isFinite(Number(step))) next.step = Math.max(prev.step || 0, Number(step));
+  // Finished once: reading it again later is not finishing it again.
+  if (prev.done) next.doneAt = prev.doneAt || prev.at;
+  else if (done) next.doneAt = now;
   if (done) next.done = true;
   return { ...p, lessons: { ...p.lessons, [id]: next } };
 }

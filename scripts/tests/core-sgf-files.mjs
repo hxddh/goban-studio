@@ -3,7 +3,8 @@
  * a charset, odd komi values, dates, and moves that cannot be read.
  */
 import { test, MESSAGES, assert, loadSGF, setLang } from "./helpers.mjs";
-import { countGames, decodeSgf, decodeSgfBytes, guessCharset, parseDate, parseKomi } from "../../src/web/js/sgf.js";
+import { countGames, decodeSgf, decodeSgfBytes, guessCharset, parseKomi } from "../../src/web/js/sgf.js";
+import { parseDate } from "../../src/web/js/sgf-date.js";
 
 const bytes = (...parts) => new Uint8Array(parts.flatMap((p) => (typeof p === "string" ? [...Buffer.from(p, "latin1")] : p)));
 const moves = (game) => game.mainLine().slice(1).map((n) => (n.move.color > 0 ? "B" : "W") + (n.move.pass ? "pass" : `${n.move.x},${n.move.y}`));
@@ -195,12 +196,19 @@ await test("SGF dates: the record's own date is kept as written, and a record wi
   // Dots and slashes are read as hyphens.
   assert.equal(dt(loadSGF("(;SZ[19]DT[2019.03.07];B[aa])").game.toSGF()), "2019-03-07");
   assert.equal(dt(loadSGF("(;SZ[19]DT[2019/03/07];B[aa])").game.toSGF()), "2019-03-07");
-  // No DT, an empty one or one that is not a date: no date, never today's.
-  for (const head of ["", "DT[]", "DT[2020-13-45]", "DT[yesterday]", "DT[1846-9-11]", "DT[12-25]", "DT[1846,1847-01,15-02-03x]"]) {
+  assert.equal(dt(loadSGF("(;SZ[19]DT[1846-9-1];B[aa])").game.toSGF()), "1846-09-01");
+  // No DT, or an empty one: no date, never today's.
+  for (const head of ["", "DT[]"]) {
     const g = loadSGF(`(;SZ[19]${head};B[aa])`).game;
     assert.equal(dt(g.toSGF()), null, head);
     assert.equal(g.date, null, head);
     assert.equal(g.dateText, "", head);
+  }
+  // One that is not a date is nobody's to throw away: it goes out as it came.
+  for (const text of ["2020-13-45", "yesterday", "Spring 1846", "12-25", "1846,1847-01,15-02-03x", "弘化3年7月21日"]) {
+    const g = loadSGF(`(;SZ[19]DT[${text}];B[aa])`).game;
+    assert.equal(dt(g.toSGF()), text);
+    assert.equal(g.date, null, text);
   }
   assert.deepEqual(parseDate("1933-10-16,17").date, new Date(1933, 9, 16));
   assert.deepEqual(parseDate(" 1846 , 1847 "), { text: "1846,1847", date: new Date(1846, 0, 1) });

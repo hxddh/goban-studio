@@ -4,7 +4,7 @@
  */
 import { MEMORY, RATING, retrievability } from "./memory.js";
 import { normalizeProfile } from "./profile.js";
-import { dayKey, finite } from "./util.js";
+import { dayKey, dueBy, finite } from "./util.js";
 
 /* ============================================================ due reviews */
 
@@ -17,7 +17,7 @@ export function byRetrievability(now) {
 }
 
 /**
- * What is due for review at `now`: { mistakes: [drill…], problems: [id…] },
+ * What is due for review on the day of `now`: { mistakes: [drill…], problems: [id…] },
  * each lowest retrievability first, at most MEMORY.REVIEW_CAP problems (an
  * overdue backlog after time away comes back over several days, the
  * most-forgotten first). Retired items are never due.
@@ -25,17 +25,17 @@ export function byRetrievability(now) {
 export function due(profile, now = 0) {
   const p = normalizeProfile(profile);
   const order = byRetrievability(now);
-  const mistakes = p.mistakes.filter((m) => !m.retired && (m.due || 0) <= now).sort(order);
+  const mistakes = p.mistakes.filter((m) => !m.retired && dueBy(m.due, now)).sort(order);
   const problems = Object.entries(p.problems)
-    .filter(([, e]) => !e.retired && e.due && e.due <= now)
+    .filter(([, e]) => isDue(e, now))
     .sort((a, b) => order(a[1], b[1]))
     .slice(0, MEMORY.REVIEW_CAP)
     .map(([id]) => id);
   return { mistakes, problems };
 }
 
-/** The problem record is due for review at `now`. */
-export const isDue = (e, now) => !!e && !e.retired && e.due > 0 && e.due <= now;
+/** The problem record is due for review on the day of `now`. */
+export const isDue = (e, now) => !!e && !e.retired && e.due > 0 && dueBy(e.due, now);
 
 /**
  * Reviews already done on the local day of `now`: problems tried again
@@ -74,7 +74,7 @@ export function isMastered(e) {
 export function reviewLoad(profile, now = 0) {
   const p = normalizeProfile(profile);
   const entries = Object.values(p.problems).filter((e) => e.tries > 0);
-  const drills = p.mistakes.filter((m) => !m.retired && (m.due || 0) <= now).length;
+  const drills = p.mistakes.filter((m) => !m.retired && dueBy(m.due, now)).length;
   const overdue = entries.filter((e) => isDue(e, now)).length + drills;
   const reviewed = reviewsToday(p, now);
   const mastered = entries.filter(isMastered).length;

@@ -101,7 +101,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, audi
       }
       for (let i = 0; i < 2; i++) {
         await page.keyboard.press("Control+Shift+P");
-        await page.click(".pass-ask .btn.primary");
+        await page.click(".ask .btn.primary");
       }
       await page.waitForSelector(".score-card");
       await page.click(".score-card .btn.primary");

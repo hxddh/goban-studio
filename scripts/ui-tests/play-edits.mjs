@@ -187,7 +187,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     assert(await page.evaluate(() => window.__state.toasts.filter((x) => x.message.startsWith("You took back a move or used a hint")).length <= 1), "said once per game");
     await page.click(".panel .menu-wrap > button");
     await page.click(".menu [role=menuitem] >> nth=-1");
-    await page.click(".sheet-foot .btn.primary");
+    await page.click(".ask [data-ask-yes]");
     await page.waitForSelector(".review-layer .review-result");
     const note = await page.textContent(".review-result .unrated-note");
     assert(note === "You took back moves: your level follows your own moves, not the result", note);
@@ -202,25 +202,25 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     await play(page, WALLS.slice(0, 16));
     // The first pass: a question in the panel, its button focused; Esc takes it away.
     await page.keyboard.press("Control+Shift+P");
-    await page.waitForSelector(".panel .pass-ask");
+    await page.waitForSelector(".panel .ask");
     assert(await page.evaluate(() => window.__state.sheet === null && !document.querySelector(".sheet")), "no sheet for a pass");
-    await page.waitForFunction(() => document.activeElement?.matches(".pass-ask .btn.primary"), null, { timeout: 2000 }).catch(() => {
+    await page.waitForFunction(() => document.activeElement?.matches(".ask .btn.primary"), null, { timeout: 2000 }).catch(() => {
       throw new Error("the question's action does not take the focus");
     });
     assert((await page.locator(".panel .btn.primary:visible").count()) === 1, "one primary in the panel");
     await page.keyboard.press("Escape");
-    await page.waitForSelector(".pass-ask", { state: "detached" });
+    await page.waitForSelector(".ask", { state: "detached" });
     assert(await page.evaluate(() => window.__state.game.game.moveNumber === 16), "Esc did not pass");
     await page.keyboard.press("Control+Shift+P");
-    await page.click(".pass-ask .btn.primary");
+    await page.click(".ask .btn.primary");
     await page.waitForFunction(() => window.__state.game.game.moveNumber === 17);
     let status = await page.textContent(".status-line");
     assert(/^Black passed/.test(status) && status.includes("White to play"), status);
     // White plays on; Black's next pass needs no question, and Undo takes it back.
     await play(page, [[5, 8]]);
     await page.keyboard.press("Control+Shift+P");
-    await page.waitForFunction(() => window.__state.game.game.moveNumber === 19 && window.__state.game.passAsk === null);
-    assert((await page.locator(".pass-ask").count()) === 0, "a later pass is played at once");
+    await page.waitForFunction(() => window.__state.game.game.moveNumber === 19 && window.__state.game.ask === null);
+    assert((await page.locator(".ask").count()) === 0, "a later pass is played at once");
     status = await page.textContent(".status-line");
     assert(status.startsWith("Black passed"), status);
     assert(await page.evaluate(() => !document.querySelector(".panel .actions .btn:nth-child(2)").disabled), "Undo is available");
@@ -231,9 +231,9 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     await page.keyboard.press("Control+Shift+P");
     await page.waitForFunction(() => window.__state.game.game.moveNumber === 20);
     await page.keyboard.press("Control+Shift+P");
-    await page.waitForSelector(".pass-ask");
-    assert((await page.textContent(".pass-ask p")).includes("the game ends and is counted"), await page.textContent(".pass-ask p"));
-    await page.click(".pass-ask .btn.primary");
+    await page.waitForSelector(".ask");
+    assert((await page.textContent(".ask p")).includes("the game ends and is counted"), await page.textContent(".ask p"));
+    await page.click(".ask .btn.primary");
     await page.waitForSelector(".score-card .btn.primary:not([disabled])");
     // The count is on the board: territory of both colours, and a dead group fades.
     const onBoard = () =>

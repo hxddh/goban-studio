@@ -3,6 +3,7 @@
  * the move on the board with its reason and its two lines, a classic's own
  * moments, and a key move tried again. Out of review.jsx.
  */
+import { useEffect } from "preact/hooks";
 import { BLACK, coordLabel, formatPoints } from "../rules.js";
 import { currentLang, t, tn } from "../i18n.js";
 import { state, useSlice } from "./store.js";
@@ -62,26 +63,29 @@ function Moment({ km }) {
         <span>{moveOf(km, r.game.size)}</span>
         <em>{lossOf(km)}</em>
       </p>
-      <div class="seg-mini moment-lines" role="group" aria-label={t("story.title")}>
-        {(story?.better?.length > 0 || (km.best && !km.best.pass)) && lineButton("better", t("story.better"))}
-        {lineButton("played", t("story.played"))}
-        {C.canTry(km.index) && (
-          <button type="button" class="try-again" onClick={() => C.tryAgain(km.index)}>
-            {t("try.again")}
-          </button>
+      {km.again.length > 0 && <p class="fine">{t("why.again", [km.again.slice(0, 5).join(t("today.week.sep"))])}</p>}
+      {/* What there is to look at stays in view however long the words are (styles.css .moment-show). */}
+      <div class="moment-show">
+        <div class="seg-mini moment-lines" role="group" aria-label={t("story.title")}>
+          {(story?.better?.length > 0 || (km.best && !km.best.pass)) && lineButton("better", t("story.better"))}
+          {lineButton("played", t("story.played"))}
+          {C.canTry(km.index) && (
+            <button type="button" class="try-again" onClick={() => C.tryAgain(km.index)}>
+              {t("try.again")}
+            </button>
+          )}
+        </div>
+        {step && (
+          <p class="story">
+            <IconButton icon="prev" size={16} label={t("review.previous")} disabled={v.step === 0} onClick={() => C.showStory(km, line, v.step - 1)} />
+            <span aria-live="polite">
+              {t("story.step", [step.n, steps.length, storyText(step)])}
+              {line === "played" && story.playedFrom === "game" && t("story.playedGame")}
+            </span>
+            <IconButton icon="next" size={16} label={t("review.next")} disabled={v.step >= steps.length - 1} onClick={() => C.showStory(km, line, v.step + 1)} />
+          </p>
         )}
       </div>
-      {step && (
-        <p class="story">
-          <IconButton icon="prev" size={16} label={t("review.previous")} disabled={v.step === 0} onClick={() => C.showStory(km, line, v.step - 1)} />
-          <span aria-live="polite">
-            {t("story.step", [step.n, steps.length, storyText(step)])}
-            {line === "played" && story.playedFrom === "game" && t("story.playedGame")}
-          </span>
-          <IconButton icon="next" size={16} label={t("review.next")} disabled={v.step >= steps.length - 1} onClick={() => C.showStory(km, line, v.step + 1)} />
-        </p>
-      )}
-      {km.again.length > 0 && <p class="fine">{t("why.again", [km.again.slice(0, 5).join(t("today.week.sep"))])}</p>}
     </article>
   );
 }
@@ -122,7 +126,7 @@ function noMistakesText(r) {
   const lead = pts.length ? pts[pts.length - 1].scoreLead : 0;
   const me = r.meta.humanColor ?? null;
   if (me == null) return t("review.noKeyMovesNeutral");
-  const lost = res ? res.startsWith("B") !== (me === BLACK) : me * lead < -2;
+  const lost = res ? /^[BW]\+/.test(res) && res.startsWith("B") !== (me === BLACK) : me * lead < -2;
   return lost ? t("review.noKeyMovesBehind") : t("review.noKeyMoves");
 }
 
@@ -270,4 +274,15 @@ export function TryCard() {
       </div>
     </section>
   );
+}
+
+/** Keep `--foot-h` of the panel the height of its foot: what stands on it knows where that is. */
+export function useFootHeight(panel) {
+  useEffect(() => {
+    const foot = panel.current?.querySelector(".panel-foot");
+    if (!foot) return;
+    const ro = new ResizeObserver(() => panel.current?.style.setProperty("--foot-h", `${foot.offsetHeight}px`));
+    ro.observe(foot);
+    return () => ro.disconnect();
+  }, [panel]);
 }

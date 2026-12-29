@@ -276,6 +276,8 @@ export function createStore({ backend = null, onError = null, delay = WRITE_DELA
   /** key → "put" | "remove" held back (blocked key, or read-only). */
   const held = new Map();
   let readOnly = false;
+  /** While a restore has the store (takeOver): what everything else would write, by key. @type {Map<string, () => void> | null} */
+  let waiting = null;
   let migrator = migrate;
   /** Damaged files left in place (and blocked) rather than moved aside: open's `keepDamaged`. */
   let keepDamaged = new Set();
@@ -450,6 +452,21 @@ export function createStore({ backend = null, onError = null, delay = WRITE_DELA
     return true;
   }
 
+  function put(key, value) {
+    checkKey(key);
+    if (value === undefined) throw new Error("store.put needs a value; use remove()");
+    mem.set(key, value);
+    disk.delete(key);
+    schedule(key, "put");
+  }
+
+  function remove(key) {
+    checkKey(key);
+    mem.delete(key);
+    disk.delete(key);
+    schedule(key, "remove");
+  }
+
   const lazyOf = (prefixes) => (key) => key.startsWith(BAD_PREFIX) || prefixes.some((p) => p && key.startsWith(p));
 
   const api = {
@@ -578,30 +595,35 @@ export function createStore({ backend = null, onError = null, delay = WRITE_DELA
 
     /** Set `key` to `value` (JSON) now; written after the debounce. */
     put(key, value) {
-      checkKey(key);
-      if (value === undefined) throw new Error("store.put needs a value; use remove()");
-      mem.set(key, value);
-      disk.delete(key);
-      schedule(key, "put");
+      if (waiting) waiting.set(key, () => put(key, value));
+      else put(key, value);
     },
 
     remove(key) {
-      checkKey(key);
-      mem.delete(key);
-      disk.delete(key);
-      schedule(key, "remove");
+      if (waiting) waiting.set(key, () => remove(key));
+      else remove(key);
     },
 
     /**
-     * Replace every key with `data` ({ key: value }); used by backup import.
-     * Keys under a `keep` prefix (snapshots) and the copies of damaged
-     * files stay as they are.
+     * Take the store over (a restore, which replaces everything in it and
+     * takes a while): the same store, whose writes go through, while every
+     * other put and remove waits. release(true) then lets those go ahead
+     * (nothing was replaced); release(false) forgets them (they belong to
+     * what is no longer there).
      */
-    replaceAll(data, { keep = [] } = {}) {
-      for (const key of Object.keys(data)) checkKey(key);
-      const kept = (k) => k.startsWith(BAD_PREFIX) || keep.some((p) => k.startsWith(p));
-      for (const key of api.list("")) if (!(key in data) && !kept(key)) api.remove(key);
-      for (const [key, value] of Object.entries(data)) api.put(key, value);
+    takeOver() {
+      if (waiting) throw new Error("the store is taken over already");
+      waiting = new Map();
+      return Object.assign(Object.create(api), {
+        put,
+        remove,
+        /** @param {boolean} goAhead */
+        release(goAhead) {
+          const ops = waiting;
+          waiting = null;
+          if (goAhead) for (const op of ops?.values() || []) op();
+        },
+      });
     },
 
     /** Every key and value now in memory: { key: value } (`except`: prefixes left out). */

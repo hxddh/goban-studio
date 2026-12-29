@@ -53,7 +53,8 @@ import * as Engine from "./engine.js";
 import * as KataGo from "./katago.js";
 import { APP_VERSION } from "./version.js";
 import * as Models from "./models.js";
-import { hasNative, nativeInvoke, selftestConfig, setNativeMenus, updateCancel, updateDownload, updateStatus, writeTextFile } from "./host.js";
+import { hasNative, nativeInvoke, selftestConfig, setNativeMenus, updateCancel, updateDownload, updateStatus } from "./host.js";
+import { writeTextFile } from "./host-files.js";
 
 export const REQUIRED = ["bridge", "ui", "analyze19", "analyze9", "handicapMove", "async", "stream", "incremental", "cancel", "menus", "languages", "localFiles", "userPath"];
 const MAX_FRAME_GAP_MS = 250;

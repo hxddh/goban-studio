@@ -5,7 +5,8 @@
  * The fake host keeps the same rules as store.zig writePath / readPath.
  */
 import { test, assert, bundle, fs, path, root } from "./helpers.mjs";
-import { FEEDBACK_URL, FILE_CHUNK_BYTES, installFlushHook, openFeedback, openFileDialog, readFileChunks, revealDataDir, saveFileDialog, writeFileChunks } from "../../src/web/js/host.js";
+import { FEEDBACK_URL, installFlushHook, openFeedback, openFileDialog, revealDataDir, saveFileDialog } from "../../src/web/js/host.js";
+import { FILE_CHUNK_BYTES, MAX_WHOLE_BYTES, fileStream, readFileChunks, writeFileChunks, writeFilePieces } from "../../src/web/js/host-files.js";
 import { INSTALL_ERRORS, installFallsBack, installMessageKey, interpretInstallStatus } from "../../src/web/js/update.js";
 import * as Sign from "../signing-notes.mjs";
 import { ENGINE_FILES, INSTALL_FILES, NET_FILES, SHELL_FILES, shellSource } from "../shell-source.mjs";
@@ -65,6 +66,28 @@ await test("shell files: a backup larger than one chunk is written in order and 
   assert.equal(back.length, text.length);
   assert.equal(back, text);
   assert.equal(h.calls.filter((c) => c.command === "studio.readTextFile").length, 3);
+});
+
+await test("shell files: a file made piece by piece is written in whole chunks and streamed back, never all at once", async () => {
+  const h = fakeHost();
+  const lines = Array.from({ length: 900 }, (_, i) => `"games/g-${i}.json":${JSON.stringify("黑白".repeat(300 + i))},\n`);
+  await writeFilePieces("/x/backup.json", (async function* () { yield* lines; })(), h.call);
+  const sizes = h.calls.map((c) => c.bytes);
+  assert.ok(sizes.length > 3);
+  assert.ok(sizes.slice(0, -1).every((n) => n === FILE_CHUNK_BYTES), "every chunk but the last is full");
+  const file = await fileStream("/x/backup.json", h.call);
+  assert.equal(file.size, h.files.get("/x/backup.json").length);
+  for (let twice = 0; twice < 2; twice++) {
+    const parts = [];
+    for await (const b of file.pieces()) parts.push(b);
+    assert.equal(Buffer.concat(parts).toString("utf8"), lines.join(""), "as often as asked");
+  }
+  // A piece that cannot be made leaves no finished file.
+  await assert.rejects(writeFilePieces("/x/half.json", (async function* () { yield "a"; throw new Error("Disk"); })(), h.call));
+  assert.equal(h.files.has("/x/half.json"), false);
+  // What is read whole has a limit; a record is never near it.
+  const huge = async () => ({ size: MAX_WHOLE_BYTES + 1, b64: "AAAA" });
+  await assert.rejects(readFileChunks(huge, "/x/huge.sgf"), /TooLarge/);
 });
 
 await test("shell files: a file that is exactly a chunk long, and an empty one, read back", async () => {

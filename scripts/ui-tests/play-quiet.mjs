@@ -76,16 +76,16 @@ export default async function ({ check, assert, fresh, origin, clickPoint }) {
       Object.defineProperty(g, "proposalDead", { get: () => ({ color: -1, count: 12, all: false }), set: () => {}, configurable: true });
     });
     await clickPoint(page, 9, 3);
-    await page.waitForSelector(".count-ask");
+    await page.waitForSelector(".ask");
     await page.waitForTimeout(600);
     const at = await page.evaluate(() => {
-      const card = document.querySelector(".count-ask").getBoundingClientRect();
+      const card = document.querySelector(".ask").getBoundingClientRect();
       const board = window.__board.canvas.getBoundingClientRect();
-      const free = [...document.querySelectorAll(".count-ask .btn")].every((b) => {
+      const free = [...document.querySelectorAll(".ask .btn")].every((b) => {
         const r = b.getBoundingClientRect();
         return [r.left + 3, r.right - 3].every((x) => b.contains(document.elementFromPoint(x, r.top + r.height / 2)));
       });
-      return { clear: card.left >= board.right || card.top >= board.bottom, free, text: document.querySelector(".count-ask p").textContent };
+      return { clear: card.left >= board.right || card.top >= board.bottom, free, text: document.querySelector(".ask p").textContent };
     });
     assert(at.clear && at.free, JSON.stringify(at));
     assert(at.text.startsWith("12 White stones can no longer live"), at.text);

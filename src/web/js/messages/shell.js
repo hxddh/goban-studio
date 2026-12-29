@@ -61,7 +61,7 @@ export const SHELL = {
   "shortcuts.browse": m("复盘时前后翻手（对局中不起作用）", "Step through moves in a review (not during a game)", "복기에서 수 넘기기 (대국 중에는 안 됨)", "検討で手を進める・戻す（対局中は無効）"),
   "shortcuts.continue": m("进入下一步或下一题", "Next step or problem", "다음 단계 또는 문제", "次のステップ・問題へ"),
   "shortcuts.board": m("用键盘在棋盘上移动并落子", "Move on the board and place a stone", "키보드로 판 위를 움직이고 착수", "キーボードで盤上を移動して打つ"),
-  "shortcuts.close": m("关闭面板或退出专注模式", "Close a panel or leave focus mode", "창 닫기 또는 집중 모드 종료", "パネルを閉じる・集中モード終了"),
+  "shortcuts.close": m("关闭面板，或取消正在问的事", "Close a panel, or take back what is being asked", "창 닫기 또는 묻고 있는 것 취소", "パネルを閉じる・確認を取り消す"),
   "shortcuts.history": m("后退 / 前进", "Back / forward", "뒤로 / 앞으로", "戻る / 進む"),
 
   "onboarding.welcome": m("欢迎来到 Goban Studio", "Welcome to Goban Studio", "Goban Studio에 오신 것을 환영합니다", "Goban Studioへようこそ"),
@@ -259,7 +259,7 @@ export const SHELL = {
   "rules.japaneseNote": m("数目：地加提子。贴 6.5 目，让子棋贴 0.5 目。", "Territory scoring: territory plus prisoners. Komi 6.5; 0.5 in handicap games.", "계지: 집과 사석을 셉니다. 덤 6.5, 접바둑은 덤 0.5입니다.", "計地：地とアゲハマを数えます。コミ6.5目、置き碁はコミ0.5目です。"),
   "rules.chineseNote": m("数子：盘上活子加围住的空点，提子不计。贴 7.5 目（3¾ 子）。让子棋贴 0.5 目，白方另得让子数的目数。", "Area scoring: your stones on the board plus the points they surround; prisoners don't count. Komi 7.5. In handicap games komi is 0.5 and White gets 1 point per handicap stone.", "계자: 판 위의 살아 있는 돌과 둘러싼 빈 점을 셉니다. 따낸 돌은 세지 않습니다. 덤 7.5. 접바둑은 덤 0.5에 치석 한 점마다 백이 1집을 더 받습니다.", "計子：盤上の生き石と囲んだ空点を数えます。アゲハマは数えません。コミ7.5目。置き碁はコミ0.5目で、置き石1子につき白に1目を加えます。"),
   "rules.koreanNote": m("数目，算法与日本规则相同。贴 6.5 目，让子棋贴 0.5 目。", "Territory scoring, counted as under Japanese rules. Komi 6.5; 0.5 in handicap games.", "계지: 일본 규칙과 같은 방식으로 셉니다. 덤 6.5, 접바둑은 덤 0.5입니다.", "計地：日本ルールと同じ方法で数えます。コミ6.5目、置き碁はコミ0.5目です。"),
-  "rules.unsupported": m("这个 SGF 使用的是 {0} 规则，Goban Studio 无法按这个规则正确数棋，因此没有导入。支持的规则：日本、中国、韩国。", "This SGF uses {0} rules, which Goban Studio cannot score correctly, so it was not imported. Supported: Japanese, Chinese and Korean rules.", "이 SGF는 {0} 규칙을 사용합니다. Goban Studio는 이 규칙으로 정확히 계가할 수 없어 가져오지 않았습니다. 지원 규칙: 일본, 중국, 한국 규칙.", "このSGFは{0}ルールを使用しています。Goban Studioではこのルールで正しく計算できないため、読み込みませんでした。対応ルール：日本・中国・韓国ルール。"),
+  "rules.unsupported": m("这个 SGF 使用的是 {0} 规则，Goban Studio 无法按这个规则正确数棋，因此没有导入。支持日本、韩国、中国规则，以及 AGA、新西兰、应氏等数子规则。", "This SGF uses {0} rules, which Goban Studio cannot score correctly, so it was not imported. Supported: Japanese, Korean and Chinese rules, and other area rules (AGA, New Zealand, Ing).", "이 SGF는 {0} 규칙을 사용합니다. Goban Studio는 이 규칙으로 정확히 계가할 수 없어 가져오지 않았습니다. 지원 규칙: 일본, 한국, 중국 규칙과 AGA, 뉴질랜드, 잉창치 규칙.", "このSGFは{0}ルールを使用しています。Goban Studioではこのルールで正しく計算できないため、読み込みませんでした。対応ルール：日本・韓国・中国ルールと、AGA・ニュージーランド・応氏ルール。"),
 
   "strength.label": m("{0}（±{1}）", "{0} (±{1})", "{0} (±{1})", "{0}（±{1}）"),
   "strength.about": m("± 是估计的误差范围：你的真实棋力多半在这个区间里。", "± is the margin of the estimate: your real level is most likely within it.", "±는 추정의 오차 범위입니다. 실제 기력은 대개 이 범위 안에 있습니다.", "± は推定の幅です。実際の棋力はたいていこの範囲に入ります。"),
@@ -436,6 +436,11 @@ export const SHELL = {
     "以前のバージョンのバックアップのため、このバージョンでは読み込みません。",
   ),
   "backup.error.newerVersion": m("这份备份来自更新的版本，请先更新 Goban Studio。", "This backup is from a newer version. Update Goban Studio first.", "더 새 버전에서 만든 백업입니다. 먼저 Goban Studio를 업데이트하세요.", "新しいバージョンのバックアップです。先に Goban Studio を更新してください。"),
+  "backup.error.unreadable": m("读不出这个文件。你的数据没有变化。", "This file couldn't be read. Your data is unchanged.", "이 파일을 읽을 수 없습니다. 데이터는 그대로입니다.", "このファイルを読み取れませんでした。データは変わっていません。"),
+  "backup.exporting": m("正在保存备份…", "Saving the backup…", "백업을 저장하는 중…", "バックアップを保存しています…"),
+  "backup.checking": m("正在检查备份…", "Checking the backup…", "백업을 확인하는 중…", "バックアップを確認しています…"),
+  "backup.restoring": m("正在恢复…", "Restoring…", "복원하는 중…", "復元しています…"),
+  "backup.progress": m("{0} / {1}", "{0} / {1}", "{0} / {1}", "{0} / {1}"),
   "backup.saved": m("备份已保存", "Backup saved", "백업을 저장했습니다", "バックアップを保存しました"),
   // Restoring a backup (data/backup.js, controller.js).
   "backup.restore.safety": m("恢复前会先保存一份现有数据，30 天内可以在“设置 → 数据”中撤销。", "Your current data is copied first; you can undo this in Settings → Data for 30 days.", "복원하기 전에 현재 데이터를 복사해 둡니다. 30일 동안 설정 → 데이터에서 되돌릴 수 있습니다.", "復元の前に今のデータを複製します。30日間は 設定 → データ から元に戻せます。"),

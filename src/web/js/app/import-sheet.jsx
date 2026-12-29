@@ -36,7 +36,6 @@ export function SgfGamesSheet({ name, texts, head = [] }) {
   return (
     <Modal
       title={tn("import.gamesTitle", total)}
-      wide
       class="import-sheet"
       footer={
         <>
@@ -71,10 +70,7 @@ export function SgfGamesSheet({ name, texts, head = [] }) {
                         <strong>{entryTitle(e)}</strong>
                         <span>{entryFacts(e)}</span>
                       </span>
-                      <span class="row-continue">
-                        {t("import.open")}
-                        <Icon name="next" size={14} />
-                      </span>
+                      <span class="row-action">{t("import.open")}</span>
                     </button>
                   )}
                 </li>
@@ -95,7 +91,7 @@ export function SgfGamesSheet({ name, texts, head = [] }) {
 }
 
 export function ImportReportSheet({ summary, undoable = true }) {
-  const said = [summary.imported ? tn("import.done", summary.imported) : "", summary.failed ? tn("import.failedN", summary.failed) : ""].filter(Boolean).join(t("a11y.sentence"));
+  const said = [summary.imported ? tn("import.done", summary.imported) : "", summary.already ? tn("import.alreadyN", summary.already) : "", summary.failed ? tn("import.failedN", summary.failed) : ""].filter(Boolean).join(t("a11y.sentence"));
   return (
     <Modal
       title={t("import.reportTitle")}

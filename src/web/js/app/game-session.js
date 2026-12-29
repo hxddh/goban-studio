@@ -46,7 +46,21 @@ export function opponentOf(meta = {}) {
   return { rank: o.label, impl: o.impl };
 }
 
+/**
+ * Play went on after a count ("Keep playing"), which the moves alone do not
+ * say: they still have two passes in a row. Those before `at` end nothing.
+ */
+export function goOnFrom(game, at) {
+  if (!Number.isInteger(at) || game.current.result) return;
+  let passes = 0;
+  for (let n = game.current; n?.move?.pass; n = n.parent) passes++;
+  game.current.passes = Math.min(passes, Math.max(0, game.moveNumber - at));
+  game.current.phase = game.current.passes >= 2 ? "scoring" : "playing";
+}
+
 export function freshGameState(game, meta = {}) {
+  if (meta.from > 0) game.from = meta.from;
+  goOnFrom(game, meta.resumedAt);
   // A new game ends whatever the last one still had queued (its
   // pondering); the last game's analysis carries on in the background
   // (play/analysis.js).
@@ -83,11 +97,13 @@ export function freshGameState(game, meta = {}) {
     pending: null, // teaching warning waiting for the player's choice
     proposalDead: null, // the stones it takes for dead, when there are many
     proposal: false, // "the game looks finished — count?"
-    proposalSeen: -1, // The move number of the last "keep playing"
+    proposalSeen: Number.isInteger(meta.proposalSeen) ? meta.proposalSeen : -1, // The move number of the last "keep playing"
+    settledAt: -1, // the move at which the engine last said a count would come out right
+    resumedAt: Number.isInteger(meta.resumedAt) ? meta.resumedAt : -1, // the move at which play went on after a count
     aiLow: 0,
     ghost: null, // two-click placement
     redo: [], // moves taken back that Redo can play again: one list of moves per undo
-    passAsk: null, // the pass waiting for its inline confirmation: "first" | "ends"
+    ask: null, // the question under the players: "first" | "ends" | "early" | "resign" (game-ask.js)
     assistSaid: false, // "this game will not be rated" was said
     captureFx: null,
     analysis: null, // whole-game analysis, shared with review
@@ -137,6 +153,11 @@ export function persistCurrent() {
     aided: Object.keys(g.aided).length ? g.aided : undefined,
     reviewed: g.reviewed || undefined,
     early: g.early || undefined,
+    from: g.game.from || undefined,
+    resumedAt: g.resumedAt >= 0 ? g.resumedAt : undefined,
+    proposalSeen: g.proposalSeen >= 0 ? g.proposalSeen : undefined,
+    // The offer to count, while it stands for the position on the board.
+    settled: g.settledAt === g.game.moveNumber ? { at: g.settledAt, dead: g.proposalDead } : undefined,
     clock: g.clock,
     rated: g.rated,
   });
@@ -157,6 +178,8 @@ function recordMeta(g) {
     aided: Object.keys(g.aided).length ? g.aided : undefined,
     reviewed: g.reviewed || undefined,
     early: g.early || undefined,
+    from: g.game.from || undefined,
+    resumedAt: g.resumedAt >= 0 ? g.resumedAt : undefined,
     source: "game",
   };
 }
@@ -182,7 +205,7 @@ export function saveToLibrary({ quiet = false } = {}) {
 /* ------------------------------------------- Unfinished games */
 
 /** Moves the player made in a game (both sides' in a game between two people). */
-function humanMoves(g = state.game) {
+export function humanMoves(g = state.game) {
   if (!g) return 0;
   let n = 0;
   for (const node of g.game.mainLine()) if (node.move && (g.opponent === "human" || node.move.color === g.humanColor)) n++;

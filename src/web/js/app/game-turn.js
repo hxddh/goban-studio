@@ -1,7 +1,7 @@
 /**
  * A turn of the game: the player's move, the computer's reply and its
- * failure, the teaching game's proposals, undo and redo, passing, resigning
- * and hints.
+ * failure, the teaching game's proposals, undo and redo, and hints.
+ * (What asks first — a pass, a count, a resignation — is game-ask.js.)
  */
 import { coordLabel } from "../rules.js";
 import * as Engine from "../engine.js";
@@ -9,14 +9,13 @@ import { t } from "../i18n.js";
 import * as Audio from "../audio.js";
 import { state, update, updateSlice, toast, announce } from "./store.js";
 import { moveText } from "../a11y.js";
-import { confirmAction, teachingOn } from "./ctl-core.js";
-import { colorName } from "./game-view.js";
+import { teachingOn } from "./ctl-core.js";
 import { countFits, deadSide } from "../play/scoring-check.js";
 import { countReady, resignStep, thinkTime } from "./feel.js";
 import { moveMade } from "../model/clock.js";
 import { hintNeedsIdle, hintReason, hintText } from "./teach-why.js";
 import { judgeMove } from "./teach-judge.js";
-import { cacheEval, gameOver, gameSignal, isComputerTurn, noteAided, noteAssisted, persistCurrent, playReviewing } from "./game-session.js";
+import { cacheEval, gameOver, gameSignal, goOnFrom, humanMoves, isComputerTurn, noteAided, noteAssisted, persistCurrent, playReviewing } from "./game-session.js";
 import { finishGame, startScoring, toggleDead } from "./game-end.js";
 
 /* ------------------------------------------------------------ moves */
@@ -33,7 +32,7 @@ export function humanPlay(x, y) {
   if (g.scoring) return toggleDead(x, y);
   if (g.thinking || g.pending || g.game.phase !== "playing" || gameOver(g)) return;
   if (g.opponent === "ai" && g.game.turn !== g.humanColor) return;
-  g.passAsk = null;
+  g.ask = null;
   if (!g.game.canPlay(x, y).ok) {
     const res = g.game.canPlay(x, y);
     toast(t("error." + (res.reason || "illegal")), "warn");
@@ -89,11 +88,14 @@ function playOnGame(x, y, { human = false } = {}) {
   return true;
 }
 
-function afterMove({ human = false } = {}) {
+/** What follows every move and pass: the count when both have passed, else the other side. */
+export function afterMove({ human = false } = {}) {
   const g = state.game;
   g.hint = null;
   g.eval = null;
   g.proposal = false;
+  // A move of the computer's own: what was taken back does not fit after it.
+  if (!human && g.opponent === "ai") g.redo = [];
   if (g.game.phase === "scoring" && !g.scoring) startScoring();
   persistCurrent();
   updateSlice("game");
@@ -139,12 +141,18 @@ function proposalWaits(g) {
   return g.proposalSeen >= 0 && g.game.moveNumber < g.proposalSeen + 6;
 }
 
-/** Offer the count when the board is settled and it would come out right. */
+/**
+ * Offer the count when the board is settled and it would come out right. That
+ * it would is remembered with the move (`settledAt`), whether or not it is
+ * offered: a count asked for there later is not an early one (game-ask.js).
+ */
 function propose(g, a) {
-  const dead = !proposalWaits(g) && countFits(g.game, a);
+  const dead = countFits(g.game, a);
   if (!dead) return;
-  g.proposal = true;
+  g.settledAt = g.game.moveNumber;
   g.proposalDead = deadSide(g.game.board, dead);
+  g.proposal = !proposalWaits(g);
+  persistCurrent();
 }
 
 function checkProposal(a) {
@@ -337,21 +345,31 @@ function settle(g) {
   g.scoring = null;
   g.hint = null;
   g.ghost = null;
-  g.passAsk = null;
+  g.ask = null;
   g.proposal = false;
+  g.settledAt = -1;
   g.aiLow = 0;
   g.eval = null;
+}
+
+/** There is a move of the player's to take back (one of either side in a game between two people). */
+export function canUndo(g = state.game) {
+  return !!g && !g.paused && humanMoves(g) > 0;
 }
 
 /**
  * Take back a move: the player's last move, with the computer's reply to
  * it when it has one (so it is the player's turn again). The moves taken
- * back can be played again with redo until a new move is played.
+ * back can be played again with redo until a new move is played. A move the
+ * computer opened the game with stays: it answers nothing of the player's.
  */
 export function undo() {
   const g = state.game;
-  if (!g || g.paused || playReviewing() || !g.game.current.parent) return;
+  if (!canUndo(g) || playReviewing()) return;
+  // An early count goes with its passes, and comes back with them.
+  const early = g.early && (!!g.scoring || g.game.phase === "scoring");
   settle(g);
+  if (early) g.early = false;
   const taken = [];
   const back = () => {
     const node = g.game.current;
@@ -361,7 +379,13 @@ export function undo() {
   };
   back();
   if (g.opponent === "ai" && g.game.turn !== g.humanColor && g.game.current.parent) back();
-  g.redo.push(taken);
+  // Below where the player took a record over, or went on after a count:
+  // what is played now is the player's own, and two passes end the game.
+  const { from = 0 } = g.game;
+  g.game.from = Math.min(from, g.game.moveNumber);
+  if (g.game.moveNumber < g.resumedAt) g.resumedAt = g.game.moveNumber;
+  if (g.resumedAt >= 0) goOnFrom(g.game, g.resumedAt);
+  g.redo.push({ moves: taken, early, from });
   noteAided(g);
   noteAssisted(g);
   g.undos++;
@@ -387,7 +411,8 @@ export function redo() {
   const g = state.game;
   if (!g || g.paused || playReviewing() || !canRedo(g)) return;
   settle(g);
-  const moves = g.redo.pop();
+  const { moves, early, from } = g.redo.pop();
+  if (early) g.early = true;
   for (const mv of moves) {
     const res = mv.pass ? g.game.pass({ color: mv.color, force: true }) : g.game.play(mv.x, mv.y, { color: mv.color, force: true });
     if (!res.ok) {
@@ -395,6 +420,7 @@ export function redo() {
       break;
     }
   }
+  g.game.from = Math.min(from, g.game.moveNumber);
   Audio.stone(false);
   const last = g.game.current.move;
   if (last) announce(moveText({ color: last.color, x: last.x, y: last.y, pass: last.pass, size: g.game.size }));
@@ -403,130 +429,6 @@ export function redo() {
   update();
   maybeComputerMove();
   ponder();
-}
-
-/** The player has passed before in this game (both sides in a game between two people). */
-function passedBefore(g) {
-  return g.game.path.some((n) => n.move?.pass && (g.opponent === "human" || n.move.color === g.humanColor));
-}
-
-/**
- * Pass. The first pass of a game is confirmed in the panel (g.passAsk
- * "first"), and so is a pass that answers a pass, which ends the game and
- * starts the count ("ends"); asking again while it waits confirms it. Any
- * other pass is played at once: the status line says so, and Undo takes
- * it back.
- */
-export function requestPass() {
-  const g = state.game;
-  if (!g || g.paused || g.thinking || g.pending || g.game.phase !== "playing" || gameOver(g)) return;
-  if (g.opponent === "ai" && g.game.turn !== g.humanColor) return;
-  if (g.passAsk) return passNow();
-  const ends = !!g.game.current.move?.pass;
-  if (!ends && passedBefore(g)) return passNow();
-  g.passAsk = ends ? "ends" : "first";
-  g.ghost = null;
-  announce(passAskText(g));
-  update();
-}
-
-/** What the inline confirmation asks. */
-export function passAskText(g = state.game) {
-  if (g?.passAsk !== "ends") return t("play.passAsk");
-  return g.opponent === "ai" ? t("play.passAskEndsAi") : t("play.passAskEnds", [colorName(-g.game.turn)]);
-}
-
-/** The pass, confirmed or needing no confirmation. */
-export function passNow() {
-  const g = state.game;
-  if (!g || g.paused || g.thinking || g.pending || g.game.phase !== "playing" || gameOver(g)) return;
-  if (g.opponent === "ai" && g.game.turn !== g.humanColor) return;
-  g.passAsk = null;
-  g.redo = [];
-  const color = g.game.turn;
-  g.game.pass();
-  g.clock = moveMade(g.clock, color);
-  Audio.pass();
-  announce(moveText({ color, pass: true }));
-  afterMove({ human: true });
-}
-
-/** Not passing after all (Cancel, Esc, a move on the board). */
-export function cancelPass() {
-  const g = state.game;
-  if (!g?.passAsk) return false;
-  g.passAsk = null;
-  update();
-  return true;
-}
-
-/** "The game looks finished — count?" accepted: both sides pass. */
-/**
- * Count now (the proposal's button, or Game → Count). When the engine has
- * said the position is settled (the proposal is up), the count starts.
- * Otherwise the game is not over yet: borders may be open and stones still
- * in atari, so a count would not be a result. It asks first, and a game
- * counted that way is not rated (g.early, unratedReason).
- */
-export function acceptCount() {
-  const g = state.game;
-  if (!g || g.paused || g.game.phase !== "playing" || gameOver(g)) return;
-  if (g.proposal) return countNow(g, { early: false });
-  confirmAction({
-    title: t("play.countEarlyTitle"),
-    body: g.opponent === "ai" ? t("play.countEarlyBody") : t("play.countEarlyBodyTwo"),
-    confirm: t("play.countAnyway"),
-    onConfirm: () => {
-      if (state.game !== g || g.paused || g.game.phase !== "playing" || gameOver(g)) return;
-      countNow(g, { early: true });
-    },
-  });
-}
-
-function countNow(g, { early }) {
-  if (early) g.early = true;
-  g.proposal = false;
-  g.passAsk = null;
-  g.redo = [];
-  Engine.cancel();
-  g.gen++;
-  g.thinking = false;
-  const first = g.game.turn;
-  g.game.pass({ color: first, force: true });
-  g.game.pass({ color: -first, force: true });
-  Audio.pass();
-  afterMove();
-}
-
-export function dismissProposal() {
-  const g = state.game;
-  if (!g) return;
-  g.proposal = false;
-  g.proposalSeen = g.game.moveNumber;
-  update();
-}
-
-export function requestResign() {
-  const g = state.game;
-  if (!g || g.game.phase !== "playing" || gameOver(g)) return;
-  confirmAction({
-    title: t("play.resignConfirm"),
-    confirm: t("common.resign"),
-    danger: true,
-    onConfirm: () => {
-      // While the sheet was up the game may have moved on: the computer
-      // passed and the count began, or it resigned. Resigning then would
-      // leave a result and a count at once.
-      if (state.game !== g || g.game.phase !== "playing" || gameOver(g) || g.scoring) return;
-      const color = g.opponent === "ai" ? g.humanColor : g.game.turn;
-      Engine.cancel();
-      g.gen++;
-      g.thinking = false;
-      g.pending = null;
-      g.game.resign(color);
-      finishGame();
-    },
-  });
 }
 
 export async function askHint() {
@@ -562,18 +464,4 @@ export async function askHint() {
   } else toast(t("play.hintPass"));
   persistCurrent();
   update();
-}
-
-export function resumePlay() {
-  const g = state.game;
-  if (!g?.scoring) return;
-  // The count's search (dead stones) is stopped; its answer would belong to no count.
-  Engine.cancel();
-  g.game.resumePlay();
-  g.scoring = null;
-  // Played on: an early count no longer stands, the game can end properly.
-  g.early = false;
-  persistCurrent();
-  update();
-  maybeComputerMove();
 }

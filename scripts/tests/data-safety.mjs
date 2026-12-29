@@ -252,22 +252,26 @@ await test("data pack: maps only around the biggest swings, idempotent, and a fr
 
 /* ---------------------------------------------------------------- backups */
 
-await test("data backups: a v9-era backup (v12 data, `v: 9`) restores with every file migrated; newer and oversized ones are refused", () => {
+await test("data backups: a v9-era backup (v12 data, `v: 9`) restores with every file migrated; newer and oversized ones are refused", async () => {
   const doc9 = { app: "goban-studio", v: 9, at: 1, data: { "settings.json": { lang: "ko", opponentRank: 99 }, "profile.json": { v: 9 }, "games/g-1.json": v12Game("g-1") } };
-  const c = B.checkBackup(doc9);
+  const c = (await B.checkBackup(doc9));
   assert.equal(c.ok, true);
-  assert.equal(c.data["settings.json"].v, 13);
-  assert.equal(c.data["games/g-1.json"].v, 13);
-  assert.ok(c.data["games/g-1.json"].analysis.some((p) => !p.ownership), "the analysis is packed");
+  const be = memBackend();
+  const { store } = await open(be);
+  assert.equal((await B.importBackup(store, doc9)).ok, true);
+  const written = (key) => JSON.parse(be.files.get(key));
+  assert.equal(written("settings.json").v, 13);
+  assert.equal(written("games/g-1.json").v, 13);
+  assert.ok(written("games/g-1.json").analysis.some((p) => !p.ownership), "the analysis is packed");
   // A v12 backup is also `v: 9` (v9 to v12 never changed it).
-  assert.equal(B.checkBackup({ ...doc9, v: 12 }).ok, true);
-  assert.equal(B.checkBackup({ ...doc9, v: 14 }).error, "newerVersion");
-  assert.equal(B.checkBackup({ ...doc9, v: 13, data: { "current.json": { v: 14, sgf: "(;)" } } }).error, "newerVersion", "a newer file inside");
+  assert.equal((await B.checkBackup({ ...doc9, v: 12 })).ok, true);
+  assert.equal((await B.checkBackup({ ...doc9, v: 14 })).error, "newerVersion");
+  assert.equal((await B.checkBackup({ ...doc9, v: 13, data: { "current.json": { v: 14, sgf: "(;)" } } })).error, "newerVersion", "a newer file inside");
   const big = { app: "goban-studio", v: 13, at: 1, data: { "games/big.json": { id: "big", sgf: "x".repeat(MAX_BYTES + 10) } } };
-  assert.deepEqual(B.checkBackup(big), { ok: false, error: "tooLarge", key: "games/big.json" });
+  assert.deepEqual((await B.checkBackup(big)), { ok: false, error: "tooLarge", key: "games/big.json" });
   // Copies, snapshots and the index are not part of a backup.
-  const c2 = B.checkBackup({ ...doc9, data: { ...doc9.data, "bad/x-1.json": {}, "backups/pre-restore-1/settings.json": {}, "games-index.json": { v: 13, games: {} } } });
-  assert.deepEqual(Object.keys(c2.data).sort(), ["games/g-1.json", "profile.json", "settings.json"]);
+  const c2 = (await B.checkBackup({ ...doc9, data: { ...doc9.data, "bad/x-1.json": {}, "backups/pre-restore-1/settings.json": {}, "games-index.json": { v: 13, games: {} } } }));
+  assert.deepEqual([...c2.keys].sort(), ["games/g-1.json", "profile.json", "settings.json"]);
 });
 
 await test("data backups: a restore snapshots what was there first, a failed snapshot restores nothing, and undo puts it back", async () => {
@@ -445,7 +449,7 @@ await test("data safety: a restored backup's game cannot claim a board the app d
   const evil = { v: STORE_V, id: "evil", createdAt: 1, updatedAt: 9e15, source: "import", sgf: "(;)", meta: { size: 200000, thumb: "b", moves: 1, name: "kept" } };
   const odd = { v: STORE_V, id: "odd", createdAt: 1, updatedAt: 1, source: "import", sgf: "(;SZ[9])", meta: { size: 9, thumb: "bw", moves: 0 } };
   const doc = { app: "goban-studio", v: STORE_V, at: 1, data: { "games/evil.json": evil, "games/odd.json": odd } };
-  assert.ok(B.checkBackup(doc).ok);
+  assert.ok((await B.checkBackup(doc)).ok);
   assert.ok((await B.importBackup(s, doc)).ok);
   Games.useStore(s);
   await Games.initIndex();
@@ -491,4 +495,80 @@ await test("data backups: a snapshot that cannot hold every key writes none of t
   assert.equal(r.error, "snapshot");
   assert.deepEqual(store.list("backups/"), [], "nothing half-made");
   assert.equal(B.latestSnapshot(store), null);
+});
+
+await test("data backups: a library many times what may be in memory is backed up and restored whole, a few files at a time", async () => {
+  // Games as a review leaves them are about 400 KB each; these are smaller, and 300 of them.
+  const N = 300;
+  const text = (i) => JSON.stringify({ v: STORE_V, id: `g-${i}`, sgf: `(;SZ[9]C[${i}])`, source: "game", meta: { name: `game ${i}`, size: 9 }, note: "着".repeat(2000) + i });
+  const be = memBackend(new Map([["settings.json", '{"v":13,"lang":"ko"}'], ...Array.from({ length: N }, (_, i) => /** @type {[string, string]} */ ([`games/g-${i}.json`, text(i)]))]));
+  const { store } = await open(be, { lazy: ["games/"] });
+  const loaded = () => store.list("games/").filter((k) => store.isLoaded(k)).length;
+  let most = 0;
+  const chunks = [];
+  for await (const piece of B.exportBackup(store, { now: 5, onProgress: () => (most = Math.max(most, loaded())) })) chunks.push(new TextEncoder().encode(piece));
+  assert.ok(most <= 40, `${most} games in memory at once`);
+  assert.equal(loaded(), 0, "and none stays");
+  const size = chunks.reduce((n, c) => n + c.length, 0);
+  // (Cut anywhere: a chunk of the file is not a line of it.)
+  const file = { size, pieces: async function* () { const all = Buffer.concat(chunks); for (let i = 0; i < size; i += 70001) yield new Uint8Array(all.subarray(i, i + 70001)); } };
+  const other = memBackend(new Map([["games/old-1.json", text("old")]]));
+  const target = await open(other, { lazy: ["games/"] });
+  const source = await B.openBackup(file);
+  assert.deepEqual((await B.checkBackup(source)).summary, { keys: N + 1, games: N, at: 5 });
+  most = 0;
+  const r = await B.importBackup(target.store, source, { onProgress: () => (most = Math.max(most, target.store.list("games/").filter((k) => target.store.isLoaded(k)).length)) });
+  assert.equal(r.ok && r.written, true);
+  assert.ok(most <= 40, `${most} games in memory at once`);
+  for (let i = 0; i < N; i++) assert.deepEqual(JSON.parse(other.files.get(`games/g-${i}.json`)), JSON.parse(text(i)));
+  assert.equal(other.files.has("games/old-1.json"), false);
+  assert.equal((await B.undoRestore(target.store)).ok, true);
+  assert.deepEqual([...other.files.keys()].filter((k) => k.startsWith("games/")), ["games/old-1.json"], "and undone whole");
+});
+
+await test("data backups: what the app writes while a restore runs is neither in what was restored nor lost when nothing was", async () => {
+  const files = () => new Map([["current.json", '{"v":13,"sgf":"(;old)"}'], ["games/a-1.json", '{"v":13,"id":"a-1","sgf":"(;)"}']]);
+  const doc = { app: "goban-studio", v: STORE_V, at: 5, data: { "current.json": { v: 13, sgf: "(;new)" }, ...Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`games/b-${i}.json`, { v: 13, id: `b-${i}`, sgf: "(;)" }])) } };
+  // The computer answers, and a file is dropped, at every step of it.
+  const busy = (store) => () => {
+    store.put("current.json", { v: 13, sgf: "(;late)" });
+    store.put("games/late-1.json", { v: 13, id: "late-1", sgf: "(;)" });
+    store.remove("games/b-3.json");
+  };
+  const be = memBackend(files());
+  const { store } = await open(be);
+  const r = await B.importBackup(store, doc, { onProgress: busy(store) });
+  assert.equal(r.ok && r.written, true);
+  await store.flush();
+  assert.equal(JSON.parse(be.files.get("current.json")).sgf, "(;new)");
+  assert.equal(be.files.has("games/late-1.json"), false);
+  assert.equal([...be.files.keys()].filter((k) => k.startsWith("games/b-")).length, 40);
+  await B.undoRestore(store, { onProgress: busy(store) });
+  await store.flush();
+  assert.equal(JSON.parse(be.files.get("current.json")).sgf, "(;old)");
+  assert.deepEqual([...be.files.keys()].filter((k) => k.startsWith("games/")), ["games/a-1.json"]);
+  // The snapshot cannot be written: nothing is replaced, and what waited is.
+  const full = memBackend(files());
+  const other = await open(full);
+  const write = full.write;
+  full.write = async (key, text) => {
+    if (key.startsWith("backups/")) throw new Error("Disk");
+    return write(key, text);
+  };
+  assert.equal((await B.importBackup(other.store, doc, { onProgress: busy(other.store) })).error, "snapshot");
+  await other.store.flush();
+  assert.equal(JSON.parse(full.files.get("current.json")).sgf, "(;late)");
+  assert.equal(full.files.has("games/late-1.json"), true);
+});
+
+await test("data backups: a file cut short, or changed inside, restores nothing", async () => {
+  const { store } = await open(memBackend(new Map([["settings.json", '{"v":13}'], ["games/a-1.json", '{"v":13,"id":"a-1","sgf":"(;)"}']])));
+  const text = (await Array.fromAsync(B.exportBackup(store))).join("");
+  const of = (s) => ({ size: s.length, pieces: async function* () { yield new TextEncoder().encode(s); } });
+  for (const cut of [text.slice(0, -4), text.slice(0, text.length >> 1), text.replace('"id"', '"id'), text.replace("{", "[")]) {
+    const src = await B.openBackup(of(cut)).catch(() => null);
+    const r = await B.importBackup(store, src);
+    assert.equal(r.ok, false, JSON.stringify(cut.slice(0, 40)));
+    assert.equal(store.get("games/a-1.json").id, "a-1");
+  }
 });

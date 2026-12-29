@@ -38,6 +38,14 @@ function host() {
 const AT = (i) => "abcdefghijklmnopqrs"[4 + (i % 11)] + "abcdefghijklmnopqrs"[4 + 2 * Math.floor(i / 11)];
 const RECORD = `(;GM[1]SZ[19]KM[6.5]RU[Japanese]PB[Ann]PW[Ben]RE[W+R]${Array.from({ length: 64 }, (_, i) => `;${i % 2 ? "W" : "B"}[${AT(i)}]`).join("")})`;
 
+const LANGS = ["zh", "en", "ko", "ja"];
+const LONG = {
+  zh: "这一带已经定型，再下在这里几乎没有收获。更好的是右上角：那里还没有定，双方都想先走到，早一步就多一块实地，也让上边的几子连在一起。",
+  en: "The area around here was already settled, so there was almost nothing to gain. The top-right corner is better: it is still open, both sides want it, and the first to play there gains ground and connects the stones above.",
+  ko: "이 부근은 이미 정리되어 여기에 두어도 얻을 것이 거의 없습니다. 우상귀가 더 낫습니다. 아직 정해지지 않아 양쪽 모두 두고 싶어 하며, 먼저 두면 집이 늘고 위쪽 돌도 이어집니다.",
+  ja: "この付近はもう決まっていて、打ってもほとんど得がありません。右上隅の方が良い所です。まだ決まっておらず両者が打ちたい所で、先に打てば地が増え、上の石もつながります。",
+};
+
 export default async function ({ check, assert, fresh, onboard, audit }) {
   const open = async (lang = "en-US") => {
     const page = await fresh(lang);
@@ -142,5 +150,33 @@ export default async function ({ check, assert, fresh, onboard, audit }) {
     }
     assert(!warned.length, warned.join("; "));
     await page.context().close();
+  });
+
+  await check("moments: however long the words, the two lines and the steps stand whole above the foot, from 768 px of height, in every language", async () => {
+    const page = await open();
+    await page.waitForFunction(() => window.__state.review?.settled && document.querySelector(".moment-show"), null, { timeout: 20000 });
+    for (const lang of LANGS) {
+      await page.evaluate(([lang, stake]) => {
+        const r = window.__state.review;
+        window.__state.settings = { ...window.__state.settings, lang };
+        for (const k of r.keyMoves) k.why = { title: k.why?.title, stake: { zh: stake, en: stake, ko: stake, ja: stake }, rule: { zh: stake, en: stake, ko: stake, ja: stake } };
+      }, [lang, LONG[lang]]);
+      for (const [width, height] of [[1200, 768], [1280, 800], [1440, 900]]) {
+        await page.setViewportSize({ width, height });
+        for (let i = 0; i < 3; i++) {
+          await page.locator(".moment-nums button").nth(i).click();
+          await page.waitForSelector(".moment-show .story");
+          await page.waitForTimeout(120);
+          const at = await page.evaluate(() => {
+            const box = (s) => document.querySelector(s).getBoundingClientRect();
+            const mid = box(".moment-show .story");
+            const hit = document.elementFromPoint(mid.left + mid.width / 2, mid.bottom - 3);
+            return { bottom: box(".moment-show").bottom, foot: box(".panel-foot").top, top: box(".moment-lines").top, panel: box(".panel").top, seen: !!hit?.closest(".moment-show") };
+          });
+          assert(at.bottom <= at.foot + 1 && at.top >= at.panel && at.seen, `${lang} ${width}×${height} move ${i + 1}: ${JSON.stringify(at)}`);
+        }
+      }
+    }
+    await page.close();
   });
 }

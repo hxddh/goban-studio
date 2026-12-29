@@ -63,6 +63,14 @@ export const LIBRARY = {
   "import.undone.one": m("已撤销导入的 {0} 盘棋", "Import undone: {0} game removed", "가져온 {0}판을 되돌렸습니다", "読み込んだ {0} 局を取り消しました"),
   "import.undo": m("撤销导入", "Undo import", "가져오기 취소", "読み込みを取り消す"),
   "import.batchCut": m("一次最多导入 {0} 个文件，这次有 {1} 个：只导入了前 {0} 个。", "At most {0} files are imported at once; of these {1}, the first {0} were.", "한 번에 최대 {0}개 파일을 가져옵니다. {1}개 중 처음 {0}개만 가져왔습니다.", "一度に読み込めるのは {0} ファイルまでです。{1} 個のうち最初の {0} 個を読み込みました。"),
+  "import.already": m("这盘棋已经在棋谱库里了，打开的就是它。", "This game was in your Library already: here it is.", "이미 기보에 있는 판이라 그것을 열었습니다.", "この局はすでに棋譜にあります。それを開きました。"),
+  "import.alreadyN": m("{0} 盘已经在棋谱库里", "{0} were in your Library already", "{0}판은 이미 기보에 있습니다", "{0} 局はすでに棋譜にあります"),
+  "import.alreadyN.one": m("{0} 盘已经在棋谱库里", "{0} was in your Library already", "{0}판은 이미 기보에 있습니다", "{0} 局はすでに棋譜にあります"),
+  "import.alreadyAll": m("这 {0} 盘都已经在棋谱库里了", "All {0} games were in your Library already", "{0}판 모두 이미 기보에 있습니다", "{0} 局ともすでに棋譜にあります"),
+  "import.alreadyAll.one": m("这盘棋已经在棋谱库里了", "This game was in your Library already", "이미 기보에 있는 판입니다", "この局はすでに棋譜にあります"),
+  "import.leftOut": m("有 {0} 个文件不是 .sgf 棋谱，没有导入", "{0} files are not .sgf records and were left out", ".sgf 기보가 아닌 파일 {0}개는 가져오지 않았습니다", ".sgf の棋譜ではないファイル {0} 個は読み込んでいません"),
+  "import.leftOut.one": m("有 {0} 个文件不是 .sgf 棋谱，没有导入", "{0} file is not an .sgf record and was left out", ".sgf 기보가 아닌 파일 {0}개는 가져오지 않았습니다", ".sgf の棋譜ではないファイル {0} 個は読み込んでいません"),
+  "import.notGo": m("这个文件里没有围棋棋谱。", "This file does not hold a Go record.", "이 파일에는 바둑 기보가 없습니다.", "このファイルに囲碁の棋譜はありません。"),
   "import.working": m("正在导入…", "Importing…", "가져오는 중…", "読み込み中…"),
   "import.unreadable": m("无法读取这个文件。", "This file could not be read.", "이 파일을 읽을 수 없습니다.", "このファイルを読めませんでした。"),
   "import.clipboardDenied": m("读不到剪贴板。请在棋谱页直接按粘贴快捷键。", "The clipboard could not be read. Press the paste shortcut on the Library page instead.", "클립보드를 읽을 수 없습니다. 기보 화면에서 붙여넣기 단축키를 눌러 주세요.", "クリップボードを読めませんでした。棋譜の画面で貼り付けのショートカットを押してください。"),
@@ -101,6 +109,12 @@ export const LIBRARY = {
     "棋譜に文字コードの指定がないため、{0} として読み込みました。名前が文字化けしている場合は、ファイルを UTF-8 で保存し直してください。",
   ),
   // {0} is KM as written in the record, {1} the komi used instead.
+  "sgf.warn.areaRules": m(
+    "这盘棋用的是 {0} 规则。这里按同样数子的中国规则显示；棋谱写明的胜负不变。",
+    "This game was played under {0} rules. It is shown under Chinese rules, which count area as they do; the result it states stays.",
+    "이 판은 {0} 규칙으로 둔 것입니다. 똑같이 집과 돌을 함께 세는 중국 규칙으로 보여 주며, 기보에 적힌 결과는 그대로입니다.",
+    "この局は{0}ルールで打たれました。同じく地と石を数える中国ルールで表示します。棋譜に書かれた結果はそのままです。",
+  ),
   "sgf.warn.komi": m(
     "棋谱里的贴目“{0}”无法识别，已按 {1} 目处理。",
     "The record's komi \"{0}\" can't be read; {1} was used instead.",

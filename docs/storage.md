@@ -183,8 +183,7 @@ of the old shape to `scripts/tests/data-safety.mjs`.
 
 ## Backups
 
-*Export backup* writes one JSON document of every key (game files not read
-yet are read first):
+*Export backup* writes one JSON document of every key, one key a line:
 
 ```
 { app: "goban-studio", v: 13, at, data: { key: value } }
@@ -192,6 +191,15 @@ yet are read first):
 
 The copies under `bad/`, the snapshots under `backups/` and the games index
 (rebuilt from the games) are left out. v9 to v12 wrote `v: 9`.
+
+Since v31 the document is written, checked and restored a few keys at a
+time, and what was read for it is forgotten again, so the number of games is
+not limited by memory. Up to v30 it was made as one string and could be read
+back only up to 64 MB, a few hundred reviewed games. A backup of an older
+version, all on one line, is read whole, up to 256 MB. A line longer than
+the store's limit for a file, a file that ends too early and one that is no
+backup are each refused with what is wrong. A *Working* sheet counts the
+files when it takes longer than a moment.
 
 *Restore from backup* checks the document first: what it is; its version
 (older than 9 or newer than 13 is refused with a message); every key; every
@@ -203,6 +211,11 @@ migrations (a newer file inside is refused too). Then:
    outgrow the per-file limit), and older snapshots are removed. If the
    snapshot cannot be written, nothing is restored.
 2. **Replace.** Every key is replaced with the backup's.
+   From the snapshot on, the restore has the store to itself
+   (`store.takeOver`): what the app would write meanwhile — the computer's
+   answer, a finished analysis — waits, and is forgotten once the store was
+   replaced, or written when nothing was. Files opened from the system wait
+   in the shell; the page behind the sheet cannot be pressed.
 3. **Reload.** Whatever happened, the store turns read-only and the page
    reloads, so what is in memory and what is on disk never mix. A note
    after the reload says whether it worked.
