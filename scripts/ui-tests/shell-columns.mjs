@@ -74,6 +74,32 @@ export default async function ({ check, assert, fresh, onboard, clickPoint }) {
     await page.waitForSelector(".show-all");
     await page.waitForSelector(".page[data-more]");
     const first = await page.locator(".game-row").count();
+    // Show all, when the list was drawn a moment ago (another filter): what comes after that drawing does not take the row's turn.
+    const row = await page.evaluate(async () => {
+      const [all, other] = document.querySelectorAll(".filters button");
+      other.click();
+      await new Promise((r) => setTimeout(r, 60));
+      all.click();
+      await new Promise((r) => {
+        const c = new MessageChannel();
+        c.port1.onmessage = r;
+        c.port2.postMessage(0);
+      });
+      const more = document.querySelector(".show-all");
+      if (!more) return "no Show all";
+      more.focus();
+      more.click();
+      await new Promise((r) => setTimeout(r, 600));
+      return [...document.querySelectorAll(".game-row")].indexOf(document.activeElement);
+    });
+    // Short again, for the keyboard's turn.
+    await page.evaluate(() => {
+      window.__state.ui.allGames = false;
+      document.querySelectorAll(".filters button")[1].click();
+      document.querySelectorAll(".filters button")[0].click();
+    });
+    await page.waitForSelector(".show-all");
+    assert(row === first, `the focus is on row ${row}`);
     await page.focus(".show-all");
     await page.keyboard.press("Enter");
     await page.waitForFunction((n) => ((row) => !!row && document.activeElement === row)(document.querySelectorAll(".game-row")[n]), first);

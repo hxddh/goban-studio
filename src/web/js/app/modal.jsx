@@ -10,6 +10,17 @@ import * as C from "./controller.js";
 import { IconButton } from "./parts.jsx";
 import { Words } from "./words.jsx";
 
+/** What had the focus before a sheet took it. @type {HTMLElement | null} */
+let opener = null;
+
+function giveBack() {
+  if (document.querySelector(".sheet")) return;
+  const to = opener;
+  opener = null;
+  const cur = document.activeElement;
+  if (!cur || cur === document.body || cur === document.documentElement || !cur.isConnected) to?.focus?.({ preventScroll: true });
+}
+
 /**
  * The frame of a sheet. `onClose` is what its close button and a click
  * outside do (none: the sheet has to be waited for); `onEscape` (a sheet opened from another sheet) is what Esc
@@ -20,19 +31,17 @@ import { Words } from "./words.jsx";
  */
 export function Modal({ stage = null, ask = false, title, children, footer, onClose = C.closeSheet, onEscape, labelledBy, class: cls = "" }) {
   const ref = useRef(null);
-  // (Before the sheet is seen: an Esc right after it came is already its own.)
+  // Before the sheet is seen: an Esc right after it came is already its own.
   useLayoutEffect(() => {
-    const prev = /** @type {HTMLElement | null} */ (document.activeElement);
+    const was = /** @type {HTMLElement | null} */ (document.activeElement);
+    // (A sheet that takes another's place gives the focus back to where that one had it from.)
+    if (was && was !== document.body && was.isConnected && !was.closest(".sheet")) opener = was;
     // Focus the intended control, or the sheet itself (no stray focus ring
     // on the close button when nothing is primary).
     const first = ref.current?.querySelector("[data-autofocus]") || ref.current?.querySelector("button.primary") || ref.current;
     first?.focus({ preventScroll: true });
-    return () => {
-      const cur = document.activeElement;
-      if (!cur || cur === document.body || cur === document.documentElement || !cur.isConnected) {
-        prev?.focus?.({ preventScroll: true });
-      }
-    };
+    // Once this change of the page is done: the sheet is gone, or another is in its place.
+    return () => queueMicrotask(giveBack);
   }, []);
   const onKey = (e) => {
     if (e.key === "Escape" && onEscape) {

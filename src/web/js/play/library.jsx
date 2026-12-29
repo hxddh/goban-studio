@@ -6,7 +6,7 @@
  * has its filter, search and order (LibraryHome). A game opens in the same
  * review as after a game (app/review-ctl.js), its stored analysis at once.
  */
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import * as Games from "../data/games.js";
 import { t, textLang, tn } from "../i18n.js";
 import { state, update } from "../app/store.js";
@@ -328,9 +328,11 @@ function Unfinished({ games, look }) {
 /** "Show all" goes away once it is pressed: with the keyboard, the focus moves on to the first row it brought. Call with that row's place. */
 function useReveal(list) {
   const at = useRef(-1);
-  useEffect(() => {
-    if (at.current < 0) return;
-    list.current?.children[at.current]?.querySelector("button")?.focus({ preventScroll: true });
+  // (With the rows, not after them; and not before they are there: another change may be drawn first.)
+  useLayoutEffect(() => {
+    const row = at.current < 0 ? null : list.current?.children[at.current];
+    if (!row) return;
+    row.querySelector("button")?.focus({ preventScroll: true });
     at.current = -1;
   });
   return (i) => (at.current = i);
