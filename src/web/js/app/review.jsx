@@ -316,8 +316,11 @@ function ResultLine({ compact = false }) {
   if (!result) return null;
   const m = r.model;
   const headline = m ? reviewHeadline(m) : C.resultText(result);
-  const rating = ratingChangeText(C.reviewRating());
+  const change = C.reviewRating();
+  const rating = ratingChangeText(change);
   const unrated = C.reviewUnrated(r);
+  // A game won and a level that fell (or the other way round) looks like a mistake: the reason stands beside it.
+  const odd = !!unrated && C.againstResult(change, m?.won);
   // With a key move on the board its title is the heading; the result is one line over it.
   const more = C.canRecount(r) && !r.recount && <MoreMenu id="review-result" label={t("review.resultMore")} items={[{ icon: "replay", label: t("recount.again"), onClick: C.startRecount }]} />;
   if (compact)
@@ -325,6 +328,7 @@ function ResultLine({ compact = false }) {
       <header class="review-result compact">
         <span class="result-big">{headline}</span>
         {(rating || unrated) && <span class={rating ? "review-rating" : "unrated-note"} title={rating && unrated ? unrated : undefined}>{rating || unrated}</span>}
+        {odd && <span class="rating-why">{t("play.ownMovesWhy")}</span>}
         {more}
       </header>
     );

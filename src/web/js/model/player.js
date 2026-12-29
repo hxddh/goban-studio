@@ -28,7 +28,7 @@ export { recordGame, recordProblem, recordLesson, recordClassic, addMistake, kee
 export { dailySize, ENDGAME_THEMES, THEME_TOPIC, focusKey, FOCUS_LESSONS, focusLesson, focusTopic, themeLosses, drillLast, smoothedRate, solvingLevel, startGrade, evidence, evidenceOf, weekStart, focus } from "./focus.js";
 export { byRetrievability, due, reviewsToday, isMastered, reviewLoad, masteryByTheme } from "./review.js";
 export { dailySet, planProblems, ADVANCED_RANK, nextLesson, taughtPool, THEME_LESSON, CAPTURE_AFTER, FIRST_GAME_AFTER, CAPTURE_WINS_ENOUGH, FIRST_GAME, bridgeAfter, GRADE_RANK, gradeForRank } from "./plan.js";
-export { estimate, ratingChange, historyOf, ratingHistory, practiceDays, milestones, milestoneKey, keepMilestones, handicapFor, suggestedGame, levelPrior } from "./level.js";
+export { estimate, ratingChange, historyOf, ratingHistory, practiceDays, milestones, milestoneKey, keepMilestones, handicapAgainst, suggestedGame, levelPrior } from "./level.js";
 export { PLACEMENT_RANK, placementTarget, placementFloored, placementDone, placementNext, placementGrade, setPlacement, placementOffered } from "./placement.js";
 export { MORE_LESSONS, practicePath } from "./path.js";
 export * from "./ladder.js";

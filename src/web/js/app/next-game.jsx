@@ -1,7 +1,7 @@
 /**
  * After a game: the next one, one or two presses away. The same game again, the same
  * game with the colours changed, and, when the result moved the player's
- * level, the opponent that suits it now.
+ * level, the opponent and the stones that suit it now.
  */
 import { t } from "../i18n.js";
 import { state } from "./store.js";
@@ -15,7 +15,7 @@ export function NextLevel() {
   if (!next) return null;
   return (
     <p class="next-level">
-      {t("play.nextLevel", [rankLabel(next.label)])}{" "}
+      {t(next.handicap ? "play.nextLevelStones" : state.game.game.handicap ? "play.nextLevelEven" : "play.nextLevel", [rankLabel(next.label), next.handicap])}{" "}
       <button type="button" class="link" onClick={() => C.rematch({ opponentRank: next.opponentRank, handicap: next.handicap })}>
         {t("play.nextLevelGo")}
       </button>

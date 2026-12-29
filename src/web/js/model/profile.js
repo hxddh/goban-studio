@@ -48,14 +48,16 @@ export function newProfile({ rank = null, at = 0 } = {}) {
 }
 
 /**
- * The prior moves with the rank the player gives, for every board that has
- * no rated game yet; a board with games keeps its estimate.
+ * The player said what rank they are: every board's estimate starts from it
+ * again. The games stay in the list and the history; the mark says from
+ * when a trend may be read.
  */
 export function setPriorRank(profile, rank, at = 0) {
   const p = normalizeProfile(profile);
-  const rating = { ...p.rating };
-  for (const size of SIZES) if (!(rating[size]?.games > 0)) rating[size] = priorRating(rank, at);
-  return { ...p, rating };
+  const played = SIZES.some((size) => p.rating[size]?.games > 0);
+  const rating = {};
+  for (const size of SIZES) rating[size] = priorRating(rank, at);
+  return { ...p, rating, ...(played ? { marks: { ...p.marks, levelSet: at } } : {}) };
 }
 
 /**

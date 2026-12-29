@@ -788,9 +788,9 @@ button.group-row:hover { background: var(--fill); }
 .score-detail i { font-style: normal; white-space: nowrap; }
 .score-card .first-count { font: var(--t-small); }
 .opening-tip { font: var(--t-small); margin-bottom: var(--s-2); }
-.pass-ask { display: flex; flex-direction: column; gap: var(--s-2); }
-.pass-ask p { margin: 0; font: var(--t-body); color: var(--text); }
-.unrated-note { color: var(--text-3); }
+.pass-ask, .count-ask { display: flex; flex-direction: column; gap: var(--s-2); }
+.pass-ask p, .count-ask p { margin: 0; font: var(--t-body); color: var(--text); }
+.unrated-note, .rating-why { color: var(--text-3); }
 .score-legend { color: var(--text-3); }
 .score-legend summary { cursor: pointer; width: fit-content; }
 .score-legend p { margin-top: var(--s-1); }
@@ -1324,7 +1324,7 @@ button.whole-choice.on { background: var(--fill); }
 @media (forced-colors: active) {
   ::-webkit-scrollbar-thumb { background-color: ButtonText; }
   input[type="range"]::-webkit-slider-runnable-track, input[type="range"]::-webkit-slider-thumb { forced-color-adjust: none; background: ButtonText; }
-  .tool-tip, .pass-ask, .draft-bar, .paused-veil { border: 1px solid CanvasText; }
+  .tool-tip, .pass-ask, .count-ask, .draft-bar, .paused-veil { border: 1px solid CanvasText; }
     .mastery-bar i, .day-dots i, .dots i { forced-color-adjust: none; }
   .dots i { border-color: CanvasText; }
   .dots i.on { background: CanvasText; }

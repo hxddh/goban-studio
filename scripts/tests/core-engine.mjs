@@ -2,7 +2,7 @@
  * Core: the engine — the offline opponent, KataGo replies and the bridge, the calibrated ladder and human-style moves.
  */
 import { implOpponent, thetaToGoR } from "../../src/web/js/model/player.js";
-import { test, BLACK, DEFAULT_SETTINGS, EMPTY, Game, HUMAN_VISITS, SAMPLE_INFO, STRENGTHS, STRONG_VISIT_SCALE, WHITE, analyse, analysisEngine, anchorMap, assert, beginnerMove, calibrated, chooseMove, defaultKomi, egfExpected, egfNats, enginePayload, fitBT, fs, goRLabel, humanMoveFromAnalysis, humanRequest, humanStyleParams, installed, katagoRules, loadSGF, moveFromAnalysis, mulberry32, newGame, parseInfo, parseVertex, path, pickCandidate, positionPayload, profileGoR, rankParts, root, scaledVisits, suggestHandicap, wilson } from "./helpers.mjs";
+import { test, BLACK, DEFAULT_SETTINGS, EMPTY, Game, HUMAN_VISITS, SAMPLE_INFO, STRENGTHS, STRONG_VISIT_SCALE, WHITE, analyse, analysisEngine, anchorMap, assert, beginnerMove, calibrated, chooseMove, defaultKomi, egfExpected, egfNats, enginePayload, fitBT, fs, goRLabel, humanMoveFromAnalysis, humanRequest, humanStyleParams, installed, katagoRules, loadSGF, moveFromAnalysis, mulberry32, newGame, parseInfo, parseVertex, path, pickCandidate, positionPayload, profileGoR, rankParts, root, scaledVisits, wilson } from "./helpers.mjs";
 
 await test("rules: KataGo is told the game's rules", async () => {
   // Async (structured) payload.
@@ -103,11 +103,6 @@ await test("the strength ladder keeps strong levels exact and weak levels inside
   // White's point of view flips the score lead: K10 is White's best here.
   assert.deepEqual(pickCandidate(analysis, WHITE, { ...calibrated("2d"), temp: 0 }), { x: 3, y: 15 });
   assert.equal(new Set(STRENGTHS.map((s) => s.id)).size, STRENGTHS.length);
-  // One stone per rank of the rank the opponent plays at (a number, the measured rank shown).
-  assert.equal(suggestHandicap(25, 18, 19), 7);
-  assert.equal(suggestHandicap(15, 12, 19), 3);
-  assert.equal(suggestHandicap(10, 12, 19), 0);
-  assert.equal(suggestHandicap(null, 12, 19), 0);
 });
 
 await test("the calibrated levels are monotonic under their calibration names", () => {

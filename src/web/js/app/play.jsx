@@ -60,7 +60,7 @@ export function PlayView() {
   } else if (g.pending?.showBest && g.pending.best) {
     marks.push({ ...g.pending.best, type: "circle", tone: "good" });
   }
-  if (scoring && scoring.source !== "pending" && scoring.open) {
+  if (scoring && scoring.source !== "pending" && scoring.open?.wide) {
     for (const p of scoring.open.points) marks.push({ ...p, type: "area", tone: "bad" });
   }
   // Teaching: the stones just put in atari carry a small triangle, when nothing else is being shown.
@@ -108,7 +108,6 @@ export function PlayView() {
               </Button>
             </div>
           )}
-          {g.proposal && !scoring && !node.result && !g.passAsk && !paused && <ProposalBar />}
         </section>
         <PlayPanel />
       </div>
@@ -131,16 +130,24 @@ function gameFacts(g) {
     .join(" · ");
 }
 
-function ProposalBar() {
+/**
+ * "Shall we count?", in the column where the other questions are asked, so
+ * that it hides no stone. Stones taken for dead that still stand are named:
+ * without that, a board full of them does not look finished.
+ */
+function ProposalCard() {
+  const dead = state.game.proposalDead;
   return (
-    <div class="float-bar enter-up" role="status">
-      <span>{t("play.proposeCount")}</span>
-      <Button kind="primary" size="sm" onClick={C.acceptCount}>
-        {t("play.countNow")}
-      </Button>
-      <Button kind="ghost" size="sm" onClick={C.dismissProposal}>
-        {t("play.keepPlaying")}
-      </Button>
+    <div class="count-ask enter-up" role="status">
+      <p>{dead ? t(dead.all ? "play.proposeCountAll" : "play.proposeCountDead", [colorName(dead.color), dead.count]) : t("play.proposeCount")}</p>
+      <div class="actions">
+        <Button kind="primary" size="sm" onClick={C.acceptCount}>
+          {t("play.countNow")}
+        </Button>
+        <Button kind="ghost" size="sm" onClick={C.dismissProposal}>
+          {t("play.keepPlaying")}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -423,6 +430,7 @@ function PlayPanel() {
         {g.scoring && <ScoringCard />}
         {over && !g.scoring && <ResultCard />}
         {playing && g.passAsk && <PassAsk />}
+        {playing && g.proposal && !g.passAsk && !g.pending && !paused && <ProposalCard />}
         {g.hint && (
           <p class="note">
             <Icon name="bulb" size={15} /> {hintText(coordLabel(g.hint.x, g.hint.y, game.size), g.hint.reason)}

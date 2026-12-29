@@ -10,6 +10,7 @@ import path from "node:path";
 export default async function ({ test, assert, root }) {
   const P = await import("../../src/web/js/model/player.js");
   const O = await import("../../src/web/js/opponents.js");
+  const { implOpponent } = await import("../../src/web/js/model/ladder.js");
   const { PROBLEMS } = await import("../../src/web/js/content/problems.js");
   const { COURSE } = await import("../../src/web/js/content/course.js");
   const GRADES = JSON.parse(fs.readFileSync(path.join(root, "src/web/js/content/problem-grades.json"), "utf8"));
@@ -185,48 +186,77 @@ export default async function ({ test, assert, root }) {
     p = P.recordGame(p, rated(10, { level: "10k", size: 19, won: false, at: 10 }));
     assert.equal(p.rating[19].games, 1);
     assert.ok(p.rating[19].mu < p.rating[9].mu);
-    assert.equal(P.estimate(p).size, 9, "still the board with the most games");
+    assert.equal(P.estimate(p).size, 9, "still the board played most of late");
     assert.deepEqual(P.historyOf(p, 19).map((h) => h.size), [19]);
     assert.equal(P.historyOf(p).length, 6);
-    // The prior follows the rank you give, only for boards without games.
+    // The rank you give in Settings starts every board's estimate again, and says from when.
     const q = P.setPriorRank(p, 5, 20);
-    assert.equal(q.rating[13].mu, P.priorRating(5).mu);
-    assert.equal(q.rating[9].mu, p.rating[9].mu);
-    assert.equal(q.rating[19].mu, p.rating[19].mu);
+    for (const size of [9, 13, 19]) assert.deepEqual([q.rating[size].mu, q.rating[size].games], [P.priorRating(5).mu, 0], `${size}`);
+    assert.equal(q.marks.levelSet, 20);
+    assert.equal(P.estimate(q).rank, 5);
+    assert.deepEqual([q.games.length, q.history.length], [p.games.length, p.history.length], "nothing played is lost");
+    assert.equal(P.setPriorRank(P.newProfile(), 5, 20).marks.levelSet, undefined, "onboarding is no change of level");
   });
 
-  await test("model rating: the suggested game is the level you are expected to play evenly", () => {
-    const at = (mu) => P.normalizeProfile({ ...P.newProfile(), rating: { 19: { mu, sigma: 1, games: 5, at: 0 } } });
-    for (const id of P.LEVELS) {
-      const p = at(P.MEASURED.standard[id][19]);
-      assert.equal(P.suggestedGame(p).level, id, id);
-      assert.equal(P.suggestedGame(p, { size: 9 }).level, id, `9×9 ${id}`);
-      assert.equal(P.suggestedGame(p).quick.level, id, `quick ${id}`);
+  await test("model rating: the board that speaks is the one played of late, not the one with the most games ever", () => {
+    let p = P.newProfile({ rank: 25 });
+    let at = 0;
+    const play = (size, n) => {
+      for (let i = 0; i < n; i++) p = P.recordGame(p, rated(++at, { level: "20k", size, won: i % 2 === 0, at }));
+    };
+    play(9, 30);
+    assert.equal(P.estimate(p).size, 9);
+    play(19, 2);
+    assert.equal(P.estimate(p).size, 9, "two games elsewhere change nothing");
+    play(19, 4);
+    assert.equal(P.estimate(p).size, 19);
+    assert.ok(p.rating[9].games > p.rating[19].games);
+    play(13, 1);
+    assert.equal(P.estimate(p).size, 19, "one game on another board");
+  });
+
+  await test("model rating: on every board the suggested opponent is close to an even game, as each was measured there", () => {
+    // Players as strong as each setting of the ladder; the estimate is theirs exactly.
+    for (const installed of [{}, { human: true }, { human: true, strong: true }]) {
+      const ranks = O.ladder(installed);
+      for (const size of [9, 13, 19])
+        for (const e of ranks) {
+          const mu = P.fromBoard(O.implTheta(e.impl, size), size);
+          const p = P.normalizeProfile({ ...P.newProfile(), rating: { [size]: { mu, sigma: 1, games: 5, at: 0 } } });
+          const s = P.suggestedGame(p, { size, installed });
+          assert.ok(ranks.some((x) => x.rank === s.opponentRank && x.impl === s.impl), "a rank that can be chosen");
+          const even = P.expectedScore(mu, implOpponent(s.impl, { size, handicap: s.handicap }), size);
+          assert.ok(Math.abs(even - 0.5) < 0.02, `${size} ${e.impl}: ${s.impl} +${s.handicap} ${even}`);
+        }
     }
-    const mid = (P.MEASURED.standard["10k"][19] + P.MEASURED.standard["5k"][19]) / 2;
-    assert.equal(P.suggestedGame(at(mid - 0.3)).level, "10k");
-    assert.equal(P.suggestedGame(at(mid + 0.3)).level, "5k");
-    // A prior of 12 kyu suggests the 10k level, labelled with its measured rank.
-    const s = P.suggestedGame(P.newProfile({ rank: 12 }));
-    assert.deepEqual([s.size, s.level, s.mode, s.rank, s.handicap], [19, "10k", "standard", 12, 0]);
-    assert.equal(s.quick.size, 9);
     assert.equal(P.suggestedGame(P.newProfile(), { size: 9 }).quick, null);
-    // Winning moves the suggestion up.
-    let p = P.newProfile({ rank: 18 });
-    assert.equal(P.suggestedGame(p).level, "15k");
-    for (let i = 0; i < 8; i++) p = P.recordGame(p, rated(i, { level: P.suggestedGame(p).level, at: i }));
-    assert.ok(P.LEVELS.indexOf(P.suggestedGame(p).level) > P.LEVELS.indexOf("15k"));
-    // The mode each level is played in counts.
-    const human = P.suggestedGame(at(P.MEASURED.human["2d"][19]), { modeOf: () => "human" });
-    assert.deepEqual([human.level, human.mode], ["2d", "human"]);
-    // Below the ladder, stones close the gap (one per rank on 19×19, from two).
-    const weak = P.suggestedGame(at(P.gorToTheta(P.rankToRating(35))));
-    assert.equal(weak.level, "30k");
-    assert.equal(P.handicapFor(35, 30, 19), 5);
-    assert.equal(P.handicapFor(31, 30, 19), 0, "one stone is no handicap");
-    assert.equal(P.handicapFor(50, 30, 9), 4);
-    assert.equal(P.handicapFor(50, 0, 9), 5, "at most five on 9×9");
-    assert.equal(P.handicapFor(20, 25, 19), 0);
+    assert.equal(P.suggestedGame(P.newProfile()).quick.size, 9);
+  });
+
+  await test("model rating: a player below the ladder gets stones, more after each loss, and none once they win", () => {
+    const installed = { human: true };
+    let p = P.newProfile({ rank: 30 });
+    const seen = [];
+    for (let i = 0; i < 12; i++) {
+      const s = P.suggestedGame(p, { size: 9, installed });
+      seen.push(s.handicap);
+      p = P.recordGame(p, { ...rated(i, { size: 9, won: false, at: i }), level: undefined, handicap: s.handicap, opponent: implOpponent(s.impl, { size: 9, handicap: s.handicap }) });
+    }
+    assert.equal(seen[0], 0);
+    assert.ok(seen.at(-1) >= 2 && seen.every((h, i) => i === 0 || h >= seen[i - 1]), seen.join());
+    // Against an opponent of the player's own choice, too.
+    const stones = (p, rank, size) => P.handicapAgainst(p, O.levelFor(rank, installed).impl, { size, installed });
+    const twelve = P.newProfile({ rank: 12 });
+    assert.ok(stones(twelve, 5, 19) >= 5);
+    assert.ok(stones(twelve, 5, 9) >= 2 && stones(twelve, 5, 9) <= 5);
+    assert.equal(stones(twelve, 20, 19), 0, "a weaker opponent gives none");
+    // Nor does one shown as weaker that plays above its label on this board: a 21 kyu gets none from a 24 kyu.
+    const p21 = P.normalizeProfile({ ...P.newProfile({ rank: 21 }) });
+    for (const size of [9, 13, 19]) {
+      const s = P.suggestedGame(p21, { size, installed });
+      assert.ok(!s.handicap || s.label < 21, `${size}: ${s.label} +${s.handicap}`);
+      assert.equal(stones(p21, 24, size), 0);
+    }
   });
 
   /* -------------------------------------------- problems, drills, lessons */

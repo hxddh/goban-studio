@@ -3,7 +3,8 @@
  */
 import { useEffect, useState } from "preact/hooks";
 import { BLACK, WHITE, RULESETS, defaultKomi, formatPoints, rulesetById } from "../rules.js";
-import { currentLadder, installed, warm, nearest, suggestHandicap } from "../engine.js";
+import { currentLadder, installed, warm, nearest } from "../engine.js";
+import { handicapAgainst } from "../model/level.js";
 import { t } from "../i18n.js";
 import { state } from "./store.js";
 import * as C from "./controller.js";
@@ -40,7 +41,7 @@ export function NewGameSheet({ prefill }) {
   const startRank = nearest(prefill?.opponentRank ?? (s.autoStrength ? rec.opponentRank : s.opponentRank), inst).rank;
   const [rankIdx, setRankIdx] = useState(Math.max(0, ranks.findIndex((e) => e.rank === startRank)));
   const choice = ranks[Math.min(rankIdx, ranks.length - 1)];
-  const suggested = !fromReview && opponent === "ai" ? suggestHandicap(rec.rank, choice.label, size) : 0;
+  const suggested = !fromReview && opponent === "ai" ? handicapAgainst(state.profile, choice.impl, { size, installed: inst }) : 0;
   const [advanced, setAdvanced] = useState(false);
   const [handicap, setHandicap] = useState(null);
   const [komi, setKomi] = useState(null);

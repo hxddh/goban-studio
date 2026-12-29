@@ -3,6 +3,7 @@
  */
 import { test, MESSAGES, assert, ataris, attributeLoss, classifyMistake, complexity, describe, describeMistakes, empty, keyOf, lossSource, mv, narrate, parse, setLang, settled, simulate, storyText, syntheticReview, t } from "./helpers.mjs";
 import { reportGame } from "./helpers.mjs";
+import { onSubject } from "../../src/web/js/app/explain.js";
 import { agreed, factsOf, whyOf, wordsOf } from "../../src/web/js/app/moment-why.js";
 import { REVIEW } from "../../src/web/js/messages/review.js";
 
@@ -446,4 +447,39 @@ await test("why a move was a mistake: a cut is said only when the stones are par
   assert.equal(storyText(parted.goal), t("why.goal", ["C3", t("why.hint.cut", [t("common.white")])]));
   const around = about(facts([".....", ".....", ".O.O.", ".....", "....."], [{ x: 2, y: 2 }]));
   assert.doesNotMatch(storyText(around.goal), new RegExp(t("why.hint.cut", [t("common.white")])), "they can still join under it or over it");
+});
+
+await test("classifying a mistake: a stone or two is saved or caught, not made to live", () => {
+  const signs = empty(9);
+  signs[4][4] = 1;
+  signs[4][5] = -1;
+  const region = (kind, stones) => ({ kind, regions: [{ kind, lost: kind === "group-died" ? stones : [], lived: kind === "group-lived" ? stones : [], points: [], share: 1 }] });
+  const theme = (kind, stones, best) =>
+    classifyMistake({ signMapBefore: signs, move: { x: 0, y: 0, color: 1 }, source: null, mover: 1, attribution: region(kind, stones), facts: [], better: best ? [{ color: 1, captured: [], ataris: [], connects: 0, ...best }] : [] });
+  const own = [{ x: 4, y: 4 }];
+  const at = { move: { x: 4, y: 5 } };
+  assert.equal(theme("group-died", own, at), "escape");
+  assert.equal(theme("group-died", own, { ...at, connects: 2 }), "connect");
+  assert.equal(theme("group-died", own, { ...at, captured: [{ x: 5, y: 4 }] }), "capture-to-save");
+  assert.equal(theme("group-died", own, { move: { x: 8, y: 8 } }), null, "the better move has nothing to do with them");
+  assert.equal(theme("group-died", own, null), null);
+  const theirs = [{ x: 5, y: 4 }];
+  assert.equal(theme("group-lived", theirs, { ...at, ataris: [{ stones: theirs }] }), "atari");
+  assert.equal(theme("group-lived", theirs, at), null, "a net is not claimed");
+  // A group is still a matter of eyes.
+  const group = [{ x: 0, y: 1 }, { x: 1, y: 1 }, { x: 2, y: 1 }];
+  assert.equal(theme("group-died", group, at), "eye-space");
+  assert.equal(theme("group-lived", group, at), "vital-point");
+});
+
+await test("the line shown stops where the play leaves what is explained", () => {
+  const points = [{ x: 2, y: 2 }, { x: 3, y: 2 }];
+  const near = { x: 4, y: 4 };
+  const far = { x: 15, y: 15 };
+  assert.equal(onSubject([near, far, far, far, near], points, 1), 1, "gone for good: only the move itself");
+  assert.equal(onSubject([near, near, far, far, near, far], points, 1), 5, "one exchange elsewhere comes back");
+  assert.equal(onSubject([near, near, near], points, 1), 3);
+  assert.equal(onSubject([far, far, far, far], points, 2), 2, "the mistake and its answer always");
+  assert.equal(onSubject([near, { pass: true }], points, 1), 1);
+  assert.equal(onSubject([far, far, far], null, 1), 3, "nothing in particular explained");
 });

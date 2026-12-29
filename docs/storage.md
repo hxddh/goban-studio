@@ -238,7 +238,9 @@ before, and `normalizeSettings` / `normalizeProfile` fill in the rest.
 `own` and `ownUsed` (v29: moves taken back after a warning; how much
 less its own moves gave away than the computer's, and that the estimate has it), a rating-history
 point `r` and `sd`, and the profile `days` (a map of practice days) and
-`marks` (when each milestone was first reached). `docs/plan.md`
+`marks` (when each milestone was first reached; `levelSet`, v30: when the
+player last gave their level in Settings, before which no trend is read and
+no game is counted again). `docs/plan.md`
 ("Progress") says what reads them.
 
 ## Safe state

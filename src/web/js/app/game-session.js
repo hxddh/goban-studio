@@ -81,6 +81,7 @@ export function freshGameState(game, meta = {}) {
     evals: {}, // node.id → KataGo review point cached during play
     before: null, // analysis of the position before the player's move (teaching)
     pending: null, // teaching warning waiting for the player's choice
+    proposalDead: null, // the stones it takes for dead, when there are many
     proposal: false, // "the game looks finished — count?"
     proposalSeen: -1, // The move number of the last "keep playing"
     aiLow: 0,

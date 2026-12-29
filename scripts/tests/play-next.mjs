@@ -65,6 +65,10 @@ await test("play next: another opponent is offered only when the player's level 
   state.game.game.resign(BLACK);
   const next = C.nextOpponent();
   assert.equal(next?.opponentRank, sug.opponentRank);
+  // The same opponent with other stones is another game: it is offered too.
+  C.newGame({ size: 9, opponent: "ai", color: BLACK, opponentRank: sug.opponentRank, handicap: sug.handicap ? 0 : 3, timeControl: "none" });
+  state.game.game.resign(BLACK);
+  assert.deepEqual([C.nextOpponent()?.opponentRank, C.nextOpponent()?.handicap], [sug.opponentRank, sug.handicap]);
   state.settings = { ...state.settings, autoStrength: false };
   assert.equal(C.nextOpponent(), null, "suggestions are off");
   state.settings = { ...state.settings, autoStrength: true };

@@ -296,6 +296,25 @@ function inEyeSpace(signMap, x, y, color, limit = 7) {
   return true;
 }
 
+/** Up to this many stones are saved or caught as stones, not as a group that lives or dies. */
+const FEW_STONES = 2;
+const besides = (p, stones) => stones.some((s) => Math.max(Math.abs(s.x - p.x), Math.abs(s.y - p.y)) <= 2);
+
+/** How the better move saves a stone or two: by capturing, by connecting, else by running. Null when it is played elsewhere. */
+function savingTheme(better, stones) {
+  const f = better?.[0];
+  if (!f || f.pass || !besides(f.move, stones)) return null;
+  if (f.captured?.length) return "capture-to-save";
+  return f.connects >= 2 ? "connect" : "escape";
+}
+
+/** How the better move catches a stone or two: with an atari. Anything quieter is not named: a net and a mere approach look alike here. */
+function catchingTheme(better, stones) {
+  const f = better?.[0];
+  if (!f || f.pass || !besides(f.move, stones)) return null;
+  return f.ataris.length ? "atari" : null;
+}
+
 /**
  * Recognise the kind of mistake from the position, the mistake and the
  * punishing line. Returns a theme id from the problem vocabulary, or null
@@ -306,10 +325,11 @@ function inEyeSpace(signMap, x, y, color, limit = 7) {
  * punishing line from `signMapAfter`, the board after the mistake, with the
  * opponent's reply first), the theme is read off that line: a real ladder,
  * snapback or double atari, a lost race (shared or outside liberties), a
- * ko, a placement inside the eye space, a cut. Without them it falls back to
+ * ko, a placement inside the eye space, a cut. For a stone or two it is what
+ * the better move does (`better`, its line's facts). Without them it falls back to
  * plain heuristics (distance to the last stones, liberties).
  */
-export function classifyMistake({ signMapBefore, signMapAfter = null, move, pv = [], source, mover, attribution = null, facts = null }) {
+export function classifyMistake({ signMapBefore, signMapAfter = null, move, pv = [], source, mover, attribution = null, facts = null, better = null }) {
   if (attribution && facts) {
     const size = signMapBefore.length;
     const kind = attribution.kind;
@@ -330,6 +350,9 @@ export function classifyMistake({ signMapBefore, signMapAfter = null, move, pv =
         for (const b of at(main.lived)) shared = Math.max(shared, a.libs.filter((l) => b.libs.some((m) => m.x === l.x && m.y === l.y)).length);
       return shared >= 2 ? "race-shared" : "race-outside";
     }
+    // A stone or two has no eyes to make: what it needed was a way out, and what catches it is no vital point.
+    if (kind === "group-died" && main?.lost.length && main.lost.length <= FEW_STONES) return savingTheme(better, main.lost);
+    if (kind === "group-lived" && main?.lived?.length && main.lived.length <= FEW_STONES) return catchingTheme(better, main.lived);
     if (kind === "group-died" && main) {
       if (reply && inEyeSpace(after, reply.move.x, reply.move.y, mover)) return "vital-point";
       const nearEdge = main.lost.some((s) => Math.min(s.x, s.y, size - 1 - s.x, size - 1 - s.y) <= 2);

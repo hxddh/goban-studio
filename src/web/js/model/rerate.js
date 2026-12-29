@@ -40,6 +40,8 @@ export function canRerate(profile, id, base = null) {
   if (!g) return false;
   if (!touched(g)) return true;
   if (!base || base.size !== g.size) return false;
+  // The player set their level since: putting the state before the game back would undo that.
+  if (profile.marks?.levelSet >= steppedAt(g)) return false;
   return !games.some((o) => o.id !== g.id && o.size === g.size && Math.max(o.at, steppedAt(o)) >= g.at && touched(o));
 }
 

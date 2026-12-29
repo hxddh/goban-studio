@@ -472,6 +472,7 @@ export default async function ({ test, assert, root }) {
     await humanThenReply(g, 4, 8);
     assert.equal(g.game.turn, BLACK, "the player's turn");
     assert.equal(g.proposal, true, "the count is offered");
+    assert.equal(g.proposalDead, null, "nothing on the board is taken for dead");
     // "Keep playing": not again for three moves each.
     Play.dismissProposal();
     await humanThenReply(g, dameOf(g.game).x, dameOf(g.game).y);
@@ -486,6 +487,17 @@ export default async function ({ test, assert, root }) {
     await until(() => g.scoring?.source === "katago", 3000, "the marking");
     assert.deepEqual(g.scoring.dead, []);
     assert.equal(g.scoring.score.result, "W+6.5");
+  });
+
+  await test("play feel: stones taken for dead that still stand are named with the offer to count", async () => {
+    // White's wall on the right can not live: every white stone goes with it.
+    const g = wallsGame(-3);
+    const black = () => new Float32Array(81).fill(0.95);
+    respond = () => dameReport({ ownership: black(), lead: 74.5, winrate: 0.99 });
+    await humanThenReply(g, 4, 8);
+    assert.equal(g.proposal, true);
+    const white = g.game.board.signMap.flat().filter((v) => v === WHITE).length;
+    assert.deepEqual(g.proposalDead, { color: WHITE, count: white, all: true });
   });
 
   await test("play feel: no count offer while the board is open or a move is still worth points", async () => {
