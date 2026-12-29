@@ -36,7 +36,7 @@ await test("play import: a collection is cut into its games, brackets and escape
 });
 
 await test("play import: the chooser lists a page of games at a time, each with its players, date, result and moves", () => {
-  const texts = Array.from({ length: 120 }, (_, i) => (i === 7 ? "(;GM[1]SZ[9]RU[Tromp-Taylor];B[cc])" : i % 10 === 3 ? PROBLEM(i) : GAME(i)));
+  const texts = Array.from({ length: 120 }, (_, i) => (i === 7 ? "(;GM[1]SZ[9]RU[Chinese/Japanese];B[cc])" : i % 10 === 3 ? PROBLEM(i) : GAME(i)));
   const first = listCollection(texts);
   assert.equal(first.total, 120);
   assert.equal(first.entries.length, COLLECTION_PAGE, "one page, not the whole file");
@@ -70,7 +70,7 @@ await test("play import: the summary counts what came in and what failed, and ke
     { name: "b", text: "bad point", tone: "warning" },
     { name: "c", text: "could not be read", tone: "error" },
   ]);
-  assert.deepEqual(importSummary([]), { imported: 0, failed: 0, ids: [], notes: [] });
+  assert.deepEqual(importSummary([]), { imported: 0, already: 0, failed: 0, ids: [], notes: [] });
 });
 
 await test("play import: a game of the last week is dated by the day (today, yesterday, n days ago), by the calendar", () => {
@@ -134,7 +134,7 @@ await test("play import: one record opens in the review; all of its warnings are
   C.dropReview();
   // A record that cannot be read: an error, nothing saved.
   clear();
-  assert.equal(await C.importSGFText("(;GM[1]SZ[9]RU[Tromp-Taylor];B[cc])", "tt.sgf"), null);
+  assert.equal(await C.importSGFText("(;GM[1]SZ[9]RU[Chinese/Japanese];B[cc])", "tt.sgf"), null);
   assert.equal(Lib.listGames().length, 0);
   assert.equal(state.toasts.at(-1).tone, "error");
 });
@@ -157,7 +157,7 @@ await test("play import: several files are all imported, with one summary toast 
 
 await test("play import: files that fail or warn are counted and listed; the report offers the undo", async () => {
   clear();
-  const sum = await C.importSources([source("good.sgf", GAME(1)), source("gone.sgf", null), source("rules.sgf", "(;GM[1]SZ[9]RU[Tromp-Taylor];B[cc])"), source("many.sgf", GAME(5) + GAME(6))]);
+  const sum = await C.importSources([source("good.sgf", GAME(1)), source("gone.sgf", null), source("rules.sgf", "(;GM[1]SZ[9]RU[Chinese/Japanese];B[cc])"), source("many.sgf", GAME(5) + GAME(6))]);
   assert.equal(sum.imported, 2);
   assert.equal(sum.failed, 2);
   assert.equal(Lib.listGames().length, 2);
@@ -193,7 +193,7 @@ await test("play import: a file with several games opens the chooser; one game c
   assert.equal(state.sheet.name, "book");
   const { texts, name, head } = state.sheet;
   // Open the second game.
-  C.importFromCollection(texts, name, 1);
+  await C.importFromCollection(texts, name, 1);
   assert.equal(state.sheet, null);
   assert.equal(Lib.listGames().length, 1);
   assert.equal(Lib.listGames()[0].playerBlack, "Black 2");

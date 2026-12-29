@@ -11,7 +11,8 @@ import { recordGame } from "../model/record.js";
 import { rateBase } from "../model/rerate.js";
 import { t } from "../i18n.js";
 import * as Audio from "../audio.js";
-import { hasFileDialogs, hasNative, normalizePaths, revealPath, saveFileDialog, writeTextFile } from "../host.js";
+import { hasFileDialogs, hasNative, normalizePaths, revealPath, saveFileDialog } from "../host.js";
+import { writeFilePieces, writeTextFile } from "../host-files.js";
 import { state, update, toast, dismissToastKey, announce, clockChanged } from "./store.js";
 import { changeProfile, resultText, resumeLive, setSetting } from "./ctl-core.js";
 import { tick } from "../model/clock.js";
@@ -31,7 +32,7 @@ export function clockTick() {
   if (!g?.clock || g.paused || dt <= 0 || dt > 2) return;
   // Only while the game is on screen: not on Play's home, in the explorer or in Practice.
   if (!boardShown() || (typeof document !== "undefined" && document.hidden)) return;
-  if (gameOver(g) || g.scoring || g.pending || g.passAsk || g.proposal || g.game.phase !== "playing" || state.sheet) return;
+  if (gameOver(g) || g.scoring || g.pending || g.ask || g.proposal || g.game.phase !== "playing" || state.sheet) return;
   const color = g.game.turn;
   // The computer's own thinking is not charged; only the person's clock runs.
   if (g.opponent === "ai" && color !== g.humanColor) return;
@@ -80,6 +81,7 @@ export async function startScoring() {
   const node = g.game.current;
   // What to do after the pass is done: its notice goes.
   dismissToastKey("passed");
+  g.ask = null;
   g.scoring = { dead: [], score: g.game.score([]), open: null, source: "pending", at: performance.now(), token };
   update();
   let dead = { stones: [], source: "manual" };
@@ -121,7 +123,7 @@ export function confirmScore() {
 
 function humanWon(g) {
   const r = g.game.current.result;
-  if (!r || /draw/i.test(r)) return null;
+  if (!/^[BW]\+/.test(r || "")) return null;
   return r.startsWith("B") === (g.humanColor === BLACK);
 }
 
@@ -142,7 +144,7 @@ export function finishGame() {
   // Rating: games against the computer with enough moves to mean something
   // (model/player.js recordGame rates a game once, by its measured opponent).
   g.redo = [];
-  g.passAsk = null;
+  g.ask = null;
   // A game counted before it was decided (acceptCount) or reviewed mid-game has no result to rate.
   if (g.opponent === "ai" && g.rated && !g.early && !g.reviewed && g.game.moveNumber >= 12) {
     const handicap = g.humanColor === BLACK ? g.game.handicap : -g.game.handicap;
@@ -261,7 +263,8 @@ export function resultHeadline(g) {
  */
 export function reviewCurrentGame({ look = false } = {}) {
   const g = state.game;
-  if (!g || (g.paused && !look) || g.game.mainLine().length < 2) return;
+  // (Not during the count either: its dead stones are marked on this very position.)
+  if (!g || (g.paused && !look) || g.scoring || g.game.mainLine().length < 2) return;
   // Opening full engine review mid-game in a rated AI game ends its rating eligibility, like undo/hint.
   if (g.opponent === "ai" && g.rated && !gameOver(g)) {
     noteAssisted(g, "play.unratedNowReview");
@@ -283,7 +286,8 @@ export async function exportSGF(game = state.game?.game, name = state.game?.name
 }
 
 /**
- * Save text through the native save dialog, or as a browser download.
+ * Save text (a string, or its pieces: an async iterable, for a file that may
+ * be large) through the native save dialog, or as a browser download.
  * Resolves true when it was saved. In the app a failed write is an
  * error, never a silent fallback to a download link (a WebView ignores
  * those); the link is the browser preview's only.
@@ -297,7 +301,8 @@ export async function saveText(filename, text, mime = "text/plain", { done = t("
     const path = await saveFileDialog({ title: t("common.export"), defaultName: filename });
     if (path == null || (Array.isArray(path) && path.length === 0)) return false;
     const chosen = normalizePaths(path)[0];
-    if (chosen && (await writeTextFile(chosen, text))) {
+    const write = typeof text === "string" ? writeTextFile(chosen, text) : writeFilePieces(chosen, text).then(() => true, () => false);
+    if (chosen && (await write)) {
       revealPath(chosen);
       toast(done, "success");
       return true;
@@ -305,7 +310,10 @@ export async function saveText(filename, text, mime = "text/plain", { done = t("
     toast(t("data.exportFailed"), "error", 6000);
     return false;
   }
-  const blob = new Blob([text], { type: mime });
+  const parts = [];
+  if (typeof text === "string") parts.push(text);
+  else for await (const piece of text) parts.push(piece);
+  const blob = new Blob(parts, { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

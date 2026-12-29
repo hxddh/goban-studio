@@ -13,13 +13,14 @@ export { openRecord, lookAtRecord, reviewUnfinished, continueLooked, clearUnfini
 export { setReloader, retryStore, continueReadOnly, resetDamaged, exportBackup, importBackup, restoreSnapshot, revealDataFolder, undoRestore, clearData, clearDataNow } from "./data-ctl.js";
 
 // The shell: settings, sheets, history, menus
-export { changeProfile, playerEstimate, playerRankNow, defaultRules, tx, setSetting, onMenusChanged, syncMenus, openSheet, closeSheet, resultText, teachingOn, setRestorer, back, forward } from "./ctl-core.js";
+export { changeProfile, playerEstimate, playerRankNow, defaultRules, tx, setSetting, onMenusChanged, syncMenus, openSheet, closeSheet, sheetHolds, resultText, teachingOn, setRestorer, back, forward } from "./ctl-core.js";
 export { t } from "../i18n.js";
 
 // Play: the game on the board
 export { opponentOf, freshGameState, persistCurrent, saveToLibrary, unfinishedGame, parkCurrent, playReviewing, boardShown, hiddenAway, playShowsBoard, isComputerTurn } from "./game-session.js";
 export { clockTick, togglePause, toggleDead, confirmScore, unratedReason, openPostGame, showFinished, reviewUnrated, againstResult, resultHeadline, reviewCurrentGame, exportSGF, saveText } from "./game-end.js";
-export { canPlayHere, humanPlay, clearGhost, ponder, moveSources, maybeComputerMove, retryComputerMove, teachTakeBack, teachKeep, teachShowBest, undo, canRedo, redo, requestPass, passAskText, passNow, cancelPass, acceptCount, dismissProposal, requestResign, askHint, resumePlay } from "./game-turn.js";
+export { canPlayHere, humanPlay, clearGhost, ponder, moveSources, maybeComputerMove, retryComputerMove, teachTakeBack, teachKeep, teachShowBest, canUndo, undo, canRedo, redo, askHint } from "./game-turn.js";
+export { requestPass, askText, answerAsk, passNow, cancelAsk, acceptCount, dismissProposal, requestResign, resumePlay } from "./game-ask.js";
 export { restoreCurrent, resumeRecord, suggestedOpponent, BEGINNER_RANK, firstRunOffer, recommendedGame, maxHandicap, newGame, canRematch, rematch, nextOpponent, answerHumanAsk, continueCurrent, openNewGame, openPlayFromHere, playFromHere } from "./game-start.js";
 export { thinkTime } from "./feel.js";
 
@@ -36,7 +37,7 @@ export { openFreeBoard, freeBoardEmpty, setFreeBoardSize, saveFreeBoard, exportR
 export { lossesOf, describeMistakes } from "./explain.js";
 
 // Practice: lessons and problems, today's session, placement, the beginner's bridges
-export { gradeOf, gradeBandText, allLessons, nextLesson, buildStep, shownDef, openLesson, lessonContinue, lessonBack, practiceHome, openCatalog, openTopic, openShape, problemsOfTopic, problemsOfTheme, practiseTheme, problemsOfShape, shapeName, themeName, openProblem, practicePlay, feedbackKey, endgameArgs, answerValue, retryProblem, undoProblemMove, clearProblemGhost, problemHint, showAnswer, nextProblem, prevProblem, goalText, defGoalText, defToMove, problemNamed, nameKnown, stepGoalText, problemGoal, pickWhole } from "./practice-ctl.js";
+export { gradeOf, gradeBandText, allLessons, nextLesson, buildStep, shownDef, openLesson, lessonContinue, lessonBack, practiceHome, openCatalog, openTopic, openShape, browseList, openBrowseList, problemsOfTopic, practiseTheme, problemsOfShape, shapeName, themeName, openProblem, practicePlay, feedbackKey, endgameArgs, answerValue, retryProblem, undoProblemMove, clearProblemGhost, problemHint, showAnswer, nextProblem, prevProblem, goalText, defGoalText, defToMove, problemNamed, nameKnown, stepGoalText, problemGoal, pickWhole } from "./practice-ctl.js";
 export { choiceBehind, choicePoint, wholeVerdict } from "./whole-ctl.js";
 export { openMistakeDrill, revealMistake, nextAfterMistake, lastGameDrill, moreOfLastGame, practiseMistake, mistakeHasProblems, openMistakes, openMistakeGame, dropMistake, skipAgain } from "./mistake-ctl.js";
 export { practicePath, focusName, weekFocus, todaysSession, setDailySize, upNext, pathNow, sessionPlace, sessionItem, startPath, openPathItem, itemDone, lessonFinished, continuePath, resetSession } from "../practice/session.js";

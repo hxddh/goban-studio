@@ -112,7 +112,14 @@ await test("rules: SGF import accepts Japanese, Chinese and Korean spellings and
   for (const v of ["Chinese", "chinese", "CN", "cn", "China", "中国", "中国规则"]) assert.equal(ru(v), "chinese", v);
   for (const v of ["Korean", "korean", "KR", "kr", "한국", "韩国规则"]) assert.equal(ru(v), "korean", v);
   assert.equal(rulesFromSgf(""), "japanese");
-  for (const v of ["AGA", "BGA", "NZ", "Ing", "GOE", "Tromp-Taylor", "French", "Chinese/Japanese", "AGA (Japanese)"]) {
+  // Other area rules open as Chinese, said, and keep their name and the stated result.
+  for (const v of ["AGA", "aga", "BGA", "NZ", "New Zealand", "Ing", "GOE", "Tromp-Taylor", "tromp taylor", "French", "Old Chinese", "Chinese2002"]) {
+    const r = loadSGF(`(;GM[1]FF[4]SZ[9]KM[7.5]RU[${v}]RE[B+3.5];B[ee])`);
+    assert.equal(r.game.rules, "chinese", v);
+    assert.deepEqual(r.codes, ["areaRules"], v);
+    assert.match(r.game.toSGF(), new RegExp(`RU\\[${v}\\].*RE\\[B\\+3\\.5\\]`));
+  }
+  for (const v of ["Chinese/Japanese", "AGA (Japanese)", "house rules"]) {
     assert.equal(rulesFromSgf(v), null, v);
     assert.throws(
       () => loadSGF(`(;GM[1]FF[4]SZ[9]KM[7.5]RU[${v}];B[ee])`),

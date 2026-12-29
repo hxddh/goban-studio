@@ -16,11 +16,11 @@ import { agreed, factsOf, wordsOf } from "./moment-why.js";
 import { narrate, simulate } from "./story.js";
 import { wholeTheme } from "../play/whole-board.js";
 
-/** Score lost by each main-line move, from the mover's point of view. */
+/** Score lost by each main-line move, from the mover's point of view (of a game played on from another, only its own moves). */
 export function lossesOf(game, points) {
   const line = game.mainLine();
   const out = [];
-  for (let i = 1; i < line.length; i++) {
+  for (let i = 1 + (game.from || 0); i < line.length; i++) {
     const a = points[i - 1];
     const b = points[i];
     const move = line[i].move;

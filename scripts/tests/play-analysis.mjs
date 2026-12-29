@@ -145,8 +145,7 @@ export default async function ({ test, assert, root }) {
     const g = state.game;
     fill(g.game, moves);
     C.requestResign();
-    state.sheet.onConfirm();
-    state.sheet = null;
+    C.answerAsk();
     return g;
   }
 
@@ -209,8 +208,7 @@ export default async function ({ test, assert, root }) {
       assert.equal(g.undos, 1);
       fill(g.game, 30);
       C.requestResign();
-      state.sheet.onConfirm();
-      state.sheet = null;
+      C.answerAsk();
       const rec = state.profile.games.find((x) => x.id === g.recordId);
       assert.ok(rec, "the game is in the player's list");
       assert.equal(rec.assisted, true);
@@ -243,8 +241,7 @@ export default async function ({ test, assert, root }) {
       C.undo();
       fill(g.game, 8);
       C.requestResign();
-      state.sheet.onConfirm();
-      state.sheet = null;
+      C.answerAsk();
       assert.match(C.reviewUnrated(), /your own moves/, "not read yet");
       const r = state.review;
       await until(() => !r.analyzing && !r.refining && Lib.getGame(g.recordId).learned, 15000, "the analysis");

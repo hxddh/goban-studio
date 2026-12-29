@@ -4,6 +4,7 @@
  * pointer or the focus is on the board. A game's heading opens its review
  * at the first of them. Reached from the catalog and from a drill.
  */
+import { dueBy } from "../model/util.js";
 import { useState } from "preact/hooks";
 import * as Games from "../data/games.js";
 import { formatPoints } from "../rules.js";
@@ -17,7 +18,7 @@ import { outcome, recordTitle, whenText } from "../play/library.jsx";
 import { Words } from "../app/words.jsx";
 
 /** A retired drill (answered well over months, model/memory.js) never comes due again. */
-export const isDueDrill = (m, now) => !m.retired && (m.due || 0) <= now;
+export const isDueDrill = (m, now) => !m.retired && dueBy(m.due, now);
 
 /** The drills by game, the game last played first: [{ id, rec, at, items }], each game's in move order. */
 export function byGame(mistakes, recordOf) {

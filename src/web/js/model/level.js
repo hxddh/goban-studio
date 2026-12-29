@@ -120,7 +120,7 @@ export function milestones(profile, content = {}, now = 0) {
   const units = new Map();
   for (const unit of content.course || []) {
     const ls = unit.lessons || [];
-    if (ls.length && ls.every((l) => p.lessons[l.id]?.done)) units.set(unit.id, Math.max(...ls.map((l) => p.lessons[l.id].at || 0)) || null);
+    if (ls.length && ls.every((l) => p.lessons[l.id]?.done)) units.set(unit.id, Math.max(...ls.map((l) => p.lessons[l.id].doneAt || p.lessons[l.id].at || 0)) || null);
   }
   for (const k of Object.keys(p.marks)) if (k.startsWith("unit:") && !units.has(k.slice(5))) units.set(k.slice(5), null);
   for (const [id, t] of units) out.push({ key: "unit", id, at: at("unit:" + id, t) });

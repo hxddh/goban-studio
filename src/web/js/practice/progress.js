@@ -11,9 +11,9 @@
  *   comesBackIn      "back in about 3 days"
  *   weekParts        this week's line without its zero parts
  */
-import { DAY } from "../model/util.js";
+import { DAY, daysBetween } from "../model/util.js";
 import { GRADE_RANK } from "../model/plan.js";
-import { isMastered } from "../model/review.js";
+import { isDue, isMastered } from "../model/review.js";
 
 /**
  * A problem's state for its tile, from its record:
@@ -26,7 +26,7 @@ import { isMastered } from "../model/review.js";
  */
 export function problemStatus(e, now = 0) {
   if (!e || !(e.tries > 0)) return "new";
-  if (!e.retired && e.due > 0 && e.due <= now) return "due";
+  if (isDue(e, now)) return "due";
   if (isMastered(e)) return "mastered";
   return e.solved ? "solved" : "tried";
 }
@@ -130,7 +130,7 @@ export function gradeBand(grade) {
 /** Whole days until a review comes back (at least 1: "tomorrow"); null when it does not. */
 export function comesBackIn(e, now = 0) {
   if (!e || e.retired || !(e.due > now)) return null;
-  return Math.max(1, Math.round((e.due - now) / DAY));
+  return Math.max(1, daysBetween(now, e.due));
 }
 
 /** This week's counts as the parts worth saying: zero parts are left out. */

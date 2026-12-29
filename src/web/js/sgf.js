@@ -36,8 +36,8 @@
  *   - KM is checked: a decimal comma is read, Fox-style hundredths are
  *     converted, and anything else implausible falls back to the ruleset's
  *     komi (see parseKomi).
- *   - DT is kept as written when it is a valid SGF date; a record without
- *     one has no date (never today's).
+ *   - DT is kept as written; a record without one has no date (never
+ *     today's).
  *
  * API
  *   loadSGF(input, { index = 0 } = {})
@@ -47,7 +47,7 @@
  *       warnings  user-facing strings in the current language (i18n.js)
  *       codes     one code per warning, same order: "collection",
  *                 "guessedCharset", "komi", "badMove", "illegalMove",
- *                 "badPoint", "trailingSetup"
+ *                 "badPoint", "trailingSetup", "areaRules"
  *       games     how many games the file holds (1 for an ordinary record)
  *       index     which of them `game` is (0-based)
  *       charset   the charset the bytes were read in, null for text input
@@ -58,9 +58,10 @@
  *   decodeSgf(bytes)       { text, charset, guessed }
  *   decodeSgfBytes(bytes)  the text alone
  */
-import { BLACK, WHITE, EMPTY, Game, defaultKomi, rulesFromSgf, emptySignMap } from "./rules.js";
+import { BLACK, WHITE, EMPTY, Game, areaRulesFromSgf, defaultKomi, rulesFromSgf, emptySignMap } from "./rules.js";
 import { t, currentLang } from "./i18n.js";
 import { checkTreeSize } from "./sgf-size.js";
+import { parseDate } from "./sgf-date.js";
 
 /** Board sizes the app (its board, its engines and its content) can play. */
 const SGF_SIZES = Object.freeze([9, 13, 19]);
@@ -579,47 +580,17 @@ export function parseKomi(raw) {
   return null;
 }
 
-/**
- * DT as { text, date }: the value as written when it is a valid SGF date
- * ("1846", "1846-09", "1846-09-11", and lists with the FF[4] shortcuts such
- * as "1933-10-16,17" or "1996-12-27,28,1997-01-03"), with the Date of its
- * first day. Dots and slashes between the parts are read as hyphens.
- * Anything else is no date: { text: "", date: null }.
- */
-export function parseDate(raw) {
-  const none = { text: "", date: null };
-  const text = String(raw ?? "").trim().replace(/\s*,\s*/g, ",").replace(/[./]/g, "-");
-  if (!text) return none;
-  const parts = text.split(",");
-  const okMonth = (m) => m >= 1 && m <= 12;
-  const okDay = (d) => d >= 1 && d <= 31;
-  let date = null;
-  let had = ""; // what the previous item gave: "y", "ym" or "ymd"
-  for (const part of parts) {
-    const full = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(part);
-    if (full) {
-      const [, y, m, d] = full;
-      if ((m && !okMonth(Number(m))) || (d && !okDay(Number(d)))) return none;
-      had = d ? "ymd" : m ? "ym" : "y";
-      date ||= new Date(Number(y), m ? Number(m) - 1 : 0, d ? Number(d) : 1);
-      continue;
-    }
-    // Shortcuts lean on the item before: "MM-DD" after a month or a day,
-    // "DD" after a day, "MM" after a month.
-    const short = /^(\d{2})(?:-(\d{2}))?$/.exec(part);
-    if (!short || !had || had === "y") return none;
-    const [, a, b] = short;
-    if (b) {
-      if (!okMonth(Number(a)) || !okDay(Number(b))) return none;
-      had = "ymd";
-    } else if (had === "ymd") {
-      if (!okDay(Number(a))) return none;
-    } else if (!okMonth(Number(a))) return none;
-  }
-  return { text, date };
-}
-
 const textOf = (input) => (typeof input === "string" ? input : input == null ? "" : decodeSgf(input).text);
+
+/** What a Go record says in its first two nodes, one of them at least. */
+const GO_SIGNS = ["GM", "FF", "SZ", "B", "W", "AB", "AW"];
+
+/** Whether a game tree is one of Go: another game's record (GM[2] is Othello), and a web page with "(;" somewhere in it, are not. */
+function isGo(root) {
+  const gm = first(root.data || {}, "GM").trim();
+  if (gm && Number(gm) !== 1) return false;
+  return [root, root.children[0]].some((n) => n?.data && GO_SIGNS.some((k) => n.data[k]?.length));
+}
 
 /** How many games the file (text or bytes) holds. */
 export function countGames(input) {
@@ -645,6 +616,11 @@ export function loadSGF(input, { index = null } = {}) {
     error.games = roots.length;
     throw error;
   }
+  if (!isGo(roots[which])) {
+    const error = /** @type {Error & Record<string, any>} */ (new Error("Not a Go record"));
+    error.code = "not-go";
+    throw error;
+  }
   const root = checkTreeSize(roots[which]); // a tree past MAX_NODES is refused, not read into gigabytes
   const data = (root.data ||= {});
   // A move written in the root node (some programs do) is the first
@@ -660,10 +636,11 @@ export function loadSGF(input, { index = null } = {}) {
     root.children = [child];
   }
   // Japanese, Chinese and Korean records are read under their own
-  // rules (spellings and the rulesets that stay rejected are listed at
-  // rulesFromSgf). No RU means Japanese.
+  // rules, and other area rules as Chinese (rules.js rulesFromSgf and
+  // areaRulesFromSgf). No RU means Japanese.
   const rulesRaw = first(data, "RU").trim();
-  const rules = rulesFromSgf(rulesRaw);
+  const asArea = areaRulesFromSgf(rulesRaw);
+  const rules = asArea ? "chinese" : rulesFromSgf(rulesRaw);
   if (!rules) {
     const error = /** @type {Error & Record<string, any>} */ (new Error(`Unsupported rules in SGF: ${rulesRaw}`));
     error.code = "unsupported-rules";
@@ -686,6 +663,7 @@ export function loadSGF(input, { index = null } = {}) {
   // only one warning.
   if (roots.length > 1 && (index === null || index === undefined)) warn("sgf.warn.collection", [roots.length]);
   if (decoded?.guessed) warn("sgf.warn.guessedCharset", [CHARSET_NAMES[decoded.charset] || decoded.charset]);
+  if (asArea) warn("sgf.warn.areaRules", [rulesRaw.slice(0, 24)]);
   const bad = (raw) => warn("sgf.warn.badPoint", [String(raw).slice(0, 12)]);
 
   // The starting position is the root's setup plus that of the
@@ -747,6 +725,7 @@ export function loadSGF(input, { index = null } = {}) {
     placeHandicap: false,
     date: when.date,
     dateText: when.text,
+    rulesText: asArea ? rulesRaw.slice(0, 60) : "",
     playerBlack: first(data, "PB") || "Black",
     playerWhite: first(data, "PW") || "White",
     event: first(data, "EV"),

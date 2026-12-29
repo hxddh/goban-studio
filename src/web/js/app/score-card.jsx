@@ -29,18 +29,19 @@ export function ScoreCard({ sc, komi, title, confirm, cancel, onConfirm, onCance
       <h2><Words>{title || t(s.method === "area" ? "score.titleArea" : "score.title")}</Words></h2>
       <p class="muted">{pending ? t("score.judging") : sc.source === "katago" ? t("score.engineMarked") : t("score.manual")}</p>
       {children}
-      <div class="score-pair">
+      {/* Until the dead stones are known what the numbers are made of is not either: their place is kept. */}
+      <div class={`score-pair ${pending ? "pending" : ""}`}>
         <div>
           <Stone color={BLACK} size={14} />
           <strong>
-            <CountUp value={pending ? 0 : s.black} format={formatPoints} />
+            {pending ? "–" : <CountUp value={s.black} format={formatPoints} />}
           </strong>
           <span class="score-detail">{lines(s.method === "area" ? t("score.detailArea", [s.blackStones, s.blackTerritory]) : t("score.detail", [s.blackTerritory, s.blackPrisoners]))}</span>
         </div>
         <div>
           <Stone color={WHITE} size={14} />
           <strong>
-            <CountUp value={pending ? 0 : s.white} format={formatPoints} />
+            {pending ? "–" : <CountUp value={s.white} format={formatPoints} />}
           </strong>
           <span class="score-detail">
             {lines(

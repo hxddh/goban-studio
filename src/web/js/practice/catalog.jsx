@@ -4,6 +4,7 @@
  * problem topics and the basic shapes. Rows, not tiles; counts as quiet
  * text. The classics stay in Play.
  */
+import { dueBy } from "../model/util.js";
 import { useState } from "preact/hooks";
 import { t } from "../i18n.js";
 import { state, update } from "../app/store.js";
@@ -125,7 +126,7 @@ function MistakesSection({ mistakes }) {
   if (!mistakes?.length) return null;
   const now = Date.now();
   // A retired drill (answered well over months, model/memory.js) never comes due again.
-  const isDue = (m) => !m.retired && (m.due || 0) <= now;
+  const isDue = (m) => !m.retired && dueBy(m.due, now);
   const ordered = [...mistakes]
     .sort((a, b) => {
       if (isDue(a) !== isDue(b)) return isDue(a) ? -1 : 1;

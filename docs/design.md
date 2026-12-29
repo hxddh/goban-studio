@@ -119,7 +119,7 @@ What sits above the page is in one of seven layers:
 | `--z-tip` | 5 | the chart's hover card |
 | `--z-menu` | 40 | menus |
 | `--z-tooltip` | 45 | a tool's name |
-| `--z-sheet` | 50 | the scrim and its sheet |
+| `--z-sheet` | 50 | a sheet |
 | `--z-cover` | 60 | onboarding |
 | `--z-toast` | 70 | toasts |
 
@@ -149,7 +149,6 @@ one accent, two signals.
 | `--on-bad` | #FFFFFF | #1A1F1D | text on a `--bad` fill (an error toast, the solid danger button): 5.7:1 and 6.8:1 |
 | `--inv-good` | #7CC49A | #2B6A47 | the success mark on a toast, whose background is the inverse of the page (`--text`) |
 | `--inv-warn` | #E3B04B | #8A5A00 | the warning mark on a toast |
-| `--scrim` | rgba(16,20,19,.32) | rgba(0,0,0,.5) | behind a sheet |
 
 **The primary action is ink, not colour**: a filled `--text` button with
 `--surface` text. The accent marks attention (focus, the selected thing, a
@@ -163,7 +162,6 @@ else casts a shadow.
 | --- | --- | --- | --- |
 | `--shadow-board` | 0 0 0 1px rgba(68,44,12,.14),0 2px 5px rgba(58,36,10,.12),0 16px 34px -14px rgba(52,32,8,.36) | 0 0 0 1px rgba(154,120,72,.34),0 4px 12px rgba(0,0,0,.45),0 26px 54px -18px rgba(0,0,0,.88) | the board on its stage: close to the table by day, a warm wood bevel stepping into deep dark-room shadow at night |
 | `--shadow-pop` | 0 0 0 1px rgba(0,0,0,.06),0 8px 24px -6px rgba(0,0,0,.18) | 0 0 0 1px rgba(255,255,255,.08),0 8px 24px -6px rgba(0,0,0,.6) | menus, toasts, the bar floating over the board |
-| `--shadow-sheet` | 0 0 0 1px rgba(0,0,0,.06),0 24px 64px -16px rgba(0,0,0,.32) | 0 0 0 1px rgba(255,255,255,.08),0 24px 64px -16px rgba(0,0,0,.7) | sheets |
 | `--shadow-raised` | 0 0 0 .5px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.08) | none | the selected segment |
 | `--shadow-knob` | 0 1px 2px rgba(0,0,0,.25) | 0 1px 2px rgba(0,0,0,.25) | a switch's knob |
 | `--ring-selected` | 0 0 0 1px var(--text) | 0 0 0 1px var(--text) | the chosen card (its border, doubled) |
@@ -296,13 +294,22 @@ force; the table gives the light standard palette.
   line under it, the others in `--text-3`. No boxes, no fills. The same
   look for a setting, a size, a colour, a clock and a language.
 * **Steppers** — a number between a minus and a plus, without a border.
-* **Sheets** — New game, Settings and the level question open in the column
-  beside the board (from 861 px), with no scrim and no shadow: the page's own
-  place, titled like a page, the board staying where it is. New game's board
-  is the one the game begins on: its size and handicap stones change with
-  the choices. Short questions (a confirmation, a rename), and every sheet in a
-  narrow window, are centred: `--r-3`, `--shadow-sheet` and the `--scrim`.
-  One primary action in the footer.
+* **Sheets** — everything that opens over a page (New game, Settings, a
+  confirmation, an import, the shortcuts) opens in the column beside the
+  board (from 861 px), with no scrim and no shadow: the page's own place,
+  titled like a page, the board in full light. Nothing the app asks or shows
+  covers the board. New game's board is the one the game begins on: its size
+  and handicap stones change with the choices. A question's answers stand
+  right under its words. In a narrow window a sheet rises from the bottom,
+  over the text. One primary action in the footer.
+* **Questions of a game** — a pass, a count before the end, a resignation —
+  are a line and two buttons under the players: who plays and the clocks
+  stay where they are. What cannot be taken back starts on Cancel.
+* **More below** — a column or list cut by its lower edge fades out over its
+  last lines; at its end it does not (`page-care.js watchMore`).
+* **The two lines of a key move** stand whole above the foot however long the
+  words are (`.moment-show`); the words scroll behind them. Below 880 px of
+  height the spaces and the line of the game give way first.
 * **Menus** — surface, `--shadow-pop`, `--r-2`, a `--s-1` inset; items 30 px.
   A menu of choices (an order) opens from a quiet button that names the
   choice in force, and checks it in the list.

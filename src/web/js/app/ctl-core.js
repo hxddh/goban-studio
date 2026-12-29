@@ -119,8 +119,11 @@ export function openSheet(kind, props = {}) {
   update({ sheet: { kind, ...props }, menu: null });
 }
 
+/** The sheet on screen has to be gone through (the first run), or waited for (a restore): nothing else runs under it. */
+export const sheetHolds = () => state.sheet?.kind === "onboarding" || state.sheet?.kind === "progress";
+
 export function closeSheet() {
-  if (state.sheet?.kind === "onboarding") return;
+  if (sheetHolds()) return;
   update({ sheet: null });
 }
 

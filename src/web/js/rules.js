@@ -121,14 +121,8 @@ export function handicapCompensation(rules, handicap = 0) {
  *   Korean    Korean, KR, KO, KOR, Korea, 한국, 한국 규칙, 韓国, 韩国规则
  * (case-insensitive; "uchikomi" has always been read as Japanese).
  *
- * Rejected on purpose, because no preset scores them the same way and
- * mapping them would change the record's result:
- *   AGA / BGA / French  area scoring, but White receives N-1 (not N) for N
- *                       handicap stones and a pass hands over a stone.
- *                       As Chinese, a handicap game would be off by a point.
- *   NZ, Tromp-Taylor    area scoring with multi-stone suicide allowed.
- *   Ing / GOE           Ing counting with its own ko rules and komi.
- * Mixed forms ("Chinese/Japanese", "AGA (Japanese)") are rejected too: the
+ * Null for anything else: other area rules are read by areaRulesFromSgf.
+ * Mixed forms ("Chinese/Japanese", "AGA (Japanese)") are rejected: the
  * record does not say which one decided the result.
  */
 export function rulesFromSgf(text) {
@@ -138,6 +132,21 @@ export function rulesFromSgf(text) {
   if (/^(chinese|cn|zh|chn|china|chinese rules|中国|中国规则|中國|中國規則)$/.test(v)) return "chinese";
   if (/^(korean|kr|ko|kor|korea|korean rules|한국|한국 규칙|한국규칙|韓国|韓国ルール|韩国|韩国规则)$/.test(v)) return "korean";
   return null;
+}
+
+/**
+ * Whether an SGF RU value names other rules that count area, which a record
+ * is shown under as Chinese (sgf.js says so, and Game.rulesText keeps the
+ * name). A count made here can differ from theirs in the details:
+ *   AGA / BGA / French  White receives N-1 (not N) for N handicap stones
+ *   NZ, Tromp-Taylor    multi-stone suicide is allowed
+ *   Ing / GOE           their own ko rules and komi
+ *   old Chinese         a point is taken off for each living group
+ * The result the record states stays what it states.
+ */
+export function areaRulesFromSgf(text) {
+  const v = String(text || "").trim().toLowerCase().replace(/[\s_-]+/g, " ");
+  return /^(aga|bga|ffg|french|nz|new zealand|tromp ?taylor|ing|ing goe|goe|old chinese|ancient chinese|chinese ?(ogs|kgs|2002)|chinese rules 2002)( rules)?$/.test(v);
 }
 
 export const BLACK = 1;
@@ -573,6 +582,7 @@ export class Game {
     handicap = 0,
     date = new Date(),
     dateText = "",
+    rulesText = "",
     playerBlack = "Black",
     playerWhite = "White",
     event = "",
@@ -582,6 +592,8 @@ export class Game {
     // "japanese" | "chinese" | "korean" (see RULESETS). Unknown values
     // fall back to Japanese, the default.
     this.rules = normalizeRules(rules);
+    // What the record calls its rules when they are not one of those (AGA …), written back by toSGF.
+    this.rulesText = String(rulesText || "");
     this.handicap = Math.max(0, Math.min(9, Math.floor(Number(handicap) || 0)));
     // Handicap stones: two or more, on the standard points. A handicap of one
     // places nothing (Black plays first, without komi). A board size with
@@ -602,6 +614,8 @@ export class Game {
     this.playerWhite = playerWhite;
     this.event = event;
     this.warnings = [];
+    // The move this game was taken up at, when it was played on from another ("Play from here").
+    this.from = 0;
 
     const board = GoBoard.fromDimensions(size);
     for (const [x, y] of stones) board.set([x, y], BLACK);
@@ -1049,7 +1063,7 @@ export class Game {
       const dt = this.date instanceof Date ? this.date : new Date(this.date);
       if (!Number.isNaN(dt.getTime())) date = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
     }
-    const rules = this.ruleset.sgf;
+    const rules = this.rulesText ? esc(this.rulesText) : this.ruleset.sgf;
     // SGF columns run a, b, c … with the i included (FF[4]); only board
     // labels skip I. (Records written with the i skipped too are still read; see sgf.js.)
     const sgfColumn = (x) => String.fromCharCode(97 + x);

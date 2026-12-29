@@ -261,7 +261,7 @@ await test("data games: a backup holds every game file with its analysis, and re
     Games.patchGame(a.id, { analysis: [{ scoreLead: 1 }], report: { v: 1 } });
     saveSettings(store, { ...DEFAULT_SETTINGS, lang: "ja" });
     store.put("profile.json", { v: 9 });
-    const doc = await exportBackup(store, 5);
+    const doc = JSON.parse((await Array.fromAsync(exportBackup(store, { now: 5 }))).join(""));
     assert.deepEqual(Object.keys(doc.data).sort(), [`games/${a.id}.json`, "profile.json", "settings.json"], "the games index is rebuilt, not backed up");
     const other = memStore().store;
     Games.useStore(other);
@@ -270,7 +270,7 @@ await test("data games: a backup holds every game file with its analysis, and re
     assert.equal(r.ok, true);
     assert.equal(r.summary.games, 1);
     assert.equal(Games.loadCurrent(), null, "everything is replaced");
-    assert.deepEqual(Games.getGame(a.id).analysis, [{ scoreLead: 1 }]);
+    assert.deepEqual((await other.load(`games/${a.id}.json`)).analysis, [{ scoreLead: 1 }]);
     assert.ok(r.snapshot.startsWith("backups/pre-restore-"), "what was there is kept as a snapshot");
     assert.equal(loadSettings(other).lang, "ja");
   } finally {

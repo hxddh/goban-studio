@@ -4,11 +4,12 @@
  * and Undo, the data folder, clearing everything. The page reloads after the store changes under it.
  */
 import { store } from "../data/store.js";
-import { dropSnapshots, exportBackup as backupDoc, checkBackup, importBackup as restoreDoc, latestSnapshot, parseBackup, undoRestore as undoRestoreDoc } from "../data/backup.js";
+import { dropSnapshots, exportBackup as backupPieces, checkBackup, importBackup as restoreDoc, latestSnapshot, openBackup, undoRestore as undoRestoreDoc } from "../data/backup.js";
 import { t, tn } from "../i18n.js";
-import { hasFileDialogs, hasNative, normalizePaths, openFileDialog, readTextFile, revealDataDir } from "../host.js";
+import { hasFileDialogs, hasNative, normalizePaths, openFileDialog, revealDataDir } from "../host.js";
+import { fileStream } from "../host-files.js";
 import { state, update, toast, dismissToastKey } from "./store.js";
-import { confirmAction } from "./ctl-core.js";
+import { confirmAction, openSheet } from "./ctl-core.js";
 import { saveText } from "./game-end.js";
 
 /* ---------------------------------------------------------------- boot */
@@ -96,16 +97,56 @@ export async function resetDamaged() {
 
 /** Every stored file as one JSON document (data/backup.js). */
 export async function exportBackup() {
+  if (state.sheet?.kind === "progress") return false;
   await store.flush();
-  const doc = await backupDoc(store);
-  const day = new Date().toISOString().slice(0, 10);
-  const saved = await saveText(`goban-studio-backup-${day}.json`, JSON.stringify(doc), "application/json", { done: t("backup.saved") });
+  const p = progress(t("backup.exporting"));
+  const now = new Date();
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  // Nothing is read, and no progress shown, before a place for it is chosen.
+  const pieces = backupPieces(store, { now: now.getTime(), onProgress: p.step });
+  let saved;
+  try {
+    saved = await saveText(`goban-studio-backup-${day}.json`, pieces, "application/json", { done: t("backup.saved") });
+  } finally {
+    p.close();
+  }
   // With a backup just saved, the copy kept from before the last restore has done its job.
   if (saved && !store.readOnly) {
     await dropSnapshots(store);
     update();
   }
   return saved;
+}
+
+/** Work this much shorter is not worth a sheet that comes and goes. */
+const PROGRESS_AFTER = 400;
+const PROGRESS_EVERY = 100;
+
+/**
+ * Something that goes through every file (a backup, a restore): after a
+ * moment the column says how far it is (sheets.jsx ProgressSheet), and what
+ * was there comes back when it is done.
+ */
+function progress(title) {
+  const was = state.sheet;
+  let started = 0;
+  let shown = 0;
+  let mine = null;
+  return {
+    step(done, all = 0) {
+      const now = Date.now();
+      started ||= now;
+      if (now - started < PROGRESS_AFTER || now - shown < PROGRESS_EVERY) return;
+      // Something else was opened meanwhile: it stays.
+      if (mine && state.sheet !== mine) return;
+      shown = now;
+      openSheet("progress", { title, done, all });
+      mine = state.sheet;
+    },
+    close() {
+      if (mine && state.sheet === mine) update({ sheet: was });
+    },
+  };
 }
 
 /** What a restore says when it cannot go ahead. */
@@ -123,50 +164,60 @@ function reloadAfterRestore(note) {
   reloadApp();
 }
 
-/** Pick a backup file, say what it holds, and replace everything on confirm. */
-export async function importBackup() {
-  if (store.readOnly) return toast(t("safe.readOnlyNow"), "warning");
-  let text = null;
+/** The file picked to restore from, as { size, pieces() } (data/backup.js openBackup); null when none was. Rejects when it cannot be read. */
+async function pickBackup() {
   if (hasNative() && hasFileDialogs()) {
     const files = await openFileDialog({ title: t("backup.import"), allowMultiple: false });
     const path = normalizePaths(files)[0];
-    if (!path) return;
-    text = await readTextFile(path);
-  } else {
-    text = await new Promise((resolve) => {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = ".json,application/json";
-      input.onchange = () => {
-        const f = input.files?.[0];
-        if (!f) return resolve(null);
-        f.text().then(resolve, () => resolve(null));
-      };
-      input.click();
-    });
+    return path ? fileStream(path) : null;
   }
-  if (text == null) return;
-  return offerRestore(parseBackup(text));
+  const f = await new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.onchange = () => resolve(input.files?.[0] || null);
+    input.click();
+  });
+  return f && { size: f.size, pieces: async function* () { yield new Uint8Array(await f.arrayBuffer()); } };
 }
 
-/** Check a backup document and, on confirm, restore it (importBackup once the file is read). */
-export function offerRestore(doc) {
-  const c = checkBackup(doc);
+/** Pick a backup file, say what it holds, and replace everything on confirm. */
+export async function importBackup() {
+  if (store.readOnly) return toast(t("safe.readOnlyNow"), "warning");
+  let backup;
+  try {
+    const file = await pickBackup();
+    if (!file) return;
+    backup = await openBackup(file);
+  } catch (e) {
+    console.error("backup:", e);
+    return toast(t("backup.error.unreadable"), "error");
+  }
+  return offerRestore(backup);
+}
+
+/** Check a backup (a source, or a document) and, on confirm, restore it. */
+export async function offerRestore(backup) {
+  const p = progress(t("backup.checking"));
+  const c = await checkBackup(backup, { onProgress: p.step });
+  p.close();
   if (!c.ok) return toast(restoreError(c.error), "error");
   confirmAction({
     title: t("backup.confirmTitle"),
     body: tn("backup.confirmFiles", c.summary.games, [c.summary.games, c.summary.keys]) + " " + t("backup.restore.safety"),
     confirm: t("backup.restore"),
     danger: true,
-    onConfirm: () => restoreNow(doc),
+    onConfirm: () => restoreNow(backup),
   });
 }
 
-/** Restore `doc` now: a snapshot of what is there first, then the backup, then a reload. */
-async function restoreNow(doc) {
-  const r = await restoreDoc(store, doc);
-  if (!r.ok) return toast(restoreError(r.error), "error");
-  reloadAfterRestore(r.written ? "restored" : "restorePartial");
+/** Restore `backup` now: a snapshot of what is there first, then the backup, then a reload. */
+async function restoreNow(backup) {
+  const p = progress(t("backup.restoring"));
+  const r = await restoreDoc(store, backup, { onProgress: p.step });
+  if (r.ok) return reloadAfterRestore(r.written ? "restored" : "restorePartial");
+  p.close();
+  toast(restoreError(r.error), "error");
 }
 
 /**
@@ -199,9 +250,11 @@ export function undoRestore() {
 }
 
 async function undoRestoreNow() {
-  const r = await undoRestoreDoc(store);
-  if (!r.ok) return toast(restoreError(r.error), "error");
-  reloadAfterRestore(r.written ? "undone" : "restorePartial");
+  const p = progress(t("backup.restoring"));
+  const r = await undoRestoreDoc(store, { onProgress: p.step });
+  if (r.ok) return reloadAfterRestore(r.written ? "undone" : "restorePartial");
+  p.close();
+  toast(restoreError(r.error), "error");
 }
 
 export function clearData() {

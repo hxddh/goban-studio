@@ -94,7 +94,7 @@ export function turningPoints(game, points, color = null, n = MOMENTS) {
   const line = game.mainLine();
   const lead = (i) => points[Math.min(i, line.length - 1)]?.scoreLead;
   const out = [];
-  for (let i = 1; i < line.length; i++) {
+  for (let i = 1 + (game.from || 0); i < line.length; i++) {
     const mv = line[i].move;
     if (!mv || mv.pass || (color != null && mv.color !== color)) continue;
     const a = lead(i - 1);

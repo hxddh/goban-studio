@@ -593,15 +593,13 @@ export function createStore({ backend = null, onError = null, delay = WRITE_DELA
     },
 
     /**
-     * Replace every key with `data` ({ key: value }); used by backup import.
-     * Keys under a `keep` prefix (snapshots) and the copies of damaged
-     * files stay as they are.
+     * Remove every key that is not one of `keys` (a backup restore, which
+     * then puts those). Keys under a `keep` prefix (snapshots) and the
+     * copies of damaged files stay as they are.
      */
-    replaceAll(data, { keep = [] } = {}) {
-      for (const key of Object.keys(data)) checkKey(key);
-      const kept = (k) => k.startsWith(BAD_PREFIX) || keep.some((p) => k.startsWith(p));
-      for (const key of api.list("")) if (!(key in data) && !kept(key)) api.remove(key);
-      for (const [key, value] of Object.entries(data)) api.put(key, value);
+    keepOnly(keys, { keep = [] } = {}) {
+      const wanted = new Set(keys);
+      for (const key of api.list("")) if (!wanted.has(key) && !key.startsWith(BAD_PREFIX) && !keep.some((p) => key.startsWith(p))) api.remove(key);
     },
 
     /** Every key and value now in memory: { key: value } (`except`: prefixes left out). */

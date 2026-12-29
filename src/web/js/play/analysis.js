@@ -185,7 +185,9 @@ function recordOf(id) {
   const rec = Games.getGame(id);
   if (!rec) return null;
   try {
-    return { rec, game: loadSGF(rec.sgf).game };
+    const { game } = loadSGF(rec.sgf);
+    game.from = rec.from || 0;
+    return { rec, game };
   } catch (_) {
     return null;
   }

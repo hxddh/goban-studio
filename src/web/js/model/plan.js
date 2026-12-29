@@ -4,7 +4,7 @@
  * game), and the rank each grade stands for. Pure.
  */
 import { ratingToRank } from "./ladder.js";
-import { dayKey, finite } from "./util.js";
+import { dayKey, dueBy, finite } from "./util.js";
 import { byRetrievability, isDue, reviewsToday } from "./review.js";
 import { focusKey } from "./focus.js";
 import { MEMORY } from "./memory.js";
@@ -26,7 +26,7 @@ function seeded(now, mul = 1, add = 0) {
 export function dailySet(profile, problems, grades, limit = 5, now = 0) {
   const entry = (d) => profile.problems[d.id];
   const order = byRetrievability(now);
-  const dueNow = problems.filter((d) => entry(d)?.due && entry(d).due <= now && !entry(d).retired).sort((a, b) => order(entry(a), entry(b)));
+  const dueNow = problems.filter((d) => isDue(entry(d), now)).sort((a, b) => order(entry(a), entry(b)));
   const out = dueNow.slice(0, limit);
   const unseen = problems.filter((d) => !entry(d));
   const gradeOf = (d) => grades[d.id]?.grade || 1;
@@ -87,7 +87,7 @@ export function planProblems({ profile, model, pool, bank = null, grades = {}, n
 
   // 1. Reviews: before anything new, within the day's cap.
   const soonest = byRetrievability(now);
-  const allDrills = (profile.mistakes || []).filter((m) => !m.retired && (m.due || 0) <= now).sort(soonest);
+  const allDrills = (profile.mistakes || []).filter((m) => !m.retired && dueBy(m.due, now)).sort(soonest);
   const dueProblems = pool.filter((d) => isDue(entry(d), now)).sort((a, b) => soonest(entry(a), entry(b)));
   const room = Math.max(0, MEMORY.REVIEW_CAP - reviewsToday(profile, now));
   // A problem that could take the kept place: not due, not solved.

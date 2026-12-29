@@ -282,10 +282,10 @@ export default async function ({ check, assert, fresh, clickPoint, origin }) {
     await page.waitForFunction(() => window.__state.sheet?.kind === "confirm");
     assert((await page.textContent("#sheet-title")) === "Import all 64 games?", await page.textContent("#sheet-title"));
     await page.click(".sheet-foot .btn.primary");
-    await page.waitForFunction(() => window.__state.toasts.some((x) => x.message === "Imported 64 games"), null, { timeout: 20000 });
+    await page.waitForFunction(() => window.__state.toasts.some((x) => x.message.includes("63") && x.message.includes("1 was in your Library already")), null, { timeout: 20000 });
     await page.waitForFunction(() => window.__state.sheet === null);
     assert(await page.evaluate(() => window.__state.review === null), "the Library stays on screen");
-    assert((await page.textContent(".show-all")).includes("66"), "all of them are in the list: " + (await page.textContent(".show-all")));
+    assert((await page.textContent(".show-all")).includes("65"), "the one opened before is not there twice; all of them are in the list: " + (await page.textContent(".show-all")));
     // A small file needs no confirmation.
     await page.click(".toast .toast-action");
     await page.waitForFunction(() => document.querySelectorAll(".library-home .game-item").length === 2);

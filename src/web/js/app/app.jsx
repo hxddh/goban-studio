@@ -7,6 +7,7 @@
  * finished game turns into its review; Practice its home (the path,
  * practice/path.jsx, then the catalog) or one of its pages (practice.jsx).
  */
+import { watchDay, watchFocus, watchMore } from "./page-care.js";
 import { options, render } from "preact";
 import { useEffect } from "preact/hooks";
 import { t } from "../i18n.js";
@@ -177,7 +178,7 @@ const COMMANDS = {
 
 function runCommand(id) {
   const fn = COMMANDS[id];
-  if (fn) fn();
+  if (fn && !C.sheetHolds()) fn();
 }
 
 /** The native menu bar (macOS), in the interface language. */
@@ -285,7 +286,7 @@ function onKeyDown(e) {
     if (state.sheet) return C.closeSheet();
     if (state.game?.ghost) return C.clearGhost();
     if (C.clearProblemGhost()) return;
-    if (C.boardShown() && C.cancelPass()) return;
+    if (C.boardShown() && C.cancelAsk()) return;
     if (state.review?.recount) return C.cancelRecount();
     if (state.review?.trial) return C.closeTrial();
     if (state.review?.draft) return C.discardDraft();
@@ -299,7 +300,7 @@ function onKeyDown(e) {
     if (state.space === "library" && state.play.explorer) return C.closeExplorer();
     return;
   }
-  if (state.sheet?.kind === "onboarding") return;
+  if (C.sheetHolds()) return;
   if (mod && !e.altKey) {
     if (textSizeKeys(e)) return;
     // Every ⌘/Ctrl shortcut is in one table (shortcuts.js), which the
@@ -416,6 +417,9 @@ export async function start() {
   watchPointer();
   document.addEventListener("paste", onPaste);
   installKeys();
+  watchDay();
+  watchFocus();
+  watchMore(document.getElementById("root"));
   // Mouse back/forward buttons move through history.
   window.addEventListener("mouseup", (e) => {
     if (e.button === 3) C.back();

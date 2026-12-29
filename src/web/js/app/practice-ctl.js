@@ -331,10 +331,18 @@ function showProblem(id, daily, placement = false) {
   });
 }
 
-/** The list a problem is browsed in: its theme or topic. */
-function browseList(def) {
-  if (state.practice.shape && def.shape === state.practice.shape) return problemsOfShape(def.shape);
-  return state.practice.theme ? problemsOfTheme(state.practice.theme) : problemsOfTopic(def.topic);
+/** The list a problem is browsed in: the basic shape or the theme it was opened from, else its topic. */
+export function browseList(def) {
+  const { shape, theme } = state.practice;
+  if (shape && def.shape === shape) return problemsOfShape(shape);
+  return theme && def.theme === theme ? problemsOfTheme(theme) : problemsOfTopic(def.topic);
+}
+
+/** Back to that list's page. */
+export function openBrowseList(def) {
+  const { shape, theme } = state.practice;
+  if (shape && def.shape === shape) return openShape(shape);
+  return openTopic(def.topic, theme && def.theme === theme ? theme : null);
 }
 
 /* ---------------------------------------------------------- problems */
@@ -651,7 +659,7 @@ export function nextProblem() {
   const list = browseList(P.def);
   const i = list.findIndex((p) => p.id === P.def.id);
   if (i >= 0 && i + 1 < list.length) openProblem(list[i + 1].id);
-  else openTopic(P.def.topic, state.practice.theme);
+  else openBrowseList(P.def);
 }
 
 export function prevProblem() {

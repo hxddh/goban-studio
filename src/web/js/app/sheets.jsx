@@ -18,7 +18,7 @@ import { Modal } from "./modal.jsx";
 import { HumanAskSheet } from "./human-hint.jsx";
 
 /** Every kind of sheet: `state.sheet.kind` → its component. */
-const SHEETS = { newGame: NewGameSheet, settings: SettingsSheet, level: LevelSheet, onboarding: Onboarding, shortcuts: ShortcutsSheet, confirm: ConfirmSheet, rename: RenameSheet, sgfGames: SgfGamesSheet, importReport: ImportReportSheet, humanAsk: HumanAskSheet };
+const SHEETS = { newGame: NewGameSheet, settings: SettingsSheet, level: LevelSheet, onboarding: Onboarding, shortcuts: ShortcutsSheet, confirm: ConfirmSheet, rename: RenameSheet, sgfGames: SgfGamesSheet, importReport: ImportReportSheet, humanAsk: HumanAskSheet, progress: ProgressSheet };
 export const SHEET_KINDS = Object.keys(SHEETS);
 
 /** A sheet that cannot render closes itself and says so; the app behind it stays usable. */
@@ -42,6 +42,23 @@ export function Sheets() {
   );
 }
 
+/* --------------------------------------------------------------- progress */
+
+/** Work that has to be waited for (a backup, a restore): how far it is, of `all` when that is known. */
+function ProgressSheet({ title, done, all }) {
+  const n = all ? Math.round((done / all) * 100) : null;
+  return (
+    <Modal ask title={title} onClose={null}>
+      {n != null && (
+        <div class="progress" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={n}>
+          <i style={{ width: `${n}%` }} />
+        </div>
+      )}
+      <p class="fine">{all ? t("backup.progress", [done, all]) : done}</p>
+    </Modal>
+  );
+}
+
 /* ---------------------------------------------------------------- confirm */
 
 /**
@@ -51,6 +68,7 @@ export function Sheets() {
 function ConfirmSheet({ title, body, confirm, danger, onConfirm }) {
   return (
     <Modal
+      ask
       title={title}
       footer={
         <>
@@ -85,6 +103,7 @@ function RenameSheet({ id, name }) {
   const title = t("library.rename");
   return (
     <Modal
+      ask
       title={title}
       footer={
         <>

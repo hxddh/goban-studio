@@ -4,7 +4,8 @@
 import { Game } from "../rules.js";
 import * as Games from "../data/games.js";
 import { t } from "../i18n.js";
-import { hasFileDialogs, hasNative, normalizePaths, revealPath, saveFileDialog, writeBinaryFile } from "../host.js";
+import { hasFileDialogs, hasNative, normalizePaths, revealPath, saveFileDialog } from "../host.js";
+import { writeBinaryFile } from "../host-files.js";
 import { state, update, toast } from "./store.js";
 import { openReview } from "./review-session.js";
 import { recordIdOf, startLive, stopLive } from "./review-position.js";

@@ -27,7 +27,7 @@ const sources = () => {
 };
 
 /** Every kind of sheet this file opens (kept equal to sheets.jsx by the first check). */
-const SHEETS_TESTED = ["confirm", "humanAsk", "importReport", "level", "newGame", "onboarding", "rename", "settings", "sgfGames", "shortcuts"];
+const SHEETS_TESTED = ["confirm", "humanAsk", "importReport", "level", "newGame", "onboarding", "progress", "rename", "settings", "sgfGames", "shortcuts"];
 /**
  * Every pane of Settings, in order (kept equal to settings-sheet.jsx SETTINGS_PANES
  * by the first check), with what each must hold: selector → how many.
@@ -358,7 +358,7 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     assert(await page.evaluate(() => window.__state.play.view === "game" && window.__state.game.opponent === "human"), "New game → Start did not start the game");
     // Pass is asked in the panel, not in a sheet, and confirmed with the keyboard alone.
     await page.keyboard.press("Control+Shift+P");
-    await page.waitForFunction(() => window.__state.sheet === null && document.activeElement?.matches(".pass-ask .btn.primary"));
+    await page.waitForFunction(() => window.__state.sheet === null && document.activeElement?.matches(".ask .btn.primary"));
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => window.__state.sheet === null && window.__state.game.game.mainLine().length === 2, null, { timeout: 3000 });
     // A confirmation confirms: Import all of a large file, with Enter on its action.
@@ -587,16 +587,16 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
         await page.waitForSelector(".review-layer", { state: "detached" });
       },
       Resign: async () => {
-        await page.waitForFunction(() => window.__state.sheet?.kind === "confirm" && !!document.querySelector("[role=dialog]")?.contains(document.activeElement));
-        assert(await page.evaluate(() => document.querySelector("[role=dialog]").contains(document.activeElement)), "the confirmation has the focus");
+        // Asked under the players, on Cancel; nothing covers the board.
+        await page.waitForFunction(() => window.__state.game.ask === "resign" && !!document.activeElement?.closest(".ask"));
+        assert(await page.evaluate(() => !document.querySelector(".sheet") && !document.activeElement.matches("[data-ask-yes]")), "the question is in the column and starts on Cancel");
         await page.keyboard.press("Escape");
-        await page.waitForSelector(".sheet", { state: "detached" });
+        await page.waitForSelector(".ask", { state: "detached" });
         assert(await page.evaluate(() => !window.__state.game.game.current.result), "Esc did not resign");
       },
       "Count": async () => {
         // The game is not decided: it asks first, then counts.
-        await page.waitForSelector(".sheet .sheet-foot .btn:has-text('Count anyway')");
-        await page.click(".sheet .sheet-foot .btn:has-text('Count anyway')");
+        await page.click(".ask [data-ask-yes]");
         await page.waitForSelector(".score-card");
       },
     };

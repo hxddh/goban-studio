@@ -6,7 +6,7 @@
  * has its filter, search and order (LibraryHome). A game opens in the same
  * review as after a game (app/review-ctl.js), its stored analysis at once.
  */
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import * as Games from "../data/games.js";
 import { t, textLang, tn } from "../i18n.js";
 import { state, update } from "../app/store.js";
@@ -16,12 +16,14 @@ import { Button, Icon, MoreMenu, MOD } from "../app/parts.jsx";
 import { formatPoints } from "../rules.js";
 import { playersOf, relativeDay } from "./import.js";
 import { StageBoard, bareBoard, gameBoard, recordBoard } from "../app/stage.jsx";
-import { useJobs } from "../app/background.jsx";
+import * as Engine from "../engine.js";
 import { gameInProgress } from "./home.jsx";
 import { Words } from "../app/words.jsx";
 
 /** The list shows this many games at first ("Show all" for the rest). */
 const LIST_COMPACT = 8;
+/** A long list grows by this many rows as it is scrolled. */
+const LIST_PAGE = 60;
 /** From this many games the list has its filter, search and order. */
 const LIST_CONTROLS = 6;
 /** Unfinished games shown before "Show all"; with more than this, "Clear unfinished games…" is offered. */
@@ -36,12 +38,10 @@ const TABS = [
 
 export function LibraryHome() {
   const tab = TABS.some((x) => x.id === state.ui.libraryTab) ? state.ui.libraryTab : "mine";
-  // What the board shows: the row last looked at in this list, else its first.
-  const [look, setLook] = useState({ tab: "", id: "" });
-  const looked = look.tab === tab ? look.id : "";
-  const onLook = (id) => id !== looked && setLook({ tab, id });
-  const at = tab === "classics" ? classicOnBoard(looked) : tab === "mine" ? recordOnBoard(looked) : { id: "", model: bareBoard(19), label: t("play.home.explorer") };
-  const props = { shown: at.id, onLook };
+  const look = useRef(newLook()).current;
+  if (look.tab !== tab) Object.assign(look, { tab, id: "" });
+  const props = { look };
+  look.shown = onBoard(look).id;
   return (
     <>
       <div class="page library-home">
@@ -72,9 +72,53 @@ export function LibraryHome() {
           </div>
         </div>
       </div>
-      <StageBoard model={at.model} label={at.label} />
+      <LookBoard look={look} />
     </>
   );
+}
+
+/**
+ * What the pointer or the focus is on, kept outside the page's own state:
+ * moving over a list of a thousand games draws the board and the two rows
+ * concerned, not the list. { tab, id: the row last looked at in this list,
+ * shown: the row that is on the board (that one, else the first) }
+ */
+function newLook() {
+  const all = new Set();
+  const look = {
+    tab: "",
+    id: "",
+    shown: "",
+    on: (fn) => {
+      all.add(fn);
+      return () => all.delete(fn);
+    },
+    at: (id) => {
+      if (look.id === id) return;
+      look.id = look.shown = id;
+      for (const fn of [...all]) fn();
+    },
+  };
+  return look;
+}
+
+/** `read()` now, and again (with a render) whenever a look changes it. */
+function useLook(look, read) {
+  const [, force] = useState(0);
+  const was = useRef(null);
+  was.current = read();
+  const again = useRef(null);
+  again.current = () => read() !== was.current && force((n) => n + 1);
+  useEffect(() => look.on(() => again.current()), [look]);
+  return was.current;
+}
+
+const onBoard = (look) => (look.tab === "classics" ? classicOnBoard(look.id) : look.tab === "mine" ? recordOnBoard(look.id) : { id: "", model: bareBoard(19), label: t("play.home.explorer") });
+
+function LookBoard({ look }) {
+  useLook(look, () => look.id);
+  const at = onBoard(look);
+  return <StageBoard model={at.model} label={at.label} />;
 }
 
 /** The game of the list that is on the board: the one looked at, else the game in progress, else the newest. */
@@ -95,14 +139,27 @@ function classicOnBoard(id) {
   return { id: c?.id || "", model: face ? recordBoard(face.thumb, face.size, face.move) : null, label: c ? C.tx(c.title) : t("library.classics") };
 }
 
-/** A row that puts its position on the board when it is pointed at or focused. */
-const looks = (id, shown, onLook) => ({ onPointerEnter: () => onLook(id), onFocus: () => onLook(id), "data-shown": shown === id ? "" : undefined });
+/** The button of a row that puts its position on the board when it is pointed at or focused. */
+function LookRow({ id, look, class: cls, children, ...rest }) {
+  const shown = useLook(look, () => look.shown === id);
+  return (
+    <button type="button" class={`group-row ${cls} ${shown ? "shown" : ""}`} data-shown={shown ? "" : undefined} onPointerEnter={() => look.at(id)} onFocus={() => look.at(id)} {...rest}>
+      {children}
+    </button>
+  );
+}
+
+const noteOf = (id) => {
+  const a = C.rowAnalysis(id);
+  return a && !a.queued ? t("sched.row.progress", [Math.round(a.progress * 100)]) : "";
+};
 
 /** A row's analysis being made ("Analysing… 40%"). */
-function rowNote(id) {
-  const a = C.rowAnalysis(id);
-  if (!a || a.queued) return null;
-  return <span class="row-analysis">{t("sched.row.progress", [Math.round(a.progress * 100)])}</span>;
+function RowNote({ id }) {
+  const [, set] = useState("");
+  useEffect(() => Engine.sched.onChange(() => set(noteOf(id))), [id]);
+  const text = noteOf(id);
+  return text ? <span class="row-analysis">{text}</span> : null;
 }
 
 function fmtDate(value) {
@@ -134,7 +191,8 @@ export function outcome(g) {
   // Only a game played here can be unfinished; a record or a board without a result says nothing.
   if (!g.result) return { label: g.source === "game" ? t("library.unfinished") : "", cls: "" };
   if (g.source === "import" || g.opponent !== "ai") return { label: C.resultText(g.result), cls: "" };
-  const won = g.result.startsWith("B") === (g.humanColor !== -1);
+  const won = Games.playerWon(g);
+  if (won === null) return { label: C.resultText(g.result), cls: "" };
   return { label: won ? t("library.won") : t("library.lost"), cls: won ? "good" : "bad" };
 }
 
@@ -147,6 +205,9 @@ function whoText(g) {
   if (!g.name || g.source === "board") return "";
   return g.opponent === "ai" ? t("library.vsEngine", [g.rank != null ? rankLabel(g.rank) : "KataGo"]) : t("library.twoPlayers");
 }
+
+/** What a row says about who and against whom, for the search. */
+export const rowText = (g) => `${recordTitle(g)} ${whoText(g)}`;
 
 /**
  * A row's facts, in one line: when, the board, the moves, who (when the
@@ -169,8 +230,8 @@ function Facts({ g, swing = true }) {
 }
 
 /** One game of the list. `unfinished`: its click continues the game, and its menu offers a look instead. */
-/** @param {{ g: any, unfinished?: boolean, shown?: string, onLook?: (id: string) => any }} props */
-function GameRow({ g, unfinished = false, shown, onLook }) {
+/** @param {{ g: any, unfinished?: boolean, look?: any }} props */
+function GameRow({ g, unfinished = false, look }) {
   const o = outcome(g);
   const title = recordTitle(g);
   const rename = { icon: "edit", label: t("library.rename"), onClick: () => C.openSheet("rename", { id: g.id, name: g.name || title }) };
@@ -178,12 +239,12 @@ function GameRow({ g, unfinished = false, shown, onLook }) {
   const remove = { icon: "trash", label: t("common.delete"), danger: true, onClick: () => C.deleteRecord(g.id) };
   return (
     <li class={`game-item ${unfinished ? "unfinished" : ""}`}>
-      <button type="button" class={`group-row game-row ${shown === g.id ? "shown" : ""}`} {...looks(g.id, shown, onLook)} onClick={() => C.openRecord(g.id)} aria-label={unfinished ? `${t("library.continue")}: ${title}` : [title, o.label].filter(Boolean).join(" · ")}>
+      <LookRow class="game-row" id={g.id} look={look} onClick={() => C.openRecord(g.id)}>
         <span class="gr-text">
           <strong lang={textLang(title) || undefined}>{title}</strong>
           <span>
             <Facts g={g} swing={!unfinished} />
-            {rowNote(g.id)}
+            <RowNote id={g.id} />
           </span>
         </span>
         {unfinished ? (
@@ -191,7 +252,7 @@ function GameRow({ g, unfinished = false, shown, onLook }) {
         ) : (
           o.label && <span class={`outcome ${o.cls}`}>{o.label}</span>
         )}
-      </button>
+      </LookRow>
       {unfinished ? (
         <MoreMenu id={"unf-" + g.id} label={t("a11y.moreFor", [title])} items={[{ icon: "eye", label: t("library.look"), onClick: () => C.lookAtRecord(g.id) }, exportIt, "-", remove]} />
       ) : (
@@ -208,26 +269,28 @@ function currentShown() {
 }
 
 /** The game on the board now, before it is saved: one row that continues it (Today's heading says the same). */
-function CurrentGame({ shown, onLook }) {
+function CurrentGame({ look }) {
   const g = state.game;
   if (!currentShown()) return null;
   return (
     <ul class="group games current-game">
       <li class="game-item">
-        <button type="button" class={`group-row game-row ${shown === "current" ? "shown" : ""}`} {...looks("current", shown, onLook)} onClick={C.continueCurrent}>
+        <LookRow class="game-row" id="current" look={look} onClick={C.continueCurrent}>
           <span class="gr-text">
             <strong>{t("library.inProgress")}</strong>
             <span>{t("library.continueTitle", [g.game.size, g.game.moveNumber])}</span>
           </span>
           <span class="row-action">{t("library.continue")}</span>
-        </button>
+        </LookRow>
       </li>
     </ul>
   );
 }
 
 /** The games left unfinished: a short group of their own, each row continuing its game. */
-function Unfinished({ games, ...look }) {
+function Unfinished({ games, look }) {
+  const list = useRef(null);
+  const reveal = useReveal(list);
   if (!games.length) return null;
   const shown = state.ui.allUnfinished ? games : games.slice(0, UNFINISHED_SHOWN);
   return (
@@ -240,9 +303,9 @@ function Unfinished({ games, ...look }) {
           </button>
         )}
       </div>
-      <ul class="group games">
+      <ul class="group games" ref={list}>
         {shown.map((g) => (
-          <GameRow g={g} unfinished {...look} />
+          <GameRow g={g} unfinished look={look} />
         ))}
       </ul>
       {shown.length < games.length && (
@@ -250,6 +313,7 @@ function Unfinished({ games, ...look }) {
           type="button"
           class="link show-all show-unfinished"
           onClick={() => {
+            reveal(shown.length);
             state.ui.allUnfinished = true;
             update();
           }}
@@ -261,22 +325,49 @@ function Unfinished({ games, ...look }) {
   );
 }
 
+/** "Show all" goes away once it is pressed: with the keyboard, the focus moves on to the first row it brought. Call with that row's place. */
+function useReveal(list) {
+  const at = useRef(-1);
+  useEffect(() => {
+    if (at.current < 0) return;
+    list.current?.children[at.current]?.querySelector("button")?.focus({ preventScroll: true });
+    at.current = -1;
+  });
+  return (i) => (at.current = i);
+}
+
+/** How many rows of a long list are drawn: more as its end comes near. `key` changes with what is listed. */
+function useGrowing(list, total, key) {
+  const [grown, setGrown] = useState({ key, n: LIST_PAGE });
+  const n = grown.key === key ? grown.n : LIST_PAGE;
+  useEffect(() => {
+    const rows = list.current?.children;
+    if (n >= total || !rows?.length) return;
+    const io = new IntersectionObserver((seen) => seen.some((e) => e.isIntersecting) && setGrown({ key, n: n + LIST_PAGE }));
+    for (const row of new Set([rows[Math.max(0, rows.length - LIST_PAGE / 2)], rows[rows.length - 1]])) io.observe(row);
+    return () => io.disconnect();
+  }, [list, key, n, total]);
+  return n;
+}
+
 /** Your games (and imported records): the unfinished ones first, then a compact list. */
-function MyGames(look) {
-  useJobs(); // a row's "Analysing… 40%" follows its analysis
+function MyGames({ look }) {
   const P = state.play;
   const { unfinished, finished: all } = Games.groupGames(Games.listGames());
   const controls = all.length >= LIST_CONTROLS;
   const sort = Games.SORTS.includes(P.sort) ? P.sort : "newest";
-  const games = controls ? Games.sortGames(Games.filterGames(all, { kind: P.kind, query: P.query }), sort) : all;
+  const games = controls ? Games.sortGames(Games.filterGames(all, { kind: P.kind, query: P.query, said: rowText }), sort) : all;
   const compact = all.length > LIST_COMPACT && !state.ui.allGames && !P.query && P.kind === "all";
-  const shown = compact ? games.slice(0, LIST_COMPACT) : games;
+  const list = useRef(null);
+  const reveal = useReveal(list);
+  const drawn = useGrowing(list, compact ? 0 : games.length, [compact, P.kind, P.query, sort].join());
+  const shown = games.slice(0, compact ? LIST_COMPACT : drawn);
   const set = (patch) => update((s) => (s.play = { ...s.play, ...patch }));
   return (
     <section class="home-games" aria-label={t("library.mine")}>
       {!all.length && !unfinished.length && !gameInProgress() && <p class="muted">{t("library.emptyHelp")}</p>}
-      <CurrentGame {...look} />
-      <Unfinished games={unfinished} {...look} />
+      <CurrentGame look={look} />
+      <Unfinished games={unfinished} look={look} />
       {all.length > 0 && (
         <div class="games-group">
           {unfinished.length > 0 && (
@@ -293,26 +384,27 @@ function MyGames(look) {
                   </button>
                 ))}
               </div>
+              <MoreMenu id="lib-sort" left icon="sort" label={t("library.sort")} text={t("library.sort." + sort)} items={Games.SORTS.map((k) => ({ label: t("library.sort." + k), checked: sort === k, onClick: () => set({ sort: k }) }))} />
               <label class="search">
                 <Icon name="search" size={15} />
                 <input type="search" placeholder={t("library.search")} aria-label={t("library.search")} value={P.query} onInput={(e) => set({ query: e.currentTarget.value })} />
               </label>
-              <MoreMenu id="lib-sort" icon="sort" label={t("library.sort")} text={t("library.sort." + sort)} items={Games.SORTS.map((k) => ({ label: t("library.sort." + k), checked: sort === k, onClick: () => set({ sort: k }) }))} />
             </div>
           )}
           {games.length === 0 && <p class="muted center-text">{t("library.noMatch")}</p>}
           {shown.length > 0 && (
-            <ul class="group games">
+            <ul class="group games" ref={list}>
               {shown.map((g) => (
-                <GameRow g={g} {...look} />
+                <GameRow g={g} look={look} />
               ))}
             </ul>
           )}
-          {shown.length < games.length && (
+          {compact && (
             <button
               type="button"
               class="link show-all"
               onClick={() => {
+                reveal(shown.length);
                 state.ui.allGames = true;
                 update();
               }}
@@ -326,14 +418,14 @@ function MyGames(look) {
   );
 }
 
-function Classics({ shown, onLook }) {
+function Classics({ look }) {
   const done = state.profile.classics || {};
   return (
     <section class="home-classics" aria-label={t("library.classics")}>
       <ul class="group collection">
         {C.CLASSICS.map((g) => (
           <li>
-            <button type="button" class={`group-row collection-row ${done[g.id]?.done ? "done" : ""} ${shown === g.id ? "shown" : ""}`} {...looks(g.id, shown, onLook)} onClick={() => C.openClassic(g.id)}>
+            <LookRow class={`collection-row ${done[g.id]?.done ? "done" : ""}`} id={g.id} look={look} onClick={() => C.openClassic(g.id)}>
               <span class="collection-year">{classicYear(g.date)}</span>
               <span class="gr-text">
                 <strong>{C.tx(g.title)}</strong>
@@ -343,7 +435,7 @@ function Classics({ shown, onLook }) {
               </span>
               <span class="outcome">{C.resultText(g.result)}</span>
               {done[g.id]?.done && <Icon name="check" size={15} />}
-            </button>
+            </LookRow>
           </li>
         ))}
       </ul>

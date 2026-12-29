@@ -24,7 +24,7 @@ import { rankText } from "./estimate-label.js";
 import { Chart, Track } from "./review-chart.jsx";
 import { hoverPreview, liveCandidates } from "./review-reply.js";
 import { Words } from "./words.jsx";
-import { ClassicMoments, MomentNumbers, Moments, TryCard, shownMoment } from "./review-moments.jsx";
+import { ClassicMoments, MomentNumbers, Moments, TryCard, shownMoment, useFootHeight } from "./review-moments.jsx";
 
 export function ReviewView() {
   const s = state;
@@ -507,6 +507,8 @@ function ReviewStatus() {
 }
 
 function ReviewPanel() {
+  const panel = useRef(null);
+  useFootHeight(panel);
   const r = state.review;
   const meta = r.meta;
   const tabs = [
@@ -520,7 +522,7 @@ function ReviewPanel() {
     update();
   };
   return (
-    <aside class="panel review-panel" aria-label={t("review.title")}>
+    <aside class="panel review-panel" ref={panel} aria-label={t("review.title")}>
       <ResultLine compact={tab === "analysis" && !r.trial && !r.recount && !meta.classic && !!shownMoment(r)} />
       <ReviewStatus />
       {r.draft && <DraftBar />}

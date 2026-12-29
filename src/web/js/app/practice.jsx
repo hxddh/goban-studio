@@ -384,7 +384,7 @@ function ProblemView() {
   const def = P.def;
   const placing = C.placementPlace();
   const daily = pr.daily || placing;
-  const list = state.practice.theme ? C.problemsOfTheme(state.practice.theme) : C.problemsOfTopic(def.topic);
+  const list = C.browseList(def);
   const n = list.findIndex((x) => x.id === def.id) + 1;
   const grade = C.gradeOf(def.id);
   const done = P.status === "won" || P.status === "answer" || !!P.answer;
@@ -392,7 +392,7 @@ function ProblemView() {
   useEnterToContinue(done, C.nextProblem);
   const whole = !!P.whole;
   const crumbs = [{ label: t("nav.practice"), onClick: C.practiceHome }];
-  if (!daily) crumbs.push({ label: t("topic." + def.topic), onClick: () => C.openTopic(def.topic) });
+  if (!daily) crumbs.push({ label: pr.shape && def.shape === pr.shape ? C.shapeName(pr.shape) : t("topic." + def.topic), onClick: () => C.openBrowseList(def) });
   return (
     <>
     <Toolbar crumbs={crumbs} sub={placing ? t("placement.of", [placing.n, placing.total]) : daily ? sessionSub() : t("practice.ofN", [n, list.length])} />
