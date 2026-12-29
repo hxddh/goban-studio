@@ -526,6 +526,41 @@ await test("data backups: a library many times what may be in memory is backed u
   assert.deepEqual([...other.files.keys()].filter((k) => k.startsWith("games/")), ["games/old-1.json"], "and undone whole");
 });
 
+await test("data backups: what the app writes while a restore runs is neither in what was restored nor lost when nothing was", async () => {
+  const files = () => new Map([["current.json", '{"v":13,"sgf":"(;old)"}'], ["games/a-1.json", '{"v":13,"id":"a-1","sgf":"(;)"}']]);
+  const doc = { app: "goban-studio", v: STORE_V, at: 5, data: { "current.json": { v: 13, sgf: "(;new)" }, ...Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`games/b-${i}.json`, { v: 13, id: `b-${i}`, sgf: "(;)" }])) } };
+  // The computer answers, and a file is dropped, at every step of it.
+  const busy = (store) => () => {
+    store.put("current.json", { v: 13, sgf: "(;late)" });
+    store.put("games/late-1.json", { v: 13, id: "late-1", sgf: "(;)" });
+    store.remove("games/b-3.json");
+  };
+  const be = memBackend(files());
+  const { store } = await open(be);
+  const r = await B.importBackup(store, doc, { onProgress: busy(store) });
+  assert.equal(r.ok && r.written, true);
+  await store.flush();
+  assert.equal(JSON.parse(be.files.get("current.json")).sgf, "(;new)");
+  assert.equal(be.files.has("games/late-1.json"), false);
+  assert.equal([...be.files.keys()].filter((k) => k.startsWith("games/b-")).length, 40);
+  await B.undoRestore(store, { onProgress: busy(store) });
+  await store.flush();
+  assert.equal(JSON.parse(be.files.get("current.json")).sgf, "(;old)");
+  assert.deepEqual([...be.files.keys()].filter((k) => k.startsWith("games/")), ["games/a-1.json"]);
+  // The snapshot cannot be written: nothing is replaced, and what waited is.
+  const full = memBackend(files());
+  const other = await open(full);
+  const write = full.write;
+  full.write = async (key, text) => {
+    if (key.startsWith("backups/")) throw new Error("Disk");
+    return write(key, text);
+  };
+  assert.equal((await B.importBackup(other.store, doc, { onProgress: busy(other.store) })).error, "snapshot");
+  await other.store.flush();
+  assert.equal(JSON.parse(full.files.get("current.json")).sgf, "(;late)");
+  assert.equal(full.files.has("games/late-1.json"), true);
+});
+
 await test("data backups: a file cut short, or changed inside, restores nothing", async () => {
   const { store } = await open(memBackend(new Map([["settings.json", '{"v":13}'], ["games/a-1.json", '{"v":13,"id":"a-1","sgf":"(;)"}']])));
   const text = (await Array.fromAsync(B.exportBackup(store))).join("");

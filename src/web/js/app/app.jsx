@@ -92,11 +92,11 @@ function Shell({ s }) {
   const reviewKey = s.review && !(s.review.source === "current" && s.review.meta.inPlace) ? "review-" + s.review.source : "";
   const page = s.space === "practice" ? s.practice.view : s.space === "library" ? (s.play.explorer ? "explorer" : "list") : s.space === "play" ? s.play.view : "today";
   const place = s.space + reviewKey + page;
-  const covered = s.sheet?.kind === "onboarding";
+  const covered = C.sheetHolds();
   return (
     <div class={`app ${quietGame(s) ? "quiet" : ""}`} data-space={s.space}>
       <div class="drag" data-drag />
-      {/* Onboarding covers the app: what is under it can be neither focused nor read. */}
+      {/* Onboarding covers the app, and work on all the data holds it: what is under them can be neither focused nor read. */}
       <Nav inert={covered} menu={pageMenu() ? pageMenuItems : null} />
       <main class="main" id="main" inert={covered || undefined}>
         {s.storeProblem && <ReadOnlyBanner />}
@@ -354,6 +354,8 @@ function onKeyDown(e) {
 /* ---------------------------------------------------------- native events */
 
 async function drainOpenFiles() {
+  // They wait in the shell's queue while the data is being copied or replaced.
+  if (C.dataBusy()) return void setTimeout(drainOpenFiles, 500);
   const paths = (await takeOpenFiles()).filter((path) => /\.sgf$/i.test(path));
   if (paths.length) await C.importPaths(paths);
 }
@@ -361,7 +363,7 @@ async function drainOpenFiles() {
 /** Files dropped on the window or opened with the app: every .sgf among them is imported. */
 function importPaths(detail) {
   const paths = normalizePaths((detail && detail.paths) || detail);
-  if (paths.length) C.importPaths(paths);
+  if (paths.length && !C.dataBusy()) C.importPaths(paths);
 }
 
 /** ⌘V on the Library's list (not in a field, a sheet, a review or the explorer): an SGF on the clipboard is imported. */
@@ -422,6 +424,7 @@ export async function start() {
   watchMore(document.getElementById("root"));
   // Mouse back/forward buttons move through history.
   window.addEventListener("mouseup", (e) => {
+    if (C.sheetHolds()) return;
     if (e.button === 3) C.back();
     if (e.button === 4) C.forward();
   });
@@ -461,7 +464,7 @@ export async function start() {
     const files = [...(e.dataTransfer?.files || [])];
     if (!files.length) return;
     e.preventDefault();
-    C.importFiles(files);
+    if (!C.dataBusy()) C.importFiles(files);
   });
 }
 

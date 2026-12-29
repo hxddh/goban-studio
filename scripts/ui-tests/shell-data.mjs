@@ -229,6 +229,8 @@ export default async function ({ check, assert, fresh, onboard, clickPoint, orig
     await page.evaluate(() => (window.__slow = true));
     await page.click(".settings-pane .btn:has-text('Export backup')");
     await page.waitForSelector(".sheet [role=progressbar]");
+    await page.keyboard.press("Tab");
+    assert(await page.evaluate(() => !!document.activeElement?.closest(".sheet") && document.querySelector("#main").inert), "Tab stays on the sheet, and the page behind cannot be pressed");
     await page.keyboard.press("Escape");
     await page.keyboard.press("Control+n");
     assert(await page.evaluate(() => window.__state.sheet?.kind === "progress"), "it stays until it is done");

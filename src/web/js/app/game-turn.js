@@ -15,7 +15,7 @@ import { countReady, resignStep, thinkTime } from "./feel.js";
 import { moveMade } from "../model/clock.js";
 import { hintNeedsIdle, hintReason, hintText } from "./teach-why.js";
 import { judgeMove } from "./teach-judge.js";
-import { cacheEval, gameOver, gameSignal, humanMoves, isComputerTurn, noteAided, noteAssisted, persistCurrent, playReviewing } from "./game-session.js";
+import { cacheEval, gameOver, gameSignal, goOnFrom, humanMoves, isComputerTurn, noteAided, noteAssisted, persistCurrent, playReviewing } from "./game-session.js";
 import { finishGame, startScoring, toggleDead } from "./game-end.js";
 
 /* ------------------------------------------------------------ moves */
@@ -379,7 +379,13 @@ export function undo() {
   };
   back();
   if (g.opponent === "ai" && g.game.turn !== g.humanColor && g.game.current.parent) back();
-  g.redo.push({ moves: taken, early });
+  // Below where the player took a record over, or went on after a count:
+  // what is played now is the player's own, and two passes end the game.
+  const { from = 0 } = g.game;
+  g.game.from = Math.min(from, g.game.moveNumber);
+  if (g.game.moveNumber < g.resumedAt) g.resumedAt = g.game.moveNumber;
+  if (g.resumedAt >= 0) goOnFrom(g.game, g.resumedAt);
+  g.redo.push({ moves: taken, early, from });
   noteAided(g);
   noteAssisted(g);
   g.undos++;
@@ -405,7 +411,7 @@ export function redo() {
   const g = state.game;
   if (!g || g.paused || playReviewing() || !canRedo(g)) return;
   settle(g);
-  const { moves, early } = g.redo.pop();
+  const { moves, early, from } = g.redo.pop();
   if (early) g.early = true;
   for (const mv of moves) {
     const res = mv.pass ? g.game.pass({ color: mv.color, force: true }) : g.game.play(mv.x, mv.y, { color: mv.color, force: true });
@@ -414,6 +420,7 @@ export function redo() {
       break;
     }
   }
+  g.game.from = Math.min(from, g.game.moveNumber);
   Audio.stone(false);
   const last = g.game.current.move;
   if (last) announce(moveText({ color: last.color, x: last.x, y: last.y, pass: last.pass, size: g.game.size }));

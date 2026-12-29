@@ -211,6 +211,11 @@ migrations (a newer file inside is refused too). Then:
    outgrow the per-file limit), and older snapshots are removed. If the
    snapshot cannot be written, nothing is restored.
 2. **Replace.** Every key is replaced with the backup's.
+   From the snapshot on, the restore has the store to itself
+   (`store.takeOver`): what the app would write meanwhile — the computer's
+   answer, a finished analysis — waits, and is forgotten once the store was
+   replaced, or written when nothing was. Files opened from the system wait
+   in the shell; the page behind the sheet cannot be pressed.
 3. **Reload.** Whatever happened, the store turns read-only and the page
    reloads, so what is in memory and what is on disk never mix. A note
    after the reload says whether it worked.

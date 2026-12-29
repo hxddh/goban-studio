@@ -127,11 +127,16 @@ const PROGRESS_EVERY = 100;
  * moment the column says how far it is (sheets.jsx ProgressSheet), and what
  * was there comes back when it is done.
  */
-function progress(title) {
+function progress(title, { atOnce = false } = {}) {
   const was = state.sheet;
   let started = 0;
   let shown = 0;
   let mine = null;
+  // (A restore: nothing else is to be started from its first moment on.)
+  if (atOnce) {
+    openSheet("progress", { title, done: null, all: 0 });
+    mine = state.sheet;
+  }
   return {
     step(done, all = 0) {
       const now = Date.now();
@@ -213,7 +218,7 @@ export async function offerRestore(backup) {
 
 /** Restore `backup` now: a snapshot of what is there first, then the backup, then a reload. */
 async function restoreNow(backup) {
-  const p = progress(t("backup.restoring"));
+  const p = progress(t("backup.restoring"), { atOnce: true });
   const r = await restoreDoc(store, backup, { onProgress: p.step });
   if (r.ok) return reloadAfterRestore(r.written ? "restored" : "restorePartial");
   p.close();
@@ -250,7 +255,7 @@ export function undoRestore() {
 }
 
 async function undoRestoreNow() {
-  const p = progress(t("backup.restoring"));
+  const p = progress(t("backup.restoring"), { atOnce: true });
   const r = await undoRestoreDoc(store, { onProgress: p.step });
   if (r.ok) return reloadAfterRestore(r.written ? "undone" : "restorePartial");
   p.close();

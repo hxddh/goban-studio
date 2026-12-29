@@ -50,7 +50,7 @@ export function opponentOf(meta = {}) {
  * Play went on after a count ("Keep playing"), which the moves alone do not
  * say: they still have two passes in a row. Those before `at` end nothing.
  */
-function goOnFrom(game, at) {
+export function goOnFrom(game, at) {
   if (!Number.isInteger(at) || game.current.result) return;
   let passes = 0;
   for (let n = game.current; n?.move?.pass; n = n.parent) passes++;

@@ -42,7 +42,8 @@ export function Modal({ stage = null, ask = false, title, children, footer, onCl
     }
     if (e.key !== "Tab") return;
     const items = [...ref.current.querySelectorAll("button:not([disabled]), input:not([disabled]), select, [tabindex='0']")];
-    if (!items.length) return;
+    // Nothing to go to (progress): the focus stays on the sheet.
+    if (!items.length) return e.preventDefault();
     const first = items[0];
     const last = items[items.length - 1];
     if (e.shiftKey && document.activeElement === first) {

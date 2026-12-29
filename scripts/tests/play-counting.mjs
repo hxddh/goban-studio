@@ -196,6 +196,18 @@ await test("play counting: after Keep playing a pass ends nothing by itself, the
   await counted();
   C.restoreCurrent();
   assert.ok(state.game.scoring, "a count that was going on comes back");
+  // Keep playing, take the passes back, pass again: that count comes back too.
+  C.resumePlay();
+  C.undo();
+  assert.equal(state.game.resumedAt, state.game.game.moveNumber);
+  C.restoreCurrent();
+  assert.equal(state.game.scoring, null, "the passes before the first count are still over");
+  plan = ["pass"];
+  C.requestPass();
+  assert.equal(state.game.ask, null, "one pass ends nothing here either");
+  await counted();
+  C.restoreCurrent();
+  assert.ok(state.game.scoring, "also after passes taken back");
 });
 
 await test("play counting: the review does not open over a count, which would never finish", async () => {
@@ -253,4 +265,9 @@ await test("play counting: in a game played on from another only its own moves a
   assert.deepEqual(describeMistakes(state.game.game, points, WHITE).top.map((m) => m.index), [8]);
   const rec = C.saveToLibrary({ quiet: true });
   assert.equal(Lib.getGame(rec.id).from, 6);
+  // Undo below where it was taken over: what is played there now is the player's own.
+  while (state.game.game.moveNumber > 4) C.undo();
+  assert.equal(state.game.game.from, state.game.game.moveNumber);
+  while (C.canRedo()) C.redo();
+  assert.equal(state.game.game.from, 6, "Redo brings back both");
 });

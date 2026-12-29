@@ -307,13 +307,35 @@ async function writeSnapshot(store, now, { keep = "", onEach = () => {} } = {}) 
 async function replaceWith(store, keys, entries, onEach) {
   // Writes held in memory (a read-only session) are not what is restored.
   store.discardHeld();
-  store.keepOnly(keys, { keep: [BACKUPS_PREFIX] });
+  const wanted = new Set(keys);
+  for (const key of store.list("")) if (!wanted.has(key) && !key.startsWith(BAD_PREFIX) && !key.startsWith(BACKUPS_PREFIX)) store.remove(key);
   try {
     return await pour(store, entries, onEach);
   } catch (_) {
     // The file could not be read to its end this time.
     await store.flush();
     return false;
+  }
+}
+
+/**
+ * Run `fn` with the store to itself. The app goes on meanwhile — the
+ * computer answers, a file is dropped — and nothing of that may land in
+ * what is being put there, or in only one of the store and its snapshot.
+ * @template T
+ * @param {(store: any) => Promise<T & { ok: boolean }>} fn
+ */
+async function alone(store, fn) {
+  // What was written until now is part of what is replaced (and copied first).
+  await store.flush();
+  const own = store.takeOver();
+  let replaced = true;
+  try {
+    const r = await fn(own);
+    replaced = r.ok;
+    return r;
+  } finally {
+    own.release(!replaced);
   }
 }
 
@@ -339,10 +361,12 @@ export async function importBackup(store, backup, { now = Date.now(), onProgress
   let done = 0;
   const all = backedUp(store).length + c.keys.length;
   const onEach = () => onProgress?.(++done, all);
-  const snapshot = await writeSnapshot(store, now, { onEach });
-  if (!snapshot) return { ok: false, error: "snapshot" };
-  const written = await replaceWith(store, c.keys, current(src), onEach);
-  return { ...c, snapshot, written };
+  return alone(store, async (own) => {
+    const snapshot = await writeSnapshot(own, now, { onEach });
+    if (!snapshot) return { ok: false, error: "snapshot" };
+    const written = await replaceWith(own, c.keys, current(src), onEach);
+    return { ...c, snapshot, written };
+  });
 }
 
 /** Remove every restore snapshot (a backup was exported, or the snapshot is too old to offer). */
@@ -376,10 +400,14 @@ export async function undoRestore(store, { now = Date.now(), onProgress = null }
   let readable = 0;
   for await (const _ of walk(store, snap.keys)) readable++;
   if (readable < snap.keys.length) return { ok: false, error: "damaged" };
-  const live = (key) => key.slice(snap.prefix.length);
   let done = 0;
   const all = backedUp(store).length + snap.keys.length;
   const onEach = () => onProgress?.(++done, all);
+  return alone(store, (own) => putBack(own, snap, now, onEach));
+}
+
+async function putBack(store, snap, now, onEach) {
+  const live = (key) => key.slice(snap.prefix.length);
   // The newer snapshot takes the place of the one being put back, once that is done.
   if (!(await writeSnapshot(store, Math.max(now, snap.at + 1), { keep: snap.prefix, onEach }))) return { ok: false, error: "snapshot" };
   const written = await replaceWith(store, snap.keys.map(live), renamed(walk(store, snap.keys), live), onEach);
