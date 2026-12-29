@@ -15,7 +15,7 @@ import { PNG } from "pngjs";
 import { BLACK, WHITE, EMPTY, Game, MARK_KINDS, coordLabel, formatPoints, territoryMap, treeLayout, RULESETS, DEFAULT_RULES, defaultKomi, handicapCompensation, normalizeRules, findSeki, rulesFromSgf } from "../../src/web/js/rules.js";
 import { loadSGF } from "../../src/web/js/sgf.js";
 import { chooseMove } from "../../src/web/js/ai.js";
-import { HUMAN_VISITS, STRENGTHS, STRONG_VISIT_SCALE, analysisEngine, beginnerMove, humanMoveFromAnalysis, humanRequest, installed, moveFromAnalysis, pickCandidate, rankParts, scaledVisits, calibrated, suggestHandicap } from "../../src/web/js/engine.js";
+import { HUMAN_VISITS, STRENGTHS, STRONG_VISIT_SCALE, analysisEngine, beginnerMove, humanMoveFromAnalysis, humanRequest, installed, moveFromAnalysis, pickCandidate, rankParts, scaledVisits, calibrated } from "../../src/web/js/engine.js";
 import { analyse, anchorMap, egfExpected, egfNats, fitBT, goRLabel, humanStyleParams, mulberry32, profileGoR, wilson } from "../calibrate-strength.mjs";
 import { enginePayload, parseInfo, parseVertex, positionPayload, katagoRules } from "../../src/web/js/katago.js";
 import * as M from "../../src/web/js/models.js";
@@ -42,7 +42,7 @@ import { PHASES, gameRecord, phaseBoundaries, phaseThresholds, recordAnalysis, s
 export { assert, fs, path, execFileSync, PNG };
 export { BLACK, WHITE, EMPTY, Game, MARK_KINDS, coordLabel, formatPoints, territoryMap, treeLayout, RULESETS, DEFAULT_RULES, defaultKomi, handicapCompensation, normalizeRules, findSeki, rulesFromSgf };
 export { loadSGF, chooseMove };
-export { HUMAN_VISITS, STRENGTHS, STRONG_VISIT_SCALE, analysisEngine, beginnerMove, humanMoveFromAnalysis, humanRequest, installed, moveFromAnalysis, pickCandidate, rankParts, scaledVisits, calibrated, suggestHandicap };
+export { HUMAN_VISITS, STRENGTHS, STRONG_VISIT_SCALE, analysisEngine, beginnerMove, humanMoveFromAnalysis, humanRequest, installed, moveFromAnalysis, pickCandidate, rankParts, scaledVisits, calibrated };
 export { analyse, anchorMap, egfExpected, egfNats, fitBT, goRLabel, humanStyleParams, mulberry32, profileGoR, wilson };
 export { enginePayload, parseInfo, parseVertex, positionPayload, katagoRules };
 export { M, S, CLASSICS, PROBLEMS, COURSE, MESSAGES, LANG_IDS, setLang, t, DEFAULT_SETTINGS, loadSettings, normalizeSettings, createStore, localBackend, U, Host, APP_VERSION, Sign, Shots, A11y };

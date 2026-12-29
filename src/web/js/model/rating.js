@@ -80,8 +80,8 @@ export function readRating(entry, now) {
 
 /**
  * The entry that speaks for `size`: that size's own once it has games,
- * else the one with the most games (all are on the 19×19 scale), else
- * that size's prior.
+ * else that of the board played most of late (all are on the 19×19
+ * scale), else that size's prior.
  */
 export function ratingFor(profile, size, prior = 30) {
   const own = profile?.rating?.[size];
@@ -91,12 +91,21 @@ export function ratingFor(profile, size, prior = 30) {
   return own || priorRating(prior, 0);
 }
 
-/** The size with the most rated games (ties: 19, 13, 9); null without any. */
+/** Rated games looked back on for the board that speaks for the player. */
+const RECENT = 10;
+
+/**
+ * The board that speaks for the player: the one with most of the last
+ * RECENT rated games (as many: the later one), so a player who moved from
+ * 9×9 to 19×19 is not held to the 9×9 games of long ago. A profile
+ * without a history falls back on the most games; null without any.
+ */
 export function bestRated(profile) {
-  let best = null;
-  for (const size of [19, 13, 9]) {
-    const e = profile?.rating?.[size];
-    if (e && e.games > 0 && (best == null || e.games > profile.rating[best].games)) best = size;
-  }
-  return best;
+  const played = [19, 13, 9].filter((size) => profile?.rating?.[size]?.games > 0);
+  if (played.length < 2) return played[0] ?? null;
+  const late = (profile.history || []).filter((h) => played.includes(h.size)).slice(-RECENT);
+  const count = (size) => late.filter((h) => h.size === size).length;
+  const last = (size) => late.findLastIndex((h) => h.size === size);
+  if (late.length) return played.reduce((a, b) => (count(b) - count(a) || last(b) - last(a)) > 0 ? b : a);
+  return played.reduce((a, b) => (profile.rating[b].games > profile.rating[a].games ? b : a));
 }

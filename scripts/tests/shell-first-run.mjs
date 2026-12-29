@@ -4,7 +4,7 @@
  * through (9×9, then 13×13, then 19×19).
  */
 import { test, assert, bundle } from "./helpers.mjs";
-import { FIRST_STEPS, MIDDLE_GAMES, SMALL_GAMES, finishedBySize, firstOffer, otherSize, suggestedSize } from "../../src/web/js/app/first-run.js";
+import { BEGINNER_MIDDLE, FIRST_STEPS, MIDDLE_GAMES, SMALL_GAMES, finishedBySize, firstOffer, otherSize, suggestedSize } from "../../src/web/js/app/first-run.js";
 
 await test("first run: the offer is what onboarding promised, until a game or a lesson has been done", () => {
   assert.equal(firstOffer({ experience: "new" }), "lesson");
@@ -31,7 +31,8 @@ await test("first run: a beginner plays 9×9, then 13×13, before the full board
   // A beginner: the small board for the first games, then the middle one.
   for (let n = 0; n < SMALL_GAMES; n++) assert.equal(size(true, n), 9, `${n} games`);
   assert.equal(size(true, SMALL_GAMES), 13);
-  assert.equal(size(true, SMALL_GAMES + 5, 9), 13, "13×13 while still a beginner");
+  assert.equal(size(true, SMALL_GAMES + 5, BEGINNER_MIDDLE - 1), 13);
+  assert.equal(size(true, SMALL_GAMES, BEGINNER_MIDDLE), 19, "the full board comes for a beginner too");
   // Past the beginner ranks after coming up through the small boards: 13×13 first.
   assert.equal(size(false, SMALL_GAMES, 0), 13);
   assert.equal(size(false, SMALL_GAMES, MIDDLE_GAMES - 1), 13);
@@ -41,6 +42,14 @@ await test("first run: a beginner plays 9×9, then 13×13, before the full board
   assert.equal(size(false, 1, 0), 19, "a quick 9×9 or two does not make a player a beginner");
   assert.equal(size(false, SMALL_GAMES, 0, 1), 19, "has played the full board");
   assert.equal(suggestedSize(), 19);
+  // A lost game does not send a player back to the small board.
+  assert.equal(size(true, 0, 0, 1), 19, "came in as a player, now estimated a beginner");
+  // Someone who came in knowing only the rules comes up board by board, whatever a good first game says.
+  const up = (beginner, n9, n13, n19) => suggestedSize({ beginner, player: false, finished: { 9: n9, 13: n13, 19: n19 } });
+  assert.deepEqual([up(false, 1, 0, 0), up(false, 3, 0, 0), up(false, 3, 2, 0)], [9, 13, 19]);
+  assert.equal(up(true, 3, 2, 1), 19, "reached, and it stays");
+  assert.equal(up(true, 1, 0, 1), 9, "one look at the full board");
+  assert.equal(up(true, 1, 0, 2), 19);
   // The second offer is the next board up, and a quick 9×9 beside the full board.
   assert.deepEqual([9, 13, 19].map(otherSize), [13, 19, 9]);
 });

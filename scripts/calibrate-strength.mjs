@@ -677,8 +677,7 @@ export function natsToRanks(t, nats, size) {
 
 /**
  * The value of one handicap stone in 19×19 ranks, as the app uses it
- * (ladder.js RANKS_PER_STONE, engine.js suggestHandicap, player.js
- * handicapFor), fitted by maximum likelihood to handicap games between
+ * (ladder.js RANKS_PER_STONE, level.js handicapAgainst), fitted by maximum likelihood to handicap games between
  * players of known θ (`theta`, on the board's own scale):
  *   logit P(Black wins) = θ_Black − discounted(θ_White, N·r)
  * i.e. the giver plays N·r ranks weaker, which is how the app rates and

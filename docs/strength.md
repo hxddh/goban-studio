@@ -1266,8 +1266,8 @@ measured opponents are the only evidence the estimate uses.
 suggest the level the player is expected to score closest to 50% against,
 in the mode that level would play in (human-style when that is on), on
 19×19; the quick 9×9 game gets its own suggestion on the 9×9 scale.
-Handicap suggestions are unchanged (`suggestHandicap`, from the rank of
-the estimate).
+Since v30 the choice and the stones come from what is measured on the
+board played ("v30: an even game on every board").
 
 **Old data.** A v2–v5 rating (`{ r, games, history }`) is migrated on
 start: μ is the old rating, σ what that many fair games would leave from
@@ -1638,6 +1638,54 @@ are within 3 ranks:
 
 - The players are a model of people, like everywhere in this file.
 - Few games stand behind the slopes on 13×13 and 19×19.
+
+## v30: an even game on every board
+
+**Short version.** The opponent offered was picked by its 19×19 label. A
+setting is not equally strong on every board, so on small boards and at both
+ends of the ladder the game offered was often far from even. v30 picks by what
+was measured on the board that is played, and gives stones for the rest.
+
+**The rule** (`model/level.js`). Of the ranks that can be chosen, take the one
+whose measured strength on this board gives the estimate an expected score
+closest to 50%. If the player's chance is still below 40%, give the number of
+stones that comes closest to even: up to five on 9×9, nine on the others. The
+stones are counted from the estimate itself, not from the rank shown, which
+stops at 30 kyu, so a losing streak at the bottom leads to stones. Only the
+gentlest setting gives stones to a player shown as equal or stronger: some
+settings play above their label on small boards, and a 21 kyu offered two
+stones by a 24 kyu, as a first version did, takes it for a mistake. Black's
+stones only: a player above the strongest setting is not asked to give any.
+
+**Measured.** Simulated players as strong as each of the 14 settings, on each
+of the three boards, follow the offers game after game. A game is lopsided when
+the player's true chance is outside 20–80%.
+
+| | v29 | v30 |
+| --- | --- | --- |
+| Combinations (of 42) with more than 30% lopsided games | 12 | 0 |
+| The worst combination | 100% | 15% (400 players) |
+| `rank_20k` at temperature 1.75 on 9×9: games won | 26% | 51% |
+| `rank_1d`, 64 visits, on 19×19: games won | 93% | 53% |
+
+Keeping the last opponent while it was still about even was tried too, so that
+it would change less often. It made no measurable difference and was left out.
+
+**The board that speaks for the player.** The overall level is that of the
+board with most of the last ten rated games, no longer the one with the most
+games ever. A player with 30 games on 9×9 at 22 kyu and 29 later ones on 19×19
+at 13 kyu is shown as 13 kyu.
+
+**The board offered.** Simulated players of 25 kyu who say they know only the
+rules follow the offers for 40 games: 3 on 9×9, 6 on 13×13 and 31 on 19×19. In
+v29, 91% of them were never offered 19×19. A player who said 18 kyu and loses
+the first game stays on 19×19; in v29 they were sent to 9×9.
+
+**Your own word.** A level given in Settings restarts the estimate on every
+board, played or not. Games from before it are not rated again when they are
+counted again.
+
+These are simulations with the measured strengths, not games by people.
 
 ## Limitations
 

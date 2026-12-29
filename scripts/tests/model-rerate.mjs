@@ -85,3 +85,15 @@ await test("model rerate: only the last rated game of a board can be replaced; a
   assert.equal(after.games[0].rated, false, "still not rated");
   assert.deepEqual(after.rating[19], p0.rating[19]);
 });
+
+await test("model rerate: after the player set their level, a game from before is not counted again over it", () => {
+  const p0 = PM.newProfile();
+  const base = rateBase(p0, 19);
+  const played = PM.recordGame(p0, game("g", 1000, true));
+  assert.equal(canRerate(played, "g", base), true);
+  const set = PM.setPriorRank(played, 5, 2000);
+  assert.equal(canRerate(set, "g", base), false);
+  assert.deepEqual(rerateGame(set, "g", { won: false, result: "W+1.5", opponent: OPP, base }), set, "the level stays as set");
+  const next = PM.recordGame(set, game("h", 3000, true));
+  assert.equal(canRerate(next, "h", rateBase(set, 19)), true, "a later game can");
+});

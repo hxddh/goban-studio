@@ -46,22 +46,6 @@ export function rankParts(rank) {
 }
 
 /**
- * Suggested handicap for a player of `playerRank` against an opponent that
- * plays at `opponentRank` (the measured rank shown) on a board of `size`.
- * One stone per rank on 19×19, scaled down on smaller boards; komi 0.5
- * whenever stones are given.
- */
-export function suggestHandicap(playerRank, opponentRank, size) {
-  if (playerRank == null || !Number.isFinite(Number(opponentRank))) return 0;
-  const diff = playerRank - Number(opponentRank);
-  if (diff <= 0) return 0;
-  const perStone = size === 19 ? 1 : size === 13 ? 2.5 : 5;
-  const stones = Math.floor(diff / perStone);
-  if (stones < 2) return 0;
-  return Math.min(size === 9 ? 5 : 9, stones);
-}
-
-/**
  * One search at a time, by priority (scheduler.js): the computer's move
  * first, then what the player is looking at, then pondering, then batch
  * work. The sidecar supersedes a running search with a new one, so nothing

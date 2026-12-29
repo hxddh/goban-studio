@@ -32,6 +32,26 @@ export function lossesOf(game, points) {
   return out;
 }
 
+/** The share of the loss a part of the board carries to be what the explanation is about (moment-why.js). */
+const ABOUT = 0.35;
+/** Moves elsewhere in a row after which a line has left its subject (one exchange may come back). */
+const ELSEWHERE = 2;
+
+/**
+ * How many moves of a line to show: up to the last one near `points` before
+ * the play goes elsewhere for good, at least `least`. The whole line when
+ * nothing in particular is explained.
+ */
+export function onSubject(moves, points, least) {
+  if (!points?.length) return moves.length;
+  const near = (p) => !p.pass && points.some((q) => Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) <= NEAR);
+  let end = Math.min(least, moves.length);
+  for (let i = end; i < moves.length && i - end <= ELSEWHERE; i++) if (near(moves[i])) end = i + 1;
+  return end;
+}
+/** How far from its points a move still belongs to them. */
+const NEAR = 3;
+
 /**
  * Explain one loss entry (from lossesOf).
  *   a, b      whole-game analysis before and after the move
@@ -61,6 +81,10 @@ export function explainMistake(m, a, b, { refined = null, line = null, size } = 
     loss: m.loss,
     refutation: facts,
   });
+  // Better: the engine's line from the position the mover faced.
+  let betterMoves = (m.pv || []).slice(0, 10);
+  if (!betterMoves.length && m.best && !m.best.pass) betterMoves = [m.best];
+  const betterFacts = simulate(signMap, mover, betterMoves, { ownership: a?.ownership || null });
   const theme = classifyMistake({
     signMapBefore: signMap,
     signMapAfter,
@@ -70,13 +94,12 @@ export function explainMistake(m, a, b, { refined = null, line = null, size } = 
     mover,
     attribution: a?.ownership && after?.ownership ? attribution : null,
     facts: a?.ownership && after?.ownership ? facts : null,
+    better: betterFacts,
   });
 
-  // Better: the engine's line from the position the mover faced.
-  let betterMoves = (m.pv || []).slice(0, 10);
-  if (!betterMoves.length && m.best && !m.best.pass) betterMoves = [m.best];
-  const betterFacts = simulate(signMap, mover, betterMoves, { ownership: a?.ownership || null });
-  const better = narrate(betterFacts);
+  // What is shown stops where the play leaves what is explained; what is read from it (above, below) does not.
+  const about = attribution.regions[0]?.share >= ABOUT ? attribution.regions[0].points : null;
+  const better = narrate(betterFacts.slice(0, onSubject(betterMoves, about, 1)));
   // As played: the mistake, then the engine's refutation; without one, the
   // game's own continuation.
   let playedMoves;
@@ -89,6 +112,7 @@ export function explainMistake(m, a, b, { refined = null, line = null, size } = 
     playedMoves = cont.length ? cont : [m.move];
     playedFrom = "game";
   }
+  if (playedFrom === "engine") playedMoves = playedMoves.slice(0, onSubject(playedMoves, about, 2));
   const played = narrate(simulate(signMap, mover, playedMoves, { ownership: a?.ownership || null }));
   const story = { better, played, playedFrom };
   const own = simulate(signMap, mover, [{ x: m.move.x, y: m.move.y }])[0];

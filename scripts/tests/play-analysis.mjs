@@ -235,6 +235,29 @@ export default async function ({ test, assert, root }) {
       await idle();
     });
 
+    await test("play analysis: a short game with help leaves the level, and the review says so", async () => {
+      state.profile = PM.newProfile();
+      C.newGame({ size: 19, color: BLACK, opponentRank: 30 });
+      const g = state.game;
+      fill(g.game, 6);
+      C.undo();
+      fill(g.game, 8);
+      C.requestResign();
+      state.sheet.onConfirm();
+      state.sheet = null;
+      assert.match(C.reviewUnrated(), /your own moves/, "not read yet");
+      const r = state.review;
+      await until(() => !r.analyzing && !r.refining && Lib.getGame(g.recordId).learned, 15000, "the analysis");
+      assert.equal(C.reviewRating(), null);
+      assert.equal(C.reviewUnrated(), "You had help in this game: it did not change your level");
+      C.dropReview();
+      await idle();
+      // The level went against the result: the review has to say why.
+      const step = (before, after) => ({ before: { rank: before }, after: { rank: after } });
+      assert.deepEqual([C.againstResult(step(20, 21), true), C.againstResult(step(21, 20), false)], [true, true]);
+      assert.deepEqual([C.againstResult(step(20, 19), true), C.againstResult(step(20, 20), true), C.againstResult(step(20, 21), null), C.againstResult(null, true)], [false, false, false, false]);
+    });
+
     await test("play analysis: try again from the position — KataGo judges, a miss shows its better move, each try is a drill", async () => {
       state.profile = PM.newProfile();
       const g = finishRatedGame(40);

@@ -12,12 +12,12 @@
  *     first lessons are done), and for
  *     a profile that never went through onboarding.
  *
- *   suggestedSize({ beginner, finished })
- *     The board of the suggested game. A beginner starts on 9×9 and moves
- *     to 13×13 after SMALL_GAMES finished games there; someone past the
- *     beginner ranks who came up through the small boards plays
- *     MIDDLE_GAMES games on 13×13 before the full board. Everyone else
- *     plays 19×19.
+ *   suggestedSize({ beginner, player, finished })
+ *     The board of the suggested game. Someone who came in as a player
+ *     plays 19×19. Everyone else comes up through the small boards: 9×9
+ *     for SMALL_GAMES finished games, then 13×13 (MIDDLE_GAMES games, a
+ *     beginner BEGINNER_MIDDLE), then 19×19. The full board, once reached,
+ *     stays the suggestion: a lost game changes the opponent, not the board.
  *
  *   otherSize(size)
  *     The quieter second offer beside it: the next board up (9 → 13 →
@@ -32,6 +32,8 @@
 export const SMALL_GAMES = 3;
 /** Finished 13×13 games before 19×19 is suggested to someone who started on the small boards. */
 export const MIDDLE_GAMES = 2;
+/** The same for a player still at the beginner ranks. */
+export const BEGINNER_MIDDLE = 6;
 
 export function finishedBySize(games = []) {
   const out = { 9: 0, 13: 0, 19: 0 };
@@ -42,14 +44,15 @@ export function finishedBySize(games = []) {
   return out;
 }
 
-export function suggestedSize({ beginner = false, finished = {} } = {}) {
+export function suggestedSize({ beginner = false, player = true, finished = {} } = {}) {
   const n9 = finished[9] || 0;
   const n13 = finished[13] || 0;
   const n19 = finished[19] || 0;
-  if (beginner) return n9 < SMALL_GAMES ? 9 : 13;
-  // Past the beginner ranks: one more step for those who have only played small boards.
-  if (n19 === 0 && n9 >= SMALL_GAMES && n13 < MIDDLE_GAMES) return 13;
-  return 19;
+  // One look at the full board is no decision for a beginner who has not been offered it yet.
+  if (n19 > 0 && (player || !beginner || n13 >= MIDDLE_GAMES || n19 >= MIDDLE_GAMES)) return 19;
+  if (n13 >= (beginner ? BEGINNER_MIDDLE : MIDDLE_GAMES)) return 19;
+  if (player && !beginner) return n9 >= SMALL_GAMES ? 13 : 19;
+  return n9 + n13 < SMALL_GAMES ? 9 : 13;
 }
 
 export function otherSize(size) {

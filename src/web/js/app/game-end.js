@@ -232,9 +232,19 @@ export function showFinished() {
 /** unratedReason for the game a review is of (the game on the board, or its Library record). */
 export function reviewUnrated(r = state.review) {
   if (!r || r.meta.classic) return "";
-  if (r.source === "current" && state.game?.game === r.game) return unratedReason(state.game);
   const id = recordIdOf(r);
-  return unratedReason(id ? Games.getGame(id) : null);
+  const rec = id ? Games.getGame(id) : null;
+  const g = r.source === "current" && state.game?.game === r.game ? state.game : rec;
+  // Analysed, and the level stayed: too few moves of the player's own (model/move-loss.js), or a game from before they were read.
+  if (rec?.learned && !rec.rating && g && !g.early && !g.reviewed && (g.undos > 0 || g.hints > 0 || g.taught > 0)) return t("play.unrated.none");
+  return unratedReason(g);
+}
+
+/** Did the game go one way and the level (`change`: a record's rating step) the other? The review then says why. */
+export function againstResult(change, won) {
+  if (!change || won == null) return false;
+  const moved = change.before.rank - change.after.rank; // kyu count down
+  return moved !== 0 && moved > 0 !== won;
 }
 
 export function resultHeadline(g) {

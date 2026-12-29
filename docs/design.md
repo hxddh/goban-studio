@@ -369,9 +369,10 @@ force; the table gives the light standard palette.
 * **The count.** The board shows the count itself: a small square of each
   side's colour on every point of its territory, dead stones faded; a
   click on a group marks it dead or alive. When an unsealed border leaves
-  neutral points outside seki touching both colours, those points are
-  tinted on the board and one quiet line in the card names the area so
-  the player can resume and close it. The card beside it has both
+  neutral points outside seki touching both colours, one quiet line in the
+  card names the area. Only wide open ground (a square of four points) is
+  tinted, with the advice to resume and close it: a count the app itself
+  offered never says it came too early. The card beside it has both
   totals with what they are made of, the result, one line saying what the
   board shows, *Accept result* (the primary) and *Keep playing*. Count
   before the game is decided (Game → Count, with no offer to count on
@@ -474,8 +475,10 @@ force; the table gives the light standard palette.
   expects, within three points: it is sure of a side long before the side
   is fenced, and the count gives unfenced ground to nobody. Nor while a
   stretch of ground (a square of four empty points or more) is still open
-  to both. The question
-  stands in the middle of the board's foot.
+  to both. The question stands in the column, where the pass is asked, and
+  covers no stone. When four stones or more of a side would be taken for
+  dead it says how many and whose: a player may not see that they are.
+  *Keep playing* is always the other button.
 * **Review: the area lost.** One thin line round the area, at 70 %, with
   round corners; notches and hairs a point wide are smoothed away, and at
   the edge it ends just outside the last line. Nothing is tinted.
@@ -513,8 +516,8 @@ force; the table gives the light standard palette.
   rules. A player has already answered one more question (their level), so
   picking it starts the even 19×19 game itself: every answer reaches a
   board in two clicks. After three finished 9×9
-  games a beginner's suggested game is 13×13, and two games there come
-  before 19×19; the quieter second offer beside the hero is the next board
+  games a beginner's suggested game is 13×13, and six games there (two for
+  someone past the beginner ranks) come before 19×19, which then stays; the quieter second offer beside the hero is the next board
   up (a quick 9×9 beside the full board).
 * **Onboarding.** At most two short steps on a plain page, in the
   system's language (four quiet language names in the corner change it):

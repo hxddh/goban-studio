@@ -252,7 +252,7 @@ function Progress() {
   const p = state.profile;
   const est = C.playerEstimate();
   const rated = est.games > 0;
-  const trend = rated ? ratingTrend(ratingHistory(p, est.size)) : null;
+  const trend = rated ? ratingTrend(ratingHistory(p, est.size).filter((h) => h.t > (p.marks?.levelSet || 0))) : null;
   const byTheme = masteryByTheme(p, PROBLEMS, GRADES);
   const totals = masteryTotals(byTheme);
   const met = totals.mastered + totals.learning > 0;

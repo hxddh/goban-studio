@@ -42,9 +42,13 @@ export const PLAY = {
   "play.rematch": m("再来一盘", "Rematch", "한 판 더", "もう一局"),
   "play.rematchSwap": m("交换黑白再下一局", "Rematch, colours swapped", "돌 바꿔 한 판 더", "手番を替えてもう一局"),
   "play.nextLevel": m("按你现在的水平，下一盘可以对{0}。", "At your level now, the next game could be against {0}.", "지금 기력이라면 다음 판은 {0} 상대가 알맞습니다.", "今の棋力なら、次の相手は{0}がちょうどよいです。"),
+  "play.nextLevelStones": m("按你现在的水平，下一盘可以对{0}，你先摆 {1} 子。", "At your level now, the next game could be against {0}, with {1} stones for you.", "지금 기력이라면 다음 판은 {0} 상대로 {1}점 놓고 두면 알맞습니다.", "今の棋力なら、次は{0}を相手に {1} 子置くとちょうどよいです。"),
+  "play.nextLevelEven": m("按你现在的水平，下一盘可以和{0}分先下。", "At your level now, the next game against {0} could be even.", "지금 기력이라면 다음 판은 {0} 상대로 호선이 알맞습니다.", "今の棋力なら、次は{0}と互先でちょうどよいです。"),
   "play.nextLevelGo": m("就下这盘", "Play it", "이 상대로 두기", "この相手と打つ"),
   "play.otherGame": m("换个设置…", "Other settings…", "다른 설정…", "別の設定…"),
   "play.proposeCount": m("棋局似乎已经下完。现在计算胜负吗？", "The game looks finished. Count it?", "대국이 끝난 것 같습니다. 계가할까요?", "終局のようです。整地しますか？"),
+  "play.proposeCountDead": m("{0}棋有 {1} 颗子已经活不了，别处也都下完了。现在计算胜负吗？", "{1} {0} stones can no longer live, and the rest is played out. Count now?", "{0} 돌 {1}개는 더 이상 살 수 없고, 다른 곳도 다 두었습니다. 계가할까요?", "{0}石 {1} 個はもう生きられず、ほかも打ち終わっています。整地しますか？"),
+  "play.proposeCountAll": m("盘上的{0}棋都活不了了。现在计算胜负，还是继续下？", "None of {0}'s stones on the board can live. Count now, or keep playing?", "판 위의 {0} 돌은 모두 살 수 없습니다. 계가할까요, 계속 둘까요?", "盤上の{0}石はすべて生きられません。整地しますか、続けますか？"),
   "play.countNow": m("计算胜负", "Count", "계가", "整地する"),
   "play.keepPlaying": m("继续下", "Keep playing", "계속 두기", "続ける"),
   "play.computerResigned": m("电脑认输了。", "The computer resigned.", "컴퓨터가 기권했습니다.", "コンピュータが投了しました。"),
@@ -99,6 +103,8 @@ export const PLAY = {
   "play.unrated.undos": m("你悔过棋：级别看你自己下的棋，不看输赢", "You took back moves: your level follows your own moves, not the result", "수를 물렀습니다: 승패가 아니라 직접 둔 수로 기력을 봅니다", "待ったをしました：棋力は勝敗ではなく自分の手で見ます"),
   "play.unrated.hints": m("你用过提示：级别看你自己下的棋，不看输赢", "You used hints: your level follows your own moves, not the result", "힌트를 사용했습니다: 승패가 아니라 직접 둔 수로 기력을 봅니다", "ヒントを使いました：棋力は勝敗ではなく自分の手で見ます"),
   "play.unrated.both": m("你悔过棋，也用过提示：级别看你自己下的棋，不看输赢", "You took back moves and used hints: your level follows your own moves, not the result", "수를 무르고 힌트도 사용했습니다: 승패가 아니라 직접 둔 수로 기력을 봅니다", "待ったをし、ヒントも使いました：棋力は勝敗ではなく自分の手で見ます"),
+  "play.unrated.none": m("你用过帮助，这盘没有改变级别", "You had help in this game: it did not change your level", "도움을 받은 대국이라 기력은 바뀌지 않았습니다", "手助けのある対局のため、棋力は変わっていません"),
+  "play.ownMovesWhy": m("按你自己下的棋算，不看输赢", "From your own moves, not the result", "승패가 아니라 직접 둔 수로 봅니다", "勝敗ではなく自分の手で見ます"),
   "play.unrated.taught": m("你按提醒重下过：级别看你自己下的棋，不看输赢", "You played again after a warning: your level follows your own moves, not the result", "경고를 받고 다시 두었습니다: 승패가 아니라 직접 둔 수로 기력을 봅니다", "注意を受けて打ち直しました：棋力は勝敗ではなく自分の手で見ます"),
   // The computer could not move (app/play-ctl.js computerFailed, play.jsx).
   "play.engineFailed": m(
@@ -180,6 +186,7 @@ export const PLAY = {
   "score.sekiTerritory": m("双活中的空点不算地。", "Points inside a seki are not territory.", "빅 안의 빈 점은 집이 아닙니다.", "セキの中の空点は地になりません。"),
   "score.sekiArea": m("双活的棋子和眼位都算，公气双方都不算。", "Stones in seki and their eyes count; the shared liberties count for neither side.", "빅의 돌과 눈은 세고, 공동 공배는 어느 쪽도 세지 않습니다.", "セキの石とその眼は数え、内ダメはどちらにも数えません。"),
   "score.openBoundary": m("{0}还有 {1} 处边界没封好。点“继续下”补完再数更准。", "The border {0} still looks open ({1} points). Keep playing to close it for an accurate count.", "{0} 경계가 아직 열려 있습니다({1}곳). 계속 두어 막은 뒤 계가하면 더 정확합니다.", "{0}の境界がまだ開いています（{1}点）。対局を続けて閉じると正確に数えられます。"),
+  "score.neutral": m("{0}有 {1} 个空点夹在双方之间，不算任何一方的地。", "{1} empty points {0} lie between the two sides and count for neither.", "{0}의 빈 점 {1}개는 양쪽 사이에 있어 누구의 집도 아닙니다.", "{0}の空点 {1} か所は両者の間にあり、どちらの地にもなりません。"),
   "score.legendShow": m("棋盘上的标记是什么意思？", "What do the marks on the board mean?", "판 위의 표시는 무슨 뜻인가요?", "盤上の印の意味は？"),
   "score.legend": m("棋盘上的小方块是双方的地，变淡的棋子是死子。", "On the board, small squares mark each side's territory and faded stones are dead.", "바둑판의 작은 네모는 양쪽의 집이고, 흐려진 돌은 사석입니다.", "盤上の小さな四角は双方の地、薄くなった石は死に石です。"),
 

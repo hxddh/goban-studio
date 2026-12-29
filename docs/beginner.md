@@ -19,9 +19,11 @@ After onboarding a beginner lands on Today (a player, who also gave a
 rank, starts a 19×19 game from that step). For *I know the rules* its one
 button starts a 9×9 game against a gentle level; for someone who has
 never played it starts lesson one. A beginner's suggested game is 9×9
-until three games are finished there, then 13×13; someone who came up
-through the small boards and is past the beginner ranks plays two games
-on 13×13 before the full board (`app/first-run.js` `suggestedSize`).
+until three games are finished there, then 13×13; 19×19 comes after six
+games on 13×13, or after two for someone past the beginner ranks by then.
+Once 19×19 is reached it stays, and a player who came in giving a rank
+starts there: one lost game never sends anybody back to a small board
+(`app/first-run.js` `suggestedSize`).
 Teaching mode is on for these players automatically (`teachingOn`, about
 15 kyu and weaker).
 

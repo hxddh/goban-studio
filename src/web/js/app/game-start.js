@@ -8,7 +8,7 @@ import { loadSGF } from "../sgf.js";
 import * as Engine from "../engine.js";
 import * as Games from "../data/games.js";
 import { focus } from "../model/focus.js";
-import { suggestedGame } from "../model/level.js";
+import { handicapAgainst, suggestedGame } from "../model/level.js";
 import { t } from "../i18n.js";
 import { state, update, toast, announce } from "./store.js";
 import { defaultRules, openSheet, playerRankNow, remember, setGameHooks, setSetting, syncMenus } from "./ctl-core.js";
@@ -102,20 +102,20 @@ export async function resumeRecord(id) {
 /* --------------------------------------------------------- new game */
 
 /**
- * The opponent to suggest on one board: the player model's suggestion
- * (model/player.js suggestedGame: the level you are expected to score
- * about even against, and a handicap for what remains), as the rank of the
- * ladder that plays it here (opponents.js). With autoStrength off, the
- * rank last chosen. { size, opponentRank, label, handicap }.
+ * The opponent to suggest on one board (model/level.js suggestedGame): of
+ * the ranks that play here, the one you are expected to score about even
+ * against, with stones for what remains. With autoStrength off, the rank
+ * last chosen. { size, opponentRank, label, handicap }.
  */
 export function suggestedOpponent(size = 19) {
   const installed = Engine.installed();
-  // The human-style levels play where they are installed (opponents.js prefers them).
-  const sg = suggestedGame(state.profile, { size, modeOf: () => (installed.human ? "human" : "standard") });
   const s = state.settings;
-  const pick = Engine.nearest(s.autoStrength === false ? s.opponentRank : sg.rank, installed);
-  const handicap = s.autoStrength === false ? Engine.suggestHandicap(playerRankNow(), pick.label, size) : sg.handicap;
-  return { size, opponentRank: pick.rank, label: pick.label, handicap };
+  if (s.autoStrength === false) {
+    const pick = Engine.nearest(s.opponentRank, installed);
+    return { size, opponentRank: pick.rank, label: pick.label, handicap: handicapAgainst(state.profile, pick.impl, { size, installed }) };
+  }
+  const { opponentRank, label, handicap } = suggestedGame(state.profile, { size, installed });
+  return { size, opponentRank, label, handicap };
 }
 
 /** Players around 20 kyu and weaker start on 9×9 (about ten minutes a game). */
@@ -151,7 +151,7 @@ export function recommendedGame() {
   const rank = playerRankNow();
   const beginner = rank == null || rank >= BEGINNER_RANK;
   const first = firstRunOffer();
-  const size = first === "full" ? 19 : first ? 9 : suggestedSize({ beginner, finished: finishedBySize(Games.listGames()) });
+  const size = first === "full" ? 19 : first ? 9 : suggestedSize({ beginner, player: !["new", "rules"].includes(state.settings.experience), finished: finishedBySize(Games.listGames()) });
   let main = suggestedOpponent(size);
   if (first === "full") main = { ...main, handicap: 0 };
   else if (first) {
@@ -271,15 +271,15 @@ export function rematch({ swap = false, opponentRank = null, handicap = null } =
 
 /**
  * The opponent for the next game when the player's level now suggests
- * another than the one just played (null: the same one, or a game without
- * the computer, or suggestions are off). { opponentRank, label, handicap }.
+ * another than the one just played, or other stones (null: the same game, or
+ * one without the computer, or suggestions are off). { opponentRank, label, handicap }.
  */
 export function nextOpponent() {
   const g = state.game;
   if (g?.opponent !== "ai" || !canRematch(g) || state.settings.autoStrength === false) return null;
   const next = suggestedOpponent(g.game.size);
   const now = Engine.nearest(g.rank, Engine.installed());
-  return next.opponentRank === now.rank ? null : next;
+  return next.opponentRank === now.rank && next.handicap === (g.game.handicap || 0) ? null : next;
 }
 
 export function continueCurrent() {

@@ -3,7 +3,8 @@
  * overall), its history, the days practised and the milestones reached, and
  * the opponent to suggest. Pure.
  */
-import { LEVELS, levelTheta, measuredRank, rankToRating, ratingToRank, sizeOf, thetaToGoR } from "./ladder.js";
+import { implOpponent, rankToRating, sizeOf } from "./ladder.js";
+import { implRank, ladder as opponentLadder } from "../opponents.js";
 import { normalizeProfile } from "./profile.js";
 import { bestRated, expectedScore, ratingFor, readRating } from "./rating.js";
 import { dayKey, finite } from "./util.js";
@@ -16,8 +17,8 @@ import { gradeForRank } from "./plan.js";
 /**
  * The player's strength now: { size, rank, pm, r, lo, hi, mu, sigma, games }.
  * `rank` uses the rank encoding (kyu positive, 1 dan 0, 2 dan −1 …), `pm`
- * the ± in ranks of "≈ 12 kyu (±1)". Without `size`, the board with the
- * most rated games speaks (19×19 when none has any). The uncertainty grows
+ * the ± in ranks of "≈ 12 kyu (±1)". Without `size`, the board played most
+ * of late speaks (19×19 when none has a rated game). The uncertainty grows
  * with time away.
  */
 export function estimate(profile, { size = null, now = 0 } = {}) {
@@ -154,51 +155,66 @@ export function keepMilestones(profile, content = {}, now = 0) {
   return { profile: { ...p, marks }, fresh: fresh.map((m) => ({ ...m, at: m.at ?? now })) };
 }
 
-/** Suggested handicap for a player of `playerRank` against an opponent of `oppRank` (ranks). */
-export function handicapFor(playerRank, oppRank, size) {
-  if (playerRank == null || oppRank == null) return 0;
-  const diff = playerRank - oppRank;
-  if (diff <= 0) return 0;
-  const stones = Math.floor(diff / ({ 9: 5, 13: 2.5, 19: 1 }[size] || 1));
-  if (stones < 2) return 0;
-  return Math.min(size === 9 ? 5 : 9, stones);
+/** An even game is close enough while the weaker side still has this chance; below it, stones are given. */
+const EVEN_ENOUGH = 0.4;
+/** The most stones suggested: one on each star point. */
+const MOST_STONES = { 9: 5, 13: 9, 19: 9 };
+
+/**
+ * The stones that bring a game against `impl` closest to even on a board: 0
+ * while it is close enough without. Counted from the estimate itself, not
+ * from the rank shown, which stops at 30 kyu. A setting can play above its
+ * label on a small board; stones from an opponent shown as no stronger than
+ * the player would look like a mistake, so only the gentlest gives those.
+ */
+function stonesFor(entry, impl, size, installed) {
+  const off = (h) => Math.abs(expectedScore(entry.mu, implOpponent(impl, { size, handicap: h }), size) - 0.5);
+  if (expectedScore(entry.mu, implOpponent(impl, { size }), size) >= EVEN_ENOUGH) return 0;
+  const stronger = implRank(impl) < readRating(entry, entry.at || 0).rank;
+  if (!stronger && impl !== opponentLadder(installed)[0].impl) return 0;
+  let best = 0;
+  for (let h = 2; h <= MOST_STONES[size]; h++) if (off(h) < off(best)) best = h;
+  return best;
+}
+
+/** Suggested handicap against `impl` (an implementation of opponents.js), a new game's choice of opponent. */
+export function handicapAgainst(profile, impl, { size = 19, installed = {} } = {}) {
+  const sz = sizeOf(size);
+  return stonesFor(ratingFor(normalizeProfile(profile), sz), impl, sz, installed);
 }
 
 /**
- * The opponent to suggest on one board: the implementation (level, mode)
- * the player is expected to score closest to 50% against, with `modeOf(level)` the mode each level would be
- * played in; a handicap closes what remains at the ends of the ladder.
+ * The opponent to suggest on one board: of the ranks that can be chosen
+ * here, the one whose player, as measured on this board, the estimate
+ * expects to score closest to 50% against. Stones close what remains at
+ * the weak end.
  */
-function opponentFor(profile, size, modeOf) {
+function opponentFor(profile, size, installed) {
   const entry = ratingFor(profile, size);
-  const rank = ratingToRank(thetaToGoR(entry.mu));
   let best = null;
   let gap = Infinity;
-  for (const level of LEVELS) {
-    const mode = modeOf(level) || "standard";
-    const d = Math.abs(expectedScore(entry.mu, levelTheta(level, { mode, size }), size) - 0.5);
+  for (const e of opponentLadder(installed)) {
+    const d = Math.abs(expectedScore(entry.mu, implOpponent(e.impl, { size }), size) - 0.5);
     if (d < gap) {
       gap = d;
-      best = { level, mode };
+      best = e;
     }
   }
-  const oppRank = measuredRank(best.level, { mode: best.mode, size });
-  return { size, level: best.level, mode: best.mode, rank: oppRank, handicap: handicapFor(rank, oppRank, size) };
+  return { size, opponentRank: best.rank, label: best.label, impl: best.impl, handicap: stonesFor(entry, best.impl, size, installed) };
 }
 
 /**
- * What to play next: { size, level, mode, rank, handicap, quick }.
- * `rank` is the opponent's measured rank (its label); `quick` is the same
- * on 9×9, offered beside the standard board. `modeOf(level)` says which
- * mode each level is played in on this machine (standard by default).
+ * What to play next: { size, opponentRank, label, impl, handicap, quick }.
+ * `opponentRank` is the rank of the ladder, `label` the rank shown for
+ * what plays it; `quick` is the same on 9×9, offered beside the standard
+ * board. `installed` says which optional networks can play here.
  * @param {any} profile
- * @param {{ size?: number, modeOf?: (level: any) => string }} [opts]
+ * @param {{ size?: number, installed?: any }} [opts]
  */
-export function suggestedGame(profile, { size = 19, modeOf = () => "standard" } = {}) {
+export function suggestedGame(profile, { size = 19, installed = {} } = {}) {
   const p = normalizeProfile(profile);
   const sz = sizeOf(size);
-  const main = opponentFor(p, sz, modeOf);
-  return { ...main, quick: sz === 9 ? null : opponentFor(p, 9, modeOf) };
+  return { ...opponentFor(p, sz, installed), quick: sz === 9 ? null : opponentFor(p, 9, installed) };
 }
 
 /**

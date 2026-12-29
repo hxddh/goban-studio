@@ -63,27 +63,33 @@ export default async function ({ check, assert, fresh, origin, clickPoint }) {
       window.__turns.changed.clear();
     });
 
-  await check("quiet game: \"shall we count?\" stands in the middle of the board, and nothing covers its answers", async () => {
+  await check("quiet game: \"shall we count?\" is asked in the column: it hides no stone, moves nothing, and names the stones taken for dead", async () => {
     const page = await open();
-    // It comes in with a movement, which must leave it where it belongs.
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.evaluate(() => (document.documentElement.dataset.motion = "full"));
     for (const [x, y] of GAME.slice(0, 2)) await clickPoint(page, x, y);
+    const places = () => page.evaluate(() => [...document.querySelectorAll(".players, .panel-foot")].map((el) => Math.round(el.getBoundingClientRect().top)));
+    await page.waitForFunction(() => !window.__state.game.thinking && window.__state.game.game.turn === window.__state.game.humanColor);
+    const before = await places();
     // (The next move draws the page; it would clear a plain value.)
-    await page.evaluate(() => Object.defineProperty(window.__state.game, "proposal", { get: () => true, set: () => {}, configurable: true }));
+    await page.evaluate(() => {
+      const g = window.__state.game;
+      Object.defineProperty(g, "proposal", { get: () => true, set: () => {}, configurable: true });
+      Object.defineProperty(g, "proposalDead", { get: () => ({ color: -1, count: 12, all: false }), set: () => {}, configurable: true });
+    });
     await clickPoint(page, 9, 3);
-    await page.waitForSelector(".float-bar");
+    await page.waitForSelector(".count-ask");
     await page.waitForTimeout(600);
     const at = await page.evaluate(() => {
-      const bar = document.querySelector(".float-bar").getBoundingClientRect();
+      const card = document.querySelector(".count-ask").getBoundingClientRect();
       const board = window.__board.canvas.getBoundingClientRect();
-      const free = [...document.querySelectorAll(".float-bar .btn")].every((b) => {
+      const free = [...document.querySelectorAll(".count-ask .btn")].every((b) => {
         const r = b.getBoundingClientRect();
         return [r.left + 3, r.right - 3].every((x) => b.contains(document.elementFromPoint(x, r.top + r.height / 2)));
       });
-      return { off: (bar.left + bar.right - board.left - board.right) / 2, inside: bar.left >= board.left && bar.right <= board.right, free };
+      return { clear: card.left >= board.right || card.top >= board.bottom, free, text: document.querySelector(".count-ask p").textContent };
     });
-    assert(Math.abs(at.off) < 3 && at.inside && at.free, JSON.stringify(at));
+    assert(at.clear && at.free, JSON.stringify(at));
+    assert(at.text.startsWith("12 White stones can no longer live"), at.text);
+    assert(String(await places()) === String(before), `moved: ${before} → ${await places()}`);
     await page.close();
   });
 
