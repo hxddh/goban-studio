@@ -81,6 +81,10 @@ jobs:
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
           version: 0.16.0
+          # What is shipped is compiled from nothing. A cache kept from a run
+          # cancelled half way misses files, and each run after it takes that
+          # one and saves it again.
+          use-cache: false
       - name: install build dependencies
         run: |
           npm ci --ignore-scripts
