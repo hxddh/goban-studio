@@ -4,7 +4,7 @@
  * text stands, beside the board, which stays in view and in full light:
  * nothing the app asks or shows covers the board.
  */
-import { useEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import { t } from "../i18n.js";
 import * as C from "./controller.js";
 import { IconButton } from "./parts.jsx";
@@ -20,7 +20,8 @@ import { Words } from "./words.jsx";
  */
 export function Modal({ stage = null, ask = false, title, children, footer, onClose = C.closeSheet, onEscape, labelledBy, class: cls = "" }) {
   const ref = useRef(null);
-  useEffect(() => {
+  // (Before the sheet is seen: an Esc right after it came is already its own.)
+  useLayoutEffect(() => {
     const prev = /** @type {HTMLElement | null} */ (document.activeElement);
     // Focus the intended control, or the sheet itself (no stray focus ring
     // on the close button when nothing is primary).
